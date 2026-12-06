@@ -119,7 +119,7 @@ export default async function PostOpenGraphImage({
             paddingTop: "28px",
           }}
         >
-          <span>alexanderzwerner.com</span>
+          <span>{SITE_CONFIG.displayHost}</span>
         </div>
       </div>
     ),

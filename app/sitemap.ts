@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getAllPosts, isValidIsoDate } from "@/lib/posts";
-import { SITE_CONFIG } from "@/lib/site";
+import { getPostUrl, SITE_CONFIG } from "@/lib/site";
 
 function toValidDate(isoDate?: string): Date | undefined {
   return isoDate && isValidIsoDate(isoDate) ? new Date(isoDate) : undefined;
@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const postRoutes: MetadataRoute.Sitemap = posts.map((post) => {
     const lastModified = toValidDate(post.date);
     return {
-      url: `${SITE_CONFIG.url}/writing/${encodeURIComponent(post.id)}`,
+      url: getPostUrl(post.id),
       ...(lastModified ? { lastModified } : {}),
       changeFrequency: "monthly",
       priority: 0.6,

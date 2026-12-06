@@ -56,13 +56,13 @@ import {
 } from "@/app/api/studio/posts/route";
 import { auth } from "@/lib/auth";
 import {
-  deletePost,
+  deletePostAndList,
   getAllAdminPosts,
   getAllPosts,
   getPostById,
   PostConflictError,
   readPostsFromDisk,
-  savePost,
+  savePostAndList,
   type WritingPost,
 } from "@/lib/posts";
 import { SITE_CONFIG } from "@/lib/site";
@@ -114,7 +114,7 @@ describe("Publishing and local blob storage", () => {
         content: ["Hello local blob."],
       };
 
-      await savePost({ post });
+      await savePostAndList({ post });
 
       expect(fs.existsSync(localBlobFile)).toBe(true);
       expect(readPostsFromDisk()).toEqual([post]);
@@ -126,7 +126,7 @@ describe("Publishing and local blob storage", () => {
       vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_ignored_locally");
       vi.stubEnv("USE_LOCAL_BLOB", "true");
 
-      await savePost({
+      await savePostAndList({
         post: {
           id: "forced-local-post",
           title: "Forced Local",
@@ -173,7 +173,7 @@ describe("Publishing and local blob storage", () => {
       expect(await getPostById("non-existent")).toBeUndefined();
 
       // In-place update with the same id succeeds without conflict
-      await savePost({
+      await savePostAndList({
         originalId: "older-post",
         post: {
           id: "older-post",
@@ -187,7 +187,7 @@ describe("Publishing and local blob storage", () => {
 
       // Renaming onto another existing post's slug throws PostConflictError
       await expect(
-        savePost({
+        savePostAndList({
           originalId: "older-post",
           post: {
             id: "newer-post",
@@ -200,7 +200,7 @@ describe("Publishing and local blob storage", () => {
       ).rejects.toThrow(PostConflictError);
 
       // Updating with an unknown originalId inserts the post cleanly
-      await savePost({
+      await savePostAndList({
         originalId: "missing-original",
         post: {
           id: "recovered-post",
@@ -213,7 +213,7 @@ describe("Publishing and local blob storage", () => {
       expect((await getPostById("recovered-post"))?.title).toBe("Recovered");
 
       // Deleting removes only the matching post
-      await deletePost("older-post");
+      await deletePostAndList("older-post");
       expect((await getAllPosts()).map((p) => p.id)).toEqual([
         "recovered-post",
         "newer-post",
@@ -225,7 +225,7 @@ describe("Publishing and local blob storage", () => {
       vi.stubEnv("LOCAL_BLOB_PATH", tempDir);
 
       await expect(
-        savePost({
+        savePostAndList({
           post: {
             id: "unwritable",
             title: "Unwritable",
@@ -277,7 +277,7 @@ describe("Publishing and local blob storage", () => {
         url: "https://oidc123.private.blob.vercel-storage.com/posts.json",
       });
 
-      const saved = await savePost({
+      const { post: saved } = await savePostAndList({
         post: {
           id: "oidc-created-post",
           title: "OIDC Created Post",
@@ -311,7 +311,7 @@ describe("Publishing and local blob storage", () => {
         url: "https://oidc123.private.blob.vercel-storage.com/posts.json",
       });
 
-      const updated = await savePost({
+      const { post: updated } = await savePostAndList({
         originalId: "oidc-created-post",
         post: {
           ...saved,
@@ -341,7 +341,7 @@ describe("Publishing and local blob storage", () => {
       );
 
       await expect(
-        savePost({
+        savePostAndList({
           post: {
             id: "must-stay-private",
             title: "Must Stay Private",
@@ -375,7 +375,7 @@ describe("Publishing and local blob storage", () => {
       });
 
       await expect(
-        savePost({
+        savePostAndList({
           post: {
             id: "must-not-wipe",
             title: "Must Not Wipe",
@@ -388,7 +388,7 @@ describe("Publishing and local blob storage", () => {
       expect(mockBlobPut).not.toHaveBeenCalled();
 
       mockBlobList.mockRejectedValueOnce(new Error("Blob unavailable"));
-      await expect(deletePost("anything")).rejects.toThrow("Blob unavailable");
+      await expect(deletePostAndList("anything")).rejects.toThrow("Blob unavailable");
       expect(mockBlobPut).not.toHaveBeenCalled();
     });
 
@@ -396,7 +396,7 @@ describe("Publishing and local blob storage", () => {
       vi.stubEnv("BLOB_STORE_ID", "store_ignored_locally");
       vi.stubEnv("USE_LOCAL_BLOB", "true");
 
-      await savePost({
+      await savePostAndList({
         post: {
           id: "local-override-store-id",
           title: "Local Override",

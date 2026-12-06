@@ -1,18 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { PostSection } from "@/lib/format";
 import { captureClientEvent } from "@/lib/posthog-client";
-
-export interface TocItem {
-  id: string;
-  label: string;
-}
 
 interface PostTocProps {
   /** Post title, shown at the top of the table of contents once scrolled. */
   title?: string;
   /** Section headings for the table of contents. */
-  items: TocItem[];
+  items: PostSection[];
 }
 
 /**

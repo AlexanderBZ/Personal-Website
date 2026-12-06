@@ -42,7 +42,7 @@ export default async function Home() {
   const postItems = toPostListItems(posts);
 
   return (
-    <div className="homepage">
+    <div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: homeJsonLd }}

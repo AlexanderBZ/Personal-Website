@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { EMAIL_REGEX } from "@/lib/format";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -14,8 +15,6 @@ interface SubscribeFormProps {
   label?: string;
   className?: string;
 }
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const BLOCK_PROMPT =
   "Get new posts by email. Occasional, no spam, unsubscribe anytime.";
@@ -64,7 +63,7 @@ export default function SubscribeForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = email.trim();
-    if (!EMAIL_PATTERN.test(value)) {
+    if (!EMAIL_REGEX.test(value)) {
       setErrorMessage("Please enter a valid email.");
       setStatus("error");
       inputRef.current?.focus();

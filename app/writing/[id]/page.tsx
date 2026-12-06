@@ -9,7 +9,12 @@ import {
   getPostRedirectByPreviousId,
   parsePostContent,
 } from "@/lib/posts";
-import { createPageMetadata, serializeJsonLd, SITE_CONFIG } from "@/lib/site";
+import {
+  createPageMetadata,
+  getPostUrl,
+  serializeJsonLd,
+  SITE_CONFIG,
+} from "@/lib/site";
 
 export async function generateStaticParams() {
   const posts = await getAllPosts();
@@ -58,7 +63,7 @@ export default async function WritingPostPage({
   }
 
   const { sections, blocks } = parsePostContent(post.content);
-  const postUrl = `${SITE_CONFIG.url}/writing/${encodeURIComponent(post.id)}`;
+  const postUrl = getPostUrl(post.id);
   const postJsonLd = serializeJsonLd({
     "@context": "https://schema.org",
     "@type": "BlogPosting",

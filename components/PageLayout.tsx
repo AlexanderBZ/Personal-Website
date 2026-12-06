@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import PostAside, { type TocItem } from "@/components/PostAside";
+import PostAside from "@/components/PostAside";
+import type { PostSection } from "@/lib/format";
 
 interface PageLayoutProps {
   title: string;
@@ -8,7 +9,7 @@ interface PageLayoutProps {
   /** Optional Table of Contents heading title (typically `title` for long-form posts). */
   tocTitle?: string;
   /** Optional Table of Contents section items for the left aside. */
-  tocItems?: TocItem[];
+  tocItems?: PostSection[];
   /** Custom back link destination (defaults to `"/""`). */
   backHref?: string;
   /** Custom back link label (defaults to `"Index"`). */
@@ -34,7 +35,7 @@ export default function PageLayout({
   after,
 }: PageLayoutProps) {
   return (
-    <div className="post-layout">
+    <div>
       <PostAside
         backHref={backHref}
         backLabel={backLabel}
