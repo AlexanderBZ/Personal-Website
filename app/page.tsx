@@ -83,6 +83,7 @@ export default async function Home() {
             rel="noopener noreferrer"
           >
             LinkedIn
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
           ,{" "}
           <a
@@ -92,6 +93,7 @@ export default async function Home() {
             rel="noopener noreferrer"
           >
             X
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
           , or{" "}
           <a className="basic-link" href={SITE_CONFIG.links.mailto}>

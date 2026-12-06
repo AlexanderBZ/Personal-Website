@@ -9,10 +9,10 @@
   --font-primary: var(--font-inter), var(--font-fallback);
   --body-color: #111;
   --body-bg: #fdfdfc;
-  --muted: rgba(0, 0, 0, 0.4);
+  --muted: rgba(0, 0, 0, 0.56);
   --hairline: #f2f2f2;
   --selection-bg: #ededed;
-  --focus-color: rgba(0, 122, 255, 0.5);
+  --focus-color: #0060df;
 }
 
 ::selection {
@@ -22,6 +22,29 @@
 
 :focus-visible {
   outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 50;
+  padding: 0.5rem 0.75rem;
+  background: var(--body-color);
+  color: var(--body-bg);
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+#main-content:focus {
+  outline: none;
 }
 
 html {
@@ -107,12 +130,12 @@ body {
   right: 0;
   height: 1px;
   border-radius: 2px;
-  background: #d9d9d9;
+  background: #a3a3a3;
   transition: background-color 0.2s ease;
 }
 
 .basic-link:hover::before {
-  background: #666;
+  background: #404040;
 }
 
 /* Intro article */
@@ -237,10 +260,11 @@ body {
 
 .post-toc li a {
   display: block;
+  padding: 0.125rem 0;
   color: var(--muted);
   font-size: 0.8125rem;
   font-weight: 460;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: -0.0025rem;
   transition:
     color 0.1s ease,
@@ -252,11 +276,12 @@ body {
   color: var(--body-color);
 }
 
-@media screen and (min-width: 520px) {
+@media (hover: hover) and (min-width: 520px) {
   .post-toc ul:hover li a {
     opacity: 0.3;
   }
-  .post-toc ul li a:hover {
+  .post-toc ul li a:hover,
+  .post-toc ul li a:focus-visible {
     opacity: 1;
   }
 }
@@ -369,7 +394,7 @@ body {
   transition: opacity 0.14s ease;
 }
 
-@media screen and (min-width: 520px) {
+@media (hover: hover) and (min-width: 520px) {
   .post-list > ul:hover h3,
   .post-list > ul:hover time,
   .post-list > ul:hover .post-list-meta {
@@ -377,7 +402,13 @@ body {
   }
   .post-list > ul a:hover h3,
   .post-list > ul a:hover time,
-  .post-list > ul a:hover .post-list-meta {
+  .post-list > ul a:hover .post-list-meta,
+  .post-list > ul a:focus-visible h3,
+  .post-list > ul a:focus-visible time,
+  .post-list > ul a:focus-visible .post-list-meta,
+  .post-list > ul .post-list-row:hover h3,
+  .post-list > ul .post-list-row:hover time,
+  .post-list > ul .post-list-row:hover .post-list-meta {
     opacity: 1;
   }
 }
@@ -454,12 +485,11 @@ body {
   padding: 0.375rem 0;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid #949494;
   border-radius: 0;
   color: var(--body-color);
   font: inherit;
   letter-spacing: inherit;
-  outline: none;
   transition: border-color 0.2s ease;
 }
 
@@ -468,11 +498,17 @@ body {
 }
 
 .subscribe-input:hover {
-  border-bottom-color: #d9d9d9;
+  border-bottom-color: #666;
+}
+
+.subscribe-input:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .subscribe-input:focus-visible {
   border-bottom-color: var(--body-color);
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
 }
 
 .subscribe-input[aria-invalid="true"] {
@@ -615,7 +651,7 @@ body {
   right: 0;
   height: 1px;
   border-radius: 2px;
-  background: #d9d9d9;
+  background: #a3a3a3;
   transition: background-color 0.2s ease;
 }
 
@@ -624,11 +660,11 @@ body {
 }
 
 .site-footer-subscribe .subscribe-trigger[aria-expanded="true"]::before {
-  background: #666;
+  background: #404040;
 }
 
 .site-footer-subscribe .subscribe-trigger:hover::before {
-  background: #666;
+  background: #404040;
 }
 
 /* Freewrite Studio (/studio) */
@@ -715,7 +751,9 @@ body {
 }
 
 .freewrite-topbar:hover,
-.freewrite-bottombar:hover {
+.freewrite-bottombar:hover,
+.freewrite-topbar:focus-within,
+.freewrite-bottombar:focus-within {
   opacity: 1 !important;
 }
 
@@ -732,7 +770,7 @@ body {
 .freewrite-nav-btn {
   background: none;
   border: 0;
-  padding: 0.125rem 0.25rem;
+  padding: 0.25rem 0.375rem;
   color: var(--muted);
   font-size: 0.8125rem;
   font-weight: 460;
@@ -798,7 +836,7 @@ body {
   font-size: 0.8125rem;
   color: var(--body-color);
   background: var(--body-bg);
-  border: 1px solid #e5e5e3;
+  border: 1px solid #949494;
   border-radius: 0.25rem;
 }
 
@@ -847,14 +885,14 @@ body {
   letter-spacing: -0.01rem;
 }
 
-.freewrite-title-input:focus,
-.freewrite-textarea:focus {
+.freewrite-title-input:focus:not(:focus-visible),
+.freewrite-textarea:focus:not(:focus-visible) {
   outline: none;
 }
 
 .freewrite-title-input::placeholder,
 .freewrite-textarea::placeholder {
-  color: rgba(17, 17, 17, 0.3);
+  color: var(--muted);
 }
 
 .freewrite-textarea {
@@ -934,18 +972,31 @@ body {
 }
 
 .freewrite-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
   background: none;
   border: 0;
   color: var(--muted);
   cursor: pointer;
   padding: 0.125rem 0.375rem;
   font-size: 0.875rem;
-  opacity: 0.5;
 }
 
-.freewrite-delete-btn:hover {
-  opacity: 1;
+.freewrite-delete-btn:hover,
+.freewrite-delete-btn:focus-visible {
   color: #b91c1c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 @media screen and (max-width: 680px) {

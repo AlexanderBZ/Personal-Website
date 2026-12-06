@@ -103,7 +103,7 @@ export default async function WritingPostPage({
           <p key={block.key}>{block.text}</p>
         ) : (
           <div key={block.key} className="section-heading">
-            <hr />
+            <hr aria-hidden="true" />
             <h2 id={block.id}>
               <span>{block.heading}</span>
             </h2>

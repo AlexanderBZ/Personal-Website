@@ -52,9 +52,14 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
     >
       <body className="min-h-screen">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <NavigationTracker />
         <div className="site-container">
-          <main>{children}</main>
+          <main id="main-content" tabIndex={-1}>
+            {children}
+          </main>
         </div>
       </body>
     </html>

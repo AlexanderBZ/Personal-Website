@@ -11,7 +11,7 @@ export default function SiteFooter() {
       <div className="site-footer-row">
         <p>
           <LocalTime />
-          {" · "}
+          <span aria-hidden="true"> · </span>
         </p>
         <SubscribeForm
           variant="inline"

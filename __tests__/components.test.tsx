@@ -126,6 +126,7 @@ describe("UI Components", () => {
       expect(html).toContain(
         'href="https://www.astroforge.com/" target="_blank" rel="noopener noreferrer"',
       );
+      expect(html).toContain("(opens in a new tab)");
       expect(html).not.toContain("javascript:alert(1)");
       expect(html).toContain('<div class="post-list-row"><h3>Unsafe Link</h3>');
     });
@@ -219,7 +220,10 @@ describe("UI Components", () => {
           items={[{ id: "intro", label: "Intro" }]}
         />,
       );
+      expect(withToc).toContain('aria-label="Page navigation"');
       expect(withToc).toContain('aria-label="Table of contents"');
+      expect(withToc).toContain('aria-hidden="true"');
+      expect(withToc).toContain('aria-label="My Essay — scroll to top"');
       expect(withToc).toContain('href="#intro"');
       expect(withToc).toContain("My Essay");
     });
@@ -257,6 +261,11 @@ describe("UI Components", () => {
         <FreewriteAdmin initialAuthenticated={true} initialPosts={[]} />,
       );
 
+      expect(html).toContain('<h1 class="sr-only">Freewrite Studio</h1>');
+      expect(html).toContain('aria-expanded="false"');
+      expect(html).toContain('aria-controls="freewrite-meta-drawer"');
+      expect(html).toContain('aria-controls="freewrite-sidebar"');
+      expect(html).toContain('role="status" aria-live="polite"');
       expect(html).toContain(">Publish<");
       expect(html).not.toContain("Save draft");
       expect(html).toContain("Post details");
@@ -315,6 +324,11 @@ describe("UI Components", () => {
         />,
       );
 
+      expect(html).toContain('<h1 class="sr-only">Freewrite Studio</h1>');
+      expect(html).toContain('aria-expanded="false"');
+      expect(html).toContain('aria-controls="freewrite-meta-drawer"');
+      expect(html).toContain('aria-controls="freewrite-sidebar"');
+      expect(html).toContain('role="status" aria-live="polite"');
       expect(html).toContain(">Publish<");
       expect(html).not.toContain("Save draft");
       expect(html).not.toContain("Save changes");

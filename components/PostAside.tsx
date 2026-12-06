@@ -27,7 +27,11 @@ export default function PostAside({
   items = EMPTY_TOC_ITEMS,
 }: PostAsideProps) {
   return (
-    <aside className="post-aside" data-ready="true">
+    <aside
+      className="post-aside"
+      aria-label="Page navigation"
+      data-ready="true"
+    >
       <PostBackLink href={backHref} label={backLabel} />
 
       {items.length > 0 ? <PostToc title={title} items={items} /> : null}

@@ -52,9 +52,11 @@ export default function SubscribeForm({
 }: SubscribeFormProps) {
   const inputId = useId();
   const messageId = useId();
+  const errorId = useId();
   const panelId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const successRef = useRef<HTMLParagraphElement>(null);
   const isInline = variant === "inline";
   const [open, setOpen] = useState(!isInline);
   const [email, setEmail] = useState("");
@@ -75,6 +77,7 @@ export default function SubscribeForm({
     try {
       await requestSubscription(value);
       setStatus("success");
+      requestAnimationFrame(() => successRef.current?.focus());
     } catch (error) {
       setErrorMessage(
         error instanceof Error && error.message
@@ -99,7 +102,12 @@ export default function SubscribeForm({
   if (status === "success") {
     return (
       <div className={classes} data-status="success">
-        <p className="subscribe-success" role="status">
+        <p
+          ref={successRef}
+          className="subscribe-success"
+          role="status"
+          tabIndex={-1}
+        >
           You&rsquo;re subscribed. Thanks for reading.
         </p>
       </div>
@@ -134,7 +142,7 @@ export default function SubscribeForm({
           placeholder={isInline ? "Email address" : "you@email.com"}
           value={email}
           aria-invalid={hasError || undefined}
-          aria-describedby={messageId}
+          aria-describedby={hasError ? `${messageId} ${errorId}` : messageId}
           disabled={status === "submitting"}
           onChange={(event) => {
             setEmail(event.target.value);
@@ -145,12 +153,13 @@ export default function SubscribeForm({
           type="submit"
           className="subscribe-submit"
           disabled={status === "submitting"}
+          aria-busy={status === "submitting" || undefined}
         >
           Subscribe
         </button>
       </form>
       {hasError ? (
-        <p className="subscribe-error" role="alert">
+        <p id={errorId} className="subscribe-error" role="alert">
           {errorMessage || "Please enter a valid email."}
         </p>
       ) : null}

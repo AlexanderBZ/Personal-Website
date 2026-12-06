@@ -507,24 +507,27 @@ export default function FreewriteAdmin({
 
   return (
     <div className="freewrite-studio" data-typing={isTyping}>
+      <h1 className="sr-only">Freewrite Studio</h1>
       {/* Top bar — fades out while typing */}
       <header className="freewrite-topbar">
         <div className="freewrite-topbar-left">
           <button
             type="button"
             onClick={() => setShowMetaDrawer((prev) => !prev)}
+            aria-expanded={showMetaDrawer}
+            aria-controls="freewrite-meta-drawer"
             className="freewrite-nav-btn"
           >
             {showMetaDrawer ? "Hide details" : "Post details"}
           </button>
           {postStatus === "draft" ? (
             <>
-              <span className="freewrite-dot">•</span>
+              <span className="freewrite-dot" aria-hidden="true">•</span>
               <span className="freewrite-badge">Draft</span>
             </>
           ) : selectedPostId ? (
             <>
-              <span className="freewrite-dot">•</span>
+              <span className="freewrite-dot" aria-hidden="true">•</span>
               <Link
                 href={`/writing/${selectedPostId}`}
                 target="_blank"
@@ -532,17 +535,20 @@ export default function FreewriteAdmin({
                 className="freewrite-nav-btn"
               >
                 View live ↗
+                <span className="sr-only"> (opens in a new tab)</span>
               </Link>
             </>
           ) : null}
         </div>
 
         <div className="freewrite-topbar-right">
-          {saveStatus ? (
-            <span className="freewrite-status" aria-live="polite">
-              {saveStatus}
-            </span>
-          ) : null}
+          <span
+            className="freewrite-status"
+            role="status"
+            aria-live="polite"
+          >
+            {saveStatus ?? ""}
+          </span>
           <button
             type="button"
             onClick={() => void handleSave(false, "published")}
@@ -556,7 +562,11 @@ export default function FreewriteAdmin({
 
       {/* Collapsible metadata drawer for slug, date, summary */}
       {showMetaDrawer ? (
-        <section className="freewrite-meta-drawer" aria-label="Post metadata">
+        <section
+          id="freewrite-meta-drawer"
+          className="freewrite-meta-drawer"
+          aria-label="Post metadata"
+        >
           <div className="freewrite-meta-grid">
             <label className="freewrite-meta-field">
               <span>URL Slug</span>
@@ -650,7 +660,11 @@ export default function FreewriteAdmin({
         </div>
 
         {showSidebar ? (
-          <aside className="freewrite-sidebar" aria-label="Post history">
+          <aside
+            id="freewrite-sidebar"
+            className="freewrite-sidebar"
+            aria-label="Post history"
+          >
             <div className="freewrite-sidebar-header">
               <h2>Posts ({posts.length})</h2>
               <button
@@ -675,6 +689,7 @@ export default function FreewriteAdmin({
                           selectPost(post);
                         }
                       }}
+                      aria-current={isSelected ? "true" : undefined}
                       className="freewrite-history-item"
                     >
                       <span className="freewrite-history-title">
@@ -709,19 +724,21 @@ export default function FreewriteAdmin({
             onClick={cycleFontSize}
             className="freewrite-nav-btn"
             title="Cycle font size"
+            aria-label={`${currentFontSize}px, cycle font size`}
           >
             {currentFontSize}px
           </button>
-          <span className="freewrite-dot">•</span>
+          <span className="freewrite-dot" aria-hidden="true">•</span>
           <button
             type="button"
             onClick={cycleFont}
             className="freewrite-nav-btn"
             title="Switch font family"
+            aria-label={`${FONT_LABELS[font]}, switch font family`}
           >
             {FONT_LABELS[font]}
           </button>
-          <span className="freewrite-dot">•</span>
+          <span className="freewrite-dot" aria-hidden="true">•</span>
           <span className="freewrite-wordcount">
             {wordCount} {wordCount === 1 ? "word" : "words"}
           </span>
@@ -737,15 +754,17 @@ export default function FreewriteAdmin({
           >
             New Entry
           </button>
-          <span className="freewrite-dot">•</span>
+          <span className="freewrite-dot" aria-hidden="true">•</span>
           <button
             type="button"
             onClick={() => setShowSidebar((prev) => !prev)}
+            aria-expanded={showSidebar}
+            aria-controls="freewrite-sidebar"
             className="freewrite-nav-btn"
           >
             History ({posts.length})
           </button>
-          <span className="freewrite-dot">•</span>
+          <span className="freewrite-dot" aria-hidden="true">•</span>
           <button
             type="button"
             onClick={() => void handleLogout()}

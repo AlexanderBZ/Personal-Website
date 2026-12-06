@@ -71,6 +71,8 @@ export default function PostToc({ title, items }: PostTocProps) {
           className="post-toc-title"
           data-active={activeId === null}
           tabIndex={scrolled ? 0 : -1}
+          aria-hidden={!scrolled || undefined}
+          aria-label={`${title} — scroll to top`}
           onClick={() => window.scrollTo({ top: 0 })}
         >
           {title}

@@ -80,6 +80,7 @@ export default function SectionList({
                     rel="noopener noreferrer"
                   >
                     {content}
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 ) : (
                   <Link href={safeHref}>{content}</Link>
