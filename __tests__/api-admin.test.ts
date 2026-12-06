@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,22 +44,26 @@ import {
 } from "@/app/api/studio/posts/route";
 import { auth } from "@/lib/auth";
 
-const POSTS_FILE_PATH = path.join(process.cwd(), "lib", "posts.json");
+const FIXTURE_POSTS_PATH = path.join(process.cwd(), "lib", "posts.json");
 const ADMIN_SESSION = {
   user: { email: "admin@example.com", emailVerified: true },
 };
 
 describe("Admin API routes (/api/studio/posts)", () => {
-  let originalPostsJson: string;
+  let tempDir: string;
   let mockAuth: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    originalPostsJson = fs.readFileSync(POSTS_FILE_PATH, "utf8");
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-api-admin-"));
+    const tempPostsPath = path.join(tempDir, "posts.json");
+    fs.copyFileSync(FIXTURE_POSTS_PATH, tempPostsPath);
+
     vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("ADMIN_ALLOWED_EMAILS", "admin@example.com");
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
     vi.stubEnv("BLOB_STORE_ID", "");
+    vi.stubEnv("LOCAL_BLOB_PATH", tempPostsPath);
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
     mockAuth = vi.spyOn(auth.api, "getSession");
     mockBroadcastNewPost.mockResolvedValue({
@@ -78,9 +83,9 @@ describe("Admin API routes (/api/studio/posts)", () => {
   });
 
   afterEach(() => {
-    fs.writeFileSync(POSTS_FILE_PATH, originalPostsJson, "utf8");
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
   describe("/api/studio/posts", () => {

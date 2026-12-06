@@ -1,40 +1,16 @@
 import type { PostHog } from "posthog-js";
+import {
+  getPostHogToken,
+  MISSING_POSTHOG_TOKEN_WARNING,
+  shouldEnablePostHog,
+} from "@/lib/posthog-shared";
 
 let posthogPromise: Promise<PostHog | null> | null = null;
 let loadedPostHog: PostHog | null = null;
 let initialized = false;
 
-function getPostHogToken(): string | undefined {
-  return (
-    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ||
-    process.env.NEXT_PUBLIC_POSTHOG_KEY
-  );
-}
-
-export function isLocalClientHost(hostname?: string): boolean {
-  const host =
-    hostname ?? (typeof window !== "undefined" ? window.location.hostname : "");
-  return (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "[::1]" ||
-    host.endsWith(".localhost")
-  );
-}
-
-export function shouldEnableClientPostHog(params?: {
-  token?: string;
-  nodeEnv?: string;
-  enableLocal?: string;
-  hostname?: string;
-}): boolean {
-  const token = params?.token ?? getPostHogToken();
-  const nodeEnv = params?.nodeEnv ?? process.env.NODE_ENV;
-  const enableLocal =
-    params?.enableLocal ?? process.env.NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL;
-  const isLocalEnv =
-    nodeEnv !== "production" || isLocalClientHost(params?.hostname);
-  return Boolean(token) && (!isLocalEnv || enableLocal === "true");
+function getClientHost(): string {
+  return typeof window !== "undefined" ? window.location.hostname : "";
 }
 
 /**
@@ -43,7 +19,11 @@ export function shouldEnableClientPostHog(params?: {
  */
 export function loadPostHog(): Promise<PostHog | null> {
   const token = getPostHogToken();
-  if (typeof window === "undefined" || !token || !shouldEnableClientPostHog()) {
+  if (
+    typeof window === "undefined" ||
+    !token ||
+    !shouldEnablePostHog({ token, host: getClientHost() })
+  ) {
     return Promise.resolve(null);
   }
 
@@ -86,11 +66,9 @@ export function initPostHogDeferred(): void {
 
   const isLocalEnabled =
     process.env.NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL === "true";
-  if (!shouldEnableClientPostHog()) {
+  if (!shouldEnablePostHog({ host: getClientHost() })) {
     if (isLocalEnabled && !getPostHogToken()) {
-      console.warn(
-        "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",
-      );
+      console.warn(MISSING_POSTHOG_TOKEN_WARNING);
     }
     return;
   }

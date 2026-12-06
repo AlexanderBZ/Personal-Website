@@ -10,9 +10,7 @@ import {
 } from "@/lib/format";
 
 export {
-  blocksToText,
   formatLongDate,
-  formatNumericDate,
   formatPostDate,
   getTodayIso,
   isPostPublished,
@@ -21,11 +19,7 @@ export {
   slugify,
   textToBlocks,
   toPostListItems,
-  type PostBlock,
-  type PostListItem,
-  type PostSection,
   type PostStatus,
-  type RenderedPostBlock,
   type WritingPost,
 } from "@/lib/format";
 
@@ -403,15 +397,6 @@ export async function savePostAndList(params: {
   return { post: savedPost, posts: sortPostsNewestFirst(existing), wasPublished };
 }
 
-/** Upserts a post in Vercel Blob (and local `lib/posts.json` in dev), preventing slug collisions. */
-export async function savePost(params: {
-  originalId?: string;
-  post: WritingPost;
-}): Promise<WritingPost> {
-  const { post } = await savePostAndList(params);
-  return post;
-}
-
 /** Deletes a post by id and returns the remaining sorted posts along with the removed post (if any). */
 export async function deletePostAndList(
   id: string,
@@ -421,9 +406,4 @@ export async function deletePostAndList(
   const filtered = existing.filter((post) => post.id !== id);
   await writePostsStore(filtered);
   return { posts: sortPostsNewestFirst(filtered), deletedPost };
-}
-
-/** Deletes a post by id from Vercel Blob (and local `lib/posts.json` in dev). */
-export async function deletePost(id: string): Promise<void> {
-  await deletePostAndList(id);
 }

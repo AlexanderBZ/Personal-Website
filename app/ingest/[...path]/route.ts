@@ -31,17 +31,13 @@ function resolvePostHogHosts(): { apiHost: string; assetHost: string } {
   };
 }
 
-/**
- * Proxies PostHog analytics requests while stripping `Cookie`, `Authorization`,
- * and internal headers so same-origin admin session cookies are never forwarded
- * to PostHog's servers.
- */
-async function proxyToPostHog(request: Request): Promise<Response> {
+function buildUpstreamUrl(request: Request): URL | null {
   const incomingUrl = new URL(request.url);
-  const strippedPath = incomingUrl.pathname.replace(/^\/ingest(?=\/|$)/, "") || "/";
+  const strippedPath =
+    incomingUrl.pathname.replace(/^\/ingest(?=\/|$)/, "") || "/";
 
   if (strippedPath.includes("..") || strippedPath.startsWith("//")) {
-    return NextResponse.json({ error: "Invalid path" }, { status: 400 });
+    return null;
   }
 
   const { apiHost, assetHost } = resolvePostHogHosts();
@@ -50,16 +46,15 @@ async function proxyToPostHog(request: Request): Promise<Response> {
     strippedPath.startsWith("/static/") ||
     strippedPath === "/array" ||
     strippedPath.startsWith("/array/");
-  const targetHost = isAssetPath ? assetHost : apiHost;
-  const targetOrigin = `https://${targetHost}`;
+  const targetOrigin = `https://${isAssetPath ? assetHost : apiHost}`;
   const upstreamUrl = new URL(
     `${strippedPath}${incomingUrl.search}`,
     targetOrigin,
   );
-  if (upstreamUrl.origin !== targetOrigin) {
-    return NextResponse.json({ error: "Invalid path" }, { status: 400 });
-  }
+  return upstreamUrl.origin === targetOrigin ? upstreamUrl : null;
+}
 
+function buildUpstreamHeaders(request: Request): Headers {
   const upstreamHeaders = new Headers();
   for (const name of FORWARDED_REQUEST_HEADERS) {
     const value = request.headers.get(name);
@@ -67,46 +62,34 @@ async function proxyToPostHog(request: Request): Promise<Response> {
       upstreamHeaders.set(name, value);
     }
   }
+  return upstreamHeaders;
+}
 
-  const hasBody = request.method !== "GET" && request.method !== "HEAD";
-  if (hasBody) {
-    const contentLength = Number(request.headers.get("content-length"));
-    if (Number.isFinite(contentLength) && contentLength > MAX_PROXY_BODY_BYTES) {
-      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
-    }
+async function readBoundedBody(
+  request: Request,
+): Promise<{ ok: true; body?: ArrayBuffer } | { ok: false }> {
+  if (request.method === "GET" || request.method === "HEAD") {
+    return { ok: true };
   }
-  const body = hasBody ? await request.arrayBuffer() : undefined;
-  if (body && body.byteLength > MAX_PROXY_BODY_BYTES) {
-    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  const contentLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > MAX_PROXY_BODY_BYTES) {
+    return { ok: false };
   }
+  const body = await request.arrayBuffer();
+  if (body.byteLength > MAX_PROXY_BODY_BYTES) {
+    return { ok: false };
+  }
+  return { ok: true, body: body.byteLength > 0 ? body : undefined };
+}
 
-  let upstreamResponse: Response;
-  try {
-    upstreamResponse = await fetch(upstreamUrl, {
-      method: request.method,
-      headers: upstreamHeaders,
-      body: body && body.byteLength > 0 ? body : undefined,
-      redirect: "manual",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
-  } catch (error) {
-    const isTimeout =
-      error instanceof Error &&
-      (error.name === "TimeoutError" || error.name === "AbortError");
-    return NextResponse.json(
-      { error: isTimeout ? "Upstream timeout" : "Upstream request failed" },
-      { status: isTimeout ? 504 : 502 },
-    );
-  }
-
+async function buildProxyResponse(
+  request: Request,
+  upstreamResponse: Response,
+): Promise<Response> {
   const responseHeaders = new Headers();
-  const contentType = upstreamResponse.headers.get("content-type");
-  if (contentType) {
-    responseHeaders.set("content-type", contentType);
-  }
-  const cacheControl = upstreamResponse.headers.get("cache-control");
-  if (cacheControl) {
-    responseHeaders.set("cache-control", cacheControl);
+  for (const name of ["content-type", "cache-control"] as const) {
+    const value = upstreamResponse.headers.get(name);
+    if (value) responseHeaders.set(name, value);
   }
 
   const isNullBodyStatus =
@@ -122,6 +105,42 @@ async function proxyToPostHog(request: Request): Promise<Response> {
     status: upstreamResponse.status,
     headers: responseHeaders,
   });
+}
+
+/**
+ * Proxies PostHog analytics requests while stripping `Cookie`, `Authorization`,
+ * and internal headers so same-origin admin session cookies are never forwarded
+ * to PostHog's servers.
+ */
+async function proxyToPostHog(request: Request): Promise<Response> {
+  const upstreamUrl = buildUpstreamUrl(request);
+  if (!upstreamUrl) {
+    return NextResponse.json({ error: "Invalid path" }, { status: 400 });
+  }
+
+  const bodyResult = await readBoundedBody(request);
+  if (!bodyResult.ok) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
+  try {
+    const upstreamResponse = await fetch(upstreamUrl, {
+      method: request.method,
+      headers: buildUpstreamHeaders(request),
+      body: bodyResult.body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+    return await buildProxyResponse(request, upstreamResponse);
+  } catch (error) {
+    const isTimeout =
+      error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError");
+    return NextResponse.json(
+      { error: isTimeout ? "Upstream timeout" : "Upstream request failed" },
+      { status: isTimeout ? 504 : 502 },
+    );
+  }
 }
 
 export async function GET(request: Request) {

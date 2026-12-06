@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getLlmsTxt } from "@/app/llms.txt/route";
@@ -6,44 +7,46 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import {
   getPostHogCorrelationHeaders,
-  isLocalClientHost,
   loadPostHog,
-  shouldEnableClientPostHog,
 } from "@/lib/posthog-client";
 import {
   getPostHogClient,
   getPostHogCorrelationFromRequest,
-  isLocalhostHost,
-  shouldEnablePostHog,
   shutdownPostHog,
 } from "@/lib/posthog-server";
+import { isLocalhostHost, shouldEnablePostHog } from "@/lib/posthog-shared";
 import {
-  deletePost,
+  deletePostAndList,
   getAllPosts,
   getPostById,
   LOCAL_DEV_SAMPLE_POST,
   PostConflictError,
   readPostsFromDisk,
-  savePost,
+  savePostAndList,
   type WritingPost,
 } from "@/lib/posts";
 import { SITE_CONFIG } from "@/lib/site";
 
-const POSTS_FILE_PATH = path.join(process.cwd(), "lib", "posts.json");
+const FIXTURE_POSTS_PATH = path.join(process.cwd(), "lib", "posts.json");
 
 describe("lib/posts, SEO routes, and PostHog server helpers", () => {
-  let originalPostsJson: string;
+  let tempDir: string;
+  let tempPostsPath: string;
 
   beforeEach(() => {
-    originalPostsJson = fs.readFileSync(POSTS_FILE_PATH, "utf8");
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-posts-routes-"));
+    tempPostsPath = path.join(tempDir, "posts.json");
+    fs.copyFileSync(FIXTURE_POSTS_PATH, tempPostsPath);
+
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
     vi.stubEnv("BLOB_STORE_ID", "");
+    vi.stubEnv("LOCAL_BLOB_PATH", tempPostsPath);
   });
 
   afterEach(async () => {
-    fs.writeFileSync(POSTS_FILE_PATH, originalPostsJson, "utf8");
     await shutdownPostHog();
     vi.unstubAllEnvs();
+    fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
   it("reads, creates, updates, renames, and deletes posts with conflict detection", async () => {
@@ -58,23 +61,23 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
       content: ["Paragraph one.", { heading: "Details" }, "Paragraph two."],
     };
 
-    const created = await savePost({ post: newPost });
+    const { post: created } = await savePostAndList({ post: newPost });
     expect(created.id).toBe("unit-test-post");
 
     // Duplicate creation should throw PostConflictError
-    await expect(savePost({ post: newPost })).rejects.toThrow(
+    await expect(savePostAndList({ post: newPost })).rejects.toThrow(
       PostConflictError,
     );
 
     // Updating existing post and renaming slug
-    const renamed = await savePost({
+    const { post: renamed } = await savePostAndList({
       originalId: "unit-test-post",
       post: { ...newPost, id: "unit-test-post-renamed" },
     });
     expect(renamed.id).toBe("unit-test-post-renamed");
 
     // Deleting the post restores original state
-    await deletePost("unit-test-post-renamed");
+    await deletePostAndList("unit-test-post-renamed");
     expect(readPostsFromDisk().some((p) => p.id === "unit-test-post-renamed")).toBe(
       false,
     );
@@ -132,7 +135,7 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
       content: ["Body paragraph."],
     };
 
-    await savePost({ post });
+    await savePostAndList({ post });
     const llmsTxt = await (await getLlmsTxt()).text();
 
     expect(llmsTxt).toContain("## Writing");
@@ -142,7 +145,7 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
   });
 
   it("returns a sample post only in local development when no published posts exist", async () => {
-    fs.writeFileSync(POSTS_FILE_PATH, "[]\n", "utf8");
+    fs.writeFileSync(tempPostsPath, "[]\n", "utf8");
 
     // In production or tests, no sample post is returned
     vi.stubEnv("NODE_ENV", "production");
@@ -224,29 +227,6 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
   });
 
   it("guards lazy client PostHog loading on localhost/SSR and preserves extra headers", async () => {
-    expect(isLocalClientHost("localhost")).toBe(true);
-    expect(isLocalClientHost("127.0.0.1")).toBe(true);
-    expect(isLocalClientHost("[::1]")).toBe(true);
-    expect(isLocalClientHost("app.localhost")).toBe(true);
-    expect(isLocalClientHost("alexanderzwerner.com")).toBe(false);
-
-    expect(
-      shouldEnableClientPostHog({
-        token: "phc_test",
-        nodeEnv: "development",
-        enableLocal: "false",
-        hostname: "localhost",
-      }),
-    ).toBe(false);
-    expect(
-      shouldEnableClientPostHog({
-        token: "phc_test",
-        nodeEnv: "production",
-        enableLocal: "false",
-        hostname: "alexanderzwerner.com",
-      }),
-    ).toBe(true);
-
     expect(await loadPostHog()).toBeNull();
     expect(
       getPostHogCorrelationHeaders({ "Content-Type": "application/json" }),

@@ -1,6 +1,6 @@
 import type { SectionListItem } from "@/components/SectionList";
 
-export interface Investment {
+interface Investment {
   name: string;
   description: string;
   href?: string;
