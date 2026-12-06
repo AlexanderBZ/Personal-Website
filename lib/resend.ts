@@ -12,17 +12,148 @@ export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEFAULT_REPLY_TO = "alexander@alexanderzwerner.com";
 
 const EMAIL_FONT_STACK =
-  "'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
+  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
 
-function wrapEmailHtml(innerHtml: string): string {
+interface EmailLayoutOptions {
+  preheader?: string;
+  topRightLink: { href: string; label: string };
+  title: string;
+  subtitle?: string;
+  byline?: string;
+  bodyHtml: string;
+  ctaPrompt: string;
+  ctaButton: { href: string; label: string };
+  includeUnsubscribe?: boolean;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderEmailLayout({
+  preheader,
+  topRightLink,
+  title,
+  subtitle,
+  byline,
+  bodyHtml,
+  ctaPrompt,
+  ctaButton,
+  includeUnsubscribe = false,
+}: EmailLayoutOptions): string {
+  const writingUrl = `${SITE_CONFIG.url}/writing`;
+  const portfolioUrl = `${SITE_CONFIG.url}/portfolio`;
+  const year = new Date().getUTCFullYear();
+
+  const escapedName = escapeHtml(SITE_CONFIG.name);
+  const escapedLocation = escapeHtml(SITE_CONFIG.location);
+  const escapedTitle = escapeHtml(title);
+  const escapedSubtitle = subtitle ? escapeHtml(subtitle) : "";
+  const escapedPreheader = preheader ? escapeHtml(preheader) : "";
+  const hasSubtitle = Boolean(subtitle);
+  const hasByline = Boolean(byline);
+
+  const footerLinks = [
+    `<a href="${escapeHtml(writingUrl)}" style="color:#888888;text-decoration:underline;">Writing</a>`,
+    `<a href="${escapeHtml(portfolioUrl)}" style="color:#888888;text-decoration:underline;">Portfolio</a>`,
+    ...(includeUnsubscribe
+      ? [
+          `<a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>`,
+        ]
+      : []),
+  ].join(" &nbsp;&middot;&nbsp; ");
+
   return [
-    `<!doctype html><html><head><meta charset="utf-8" />`,
-    `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />`,
-    `</head><body style="margin:0;padding:0;background:#ffffff;">`,
-    `<div style="max-width:560px;font-family:${EMAIL_FONT_STACK};font-size:14px;line-height:20px;letter-spacing:-0.09px;color:#111111;-webkit-font-smoothing:antialiased;">`,
-    innerHtml,
-    `</div></body></html>`,
+    `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>`,
+    `<body style="margin:0;padding:0;background-color:#ffffff;font-family:${EMAIL_FONT_STACK};color:#1a1a1a;-webkit-font-smoothing:antialiased;">`,
+    escapedPreheader
+      ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapedPreheader}</div>`
+      : "",
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;">`,
+    `<tr><td align="center" style="padding:36px 20px 56px;">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:550px;width:100%;">`,
+    `<tr><td style="padding:0 0 28px;">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`,
+    `<td style="vertical-align:middle;">`,
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>`,
+    `<td width="14" height="14" style="width:14px;height:14px;min-width:14px;background-color:#161514;font-size:0;line-height:0;">&nbsp;</td>`,
+    `<td width="8" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>`,
+    `<td style="font-size:14px;font-weight:600;line-height:14px;color:#111111;letter-spacing:-0.01em;vertical-align:middle;">${escapedName}</td>`,
+    `</tr></table>`,
+    `</td>`,
+    `<td align="right" style="vertical-align:middle;">`,
+    `<a href="${escapeHtml(topRightLink.href)}" style="font-size:13px;color:#777777;text-decoration:none;">${escapeHtml(topRightLink.label)} &rarr;</a>`,
+    `</td>`,
+    `</tr></table>`,
+    `</td></tr>`,
+    `<tr><td style="padding:0 0 24px;border-bottom:1px solid #ebebeb;">`,
+    `<h1 style="margin:0${hasSubtitle || hasByline ? " 0 10px" : ""};font-size:28px;font-weight:700;line-height:34px;letter-spacing:-0.025em;color:#111111;">${escapedTitle}</h1>`,
+    hasSubtitle
+      ? `<p style="margin:0${hasByline ? " 0 16px" : ""};font-size:17px;line-height:24px;color:#666666;font-weight:400;">${escapedSubtitle}</p>`
+      : "",
+    byline
+      ? `<p style="margin:0;font-size:13px;line-height:18px;color:#888888;letter-spacing:0.01em;">${byline}</p>`
+      : "",
+    `</td></tr>`,
+    `<tr><td style="padding:28px 0 8px;font-size:16px;line-height:27px;color:#222222;">`,
+    bodyHtml,
+    `</td></tr>`,
+    `<tr><td style="padding:24px 0 28px;border-top:1px solid #ebebeb;">`,
+    `<p style="margin:0 0 16px;font-size:14px;line-height:21px;color:#666666;">${escapeHtml(ctaPrompt)}</p>`,
+    `<a href="${escapeHtml(ctaButton.href)}" style="display:inline-block;padding:9px 16px;background-color:#111111;color:#ffffff;font-size:13px;font-weight:500;text-decoration:none;border-radius:6px;">${escapeHtml(ctaButton.label)}</a>`,
+    `</td></tr>`,
+    `<tr><td align="center" style="padding:20px 0 0;border-top:1px solid #f0f0f0;font-size:12px;line-height:18px;color:#888888;">`,
+    `<p style="margin:0 0 6px;">&copy; ${year} ${escapedName} &middot; ${escapedLocation}</p>`,
+    `<p style="margin:0;">${footerLinks}</p>`,
+    `</td></tr>`,
+    `</table>`,
+    `</td></tr></table>`,
+    `</body></html>`,
   ].join("");
+}
+
+function renderWelcomeEmailContent(): { html: string; text: string } {
+  const writingUrl = `${SITE_CONFIG.url}/writing`;
+  const displayHost = SITE_CONFIG.url.replace(/^https?:\/\/(www\.)?/, "");
+  const subtitle =
+    "Occasional essays on building and investing at the earliest stages.";
+  const ctaPrompt =
+    "Want to say hello or share what you’re working on? Just hit reply. I’d love to hear from you.";
+
+  const html = renderEmailLayout({
+    preheader: "I’ll email you when I publish something new.",
+    topRightLink: { href: SITE_CONFIG.url, label: "Visit site" },
+    title: "Thanks for subscribing",
+    subtitle,
+    bodyHtml: [
+      `<p style="margin:0 0 20px;">I&rsquo;ll email you when I publish something new.</p>`,
+      `<p style="margin:0 0 20px;">In the meantime, you can browse past posts at <a href="${escapeHtml(writingUrl)}" style="color:#111111;text-decoration:underline;text-decoration-color:#d9d9d9;text-underline-offset:3px;">${escapeHtml(displayHost)}/writing</a>.</p>`,
+      `<p style="margin:0 0 20px;">Alexander</p>`,
+    ].join(""),
+    ctaPrompt,
+    ctaButton: { href: writingUrl, label: "Read past posts" },
+  });
+
+  const text = [
+    "Thanks for subscribing",
+    subtitle,
+    "",
+    "I'll email you when I publish something new.",
+    `In the meantime, you can browse past posts at ${writingUrl}.`,
+    "",
+    "Alexander",
+    "",
+    "---",
+    ctaPrompt,
+    `Read past posts: ${writingUrl}`,
+  ].join("\n");
+
+  return { html, text };
 }
 
 export interface SubscribeResult {
@@ -97,28 +228,14 @@ export async function subscribeEmail(email: string): Promise<SubscribeResult> {
 
   if (fromEmail) {
     try {
+      const { html, text } = renderWelcomeEmailContent();
       const { data: sent, error: sendError } = await resend.emails.send({
         from: fromEmail,
         to: email,
         replyTo: DEFAULT_REPLY_TO,
         subject: `Subscribed to ${SITE_CONFIG.name}`,
-        text: [
-          "Thanks for subscribing.",
-          "",
-          "I'll email you when I publish something new. Occasional essays on building and investing at the earliest stages.",
-          "",
-          `Read past posts at ${SITE_CONFIG.url}/writing.`,
-          "",
-          "Alexander",
-        ].join("\n"),
-        html: wrapEmailHtml(
-          [
-            `<p style="margin:0 0 16px;">Thanks for subscribing.</p>`,
-            `<p style="margin:0 0 16px;">I&rsquo;ll email you when I publish something new. Occasional essays on building and investing at the earliest stages.</p>`,
-            `<p style="margin:0 0 16px;">Read past posts at <a href="${SITE_CONFIG.url}/writing" style="color:#111111;text-decoration:underline;text-decoration-color:#d9d9d9;text-underline-offset:3px;">${SITE_CONFIG.url.replace(/^https?:\/\//, "")}/writing</a>.</p>`,
-            `<p style="margin:0;">Alexander</p>`,
-          ].join(""),
-        ),
+        text,
+        html,
       });
 
       if (sendError) {
@@ -142,33 +259,16 @@ export type PostBroadcastResult =
   | { status: "skipped"; reason: string }
   | { status: "failed"; error: string };
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function renderPostEmailContent(post: WritingPost): {
   html: string;
   text: string;
 } {
   const postUrl = `${SITE_CONFIG.url}/writing/${encodeURIComponent(post.id)}`;
-  const writingUrl = `${SITE_CONFIG.url}/writing`;
-  const portfolioUrl = `${SITE_CONFIG.url}/portfolio`;
   const displayHost = SITE_CONFIG.url.replace(/^https?:\/\/(www\.)?/, "");
   const formattedDate = formatPostDate(post.date);
   const summary = post.summary.trim();
-  const year = new Date().getUTCFullYear();
-
-  const escapedTitle = escapeHtml(post.title);
-  const escapedSummary = escapeHtml(summary);
-  const escapedDate = escapeHtml(formattedDate);
-  const escapedPostUrl = escapeHtml(postUrl);
-  const escapedName = escapeHtml(SITE_CONFIG.name);
-  const escapedLocation = escapeHtml(SITE_CONFIG.location);
+  const ctaPrompt =
+    "Have a thought, question, or disagreement? Just hit reply. I’d love to hear from you.";
 
   const htmlBlocks = post.content.map((block: PostBlock) =>
     typeof block === "string"
@@ -180,54 +280,17 @@ function renderPostEmailContent(post: WritingPost): {
     typeof block === "string" ? block : `\n${block.heading}\n`,
   );
 
-  const postFontStack =
-    "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
-
-  const html = [
-    `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>`,
-    `<body style="margin:0;padding:0;background-color:#ffffff;font-family:${postFontStack};color:#1a1a1a;-webkit-font-smoothing:antialiased;">`,
-    summary
-      ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapedSummary}</div>`
-      : "",
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;">`,
-    `<tr><td align="center" style="padding:36px 20px 56px;">`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:550px;width:100%;">`,
-    `<tr><td style="padding:0 0 28px;">`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`,
-    `<td style="vertical-align:middle;">`,
-    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>`,
-    `<td width="14" height="14" style="width:14px;height:14px;min-width:14px;background-color:#161514;font-size:0;line-height:0;">&nbsp;</td>`,
-    `<td width="8" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>`,
-    `<td style="font-size:14px;font-weight:600;line-height:14px;color:#111111;letter-spacing:-0.01em;vertical-align:middle;">${escapedName}</td>`,
-    `</tr></table>`,
-    `</td>`,
-    `<td align="right" style="vertical-align:middle;">`,
-    `<a href="${escapedPostUrl}" style="font-size:13px;color:#777777;text-decoration:none;">Read online &rarr;</a>`,
-    `</td>`,
-    `</tr></table>`,
-    `</td></tr>`,
-    `<tr><td style="padding:0 0 24px;border-bottom:1px solid #ebebeb;">`,
-    `<h1 style="margin:0 0 10px;font-size:28px;font-weight:700;line-height:34px;letter-spacing:-0.025em;color:#111111;">${escapedTitle}</h1>`,
-    summary
-      ? `<p style="margin:0 0 16px;font-size:17px;line-height:24px;color:#666666;font-weight:400;">${escapedSummary}</p>`
-      : "",
-    `<p style="margin:0;font-size:13px;line-height:18px;color:#888888;letter-spacing:0.01em;">${escapedName} &nbsp;&middot;&nbsp; ${escapedDate}</p>`,
-    `</td></tr>`,
-    `<tr><td style="padding:28px 0 8px;font-size:16px;line-height:27px;color:#222222;">`,
-    ...htmlBlocks,
-    `</td></tr>`,
-    `<tr><td style="padding:24px 0 28px;border-top:1px solid #ebebeb;">`,
-    `<p style="margin:0 0 16px;font-size:14px;line-height:21px;color:#666666;">Have a thought, question, or disagreement? Just hit reply. I&rsquo;d love to hear from you.</p>`,
-    `<a href="${escapedPostUrl}" style="display:inline-block;padding:9px 16px;background-color:#111111;color:#ffffff;font-size:13px;font-weight:500;text-decoration:none;border-radius:6px;">Read on ${escapeHtml(displayHost)}</a>`,
-    `</td></tr>`,
-    `<tr><td align="center" style="padding:20px 0 0;border-top:1px solid #f0f0f0;font-size:12px;line-height:18px;color:#888888;">`,
-    `<p style="margin:0 0 6px;">&copy; ${year} ${escapedName} &middot; ${escapedLocation}</p>`,
-    `<p style="margin:0;"><a href="${escapeHtml(writingUrl)}" style="color:#888888;text-decoration:underline;">Writing</a> &nbsp;&middot;&nbsp; <a href="${escapeHtml(portfolioUrl)}" style="color:#888888;text-decoration:underline;">Portfolio</a> &nbsp;&middot;&nbsp; <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a></p>`,
-    `</td></tr>`,
-    `</table>`,
-    `</td></tr></table>`,
-    `</body></html>`,
-  ].join("");
+  const html = renderEmailLayout({
+    preheader: summary || undefined,
+    topRightLink: { href: postUrl, label: "Read online" },
+    title: post.title,
+    subtitle: summary || undefined,
+    byline: `${escapeHtml(SITE_CONFIG.name)} &nbsp;&middot;&nbsp; ${escapeHtml(formattedDate)}`,
+    bodyHtml: htmlBlocks.join(""),
+    ctaPrompt,
+    ctaButton: { href: postUrl, label: `Read on ${displayHost}` },
+    includeUnsubscribe: true,
+  });
 
   const text = [
     post.title,
@@ -237,7 +300,7 @@ function renderPostEmailContent(post: WritingPost): {
     ...textBlocks,
     "",
     "---",
-    "Have a thought, question, or disagreement? Just hit reply. I’d love to hear from you.",
+    ctaPrompt,
     `Read on the web: ${postUrl}`,
     "Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}",
   ].join("\n");
