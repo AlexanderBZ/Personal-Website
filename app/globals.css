@@ -183,6 +183,7 @@ body {
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem 0;
+  margin-top: -0.25rem;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 460;
@@ -211,14 +212,21 @@ body {
   font-weight: 460;
   line-height: 1.2;
   letter-spacing: -0.0025rem;
-  padding: 0 0 1rem;
+  max-height: 0;
+  padding: 0;
+  overflow: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: 0.4s ease;
-  transition-property: color, opacity;
+  transition:
+    color 0.2s ease,
+    opacity 0.28s ease,
+    max-height 0.28s ease,
+    padding-bottom 0.28s ease;
 }
 
 .post-toc[data-scrolled="true"] .post-toc-title {
+  max-height: 6rem;
+  padding-bottom: 0.875rem;
   opacity: 1;
   pointer-events: auto;
 }
@@ -277,7 +285,7 @@ body {
 /* Section heading: hairline with the label sitting on it */
 .section-heading {
   position: relative;
-  padding: 4rem 0 1.5rem;
+  padding: 4rem 0 0.25rem;
 }
 
 .section-heading hr {
@@ -517,7 +525,7 @@ body {
 
 /* Block: sits after the post with a short hairline, like the footer */
 .subscribe-block {
-  padding: 4rem 0 0;
+  padding: 4rem 0 2.5rem;
 }
 
 .subscribe-block::before {
