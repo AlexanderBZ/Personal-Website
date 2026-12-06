@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getLlmsTxt } from "@/app/llms.txt/route";
@@ -29,21 +30,26 @@ import {
 } from "@/lib/posts";
 import { SITE_CONFIG } from "@/lib/site";
 
-const POSTS_FILE_PATH = path.join(process.cwd(), "lib", "posts.json");
+const FIXTURE_POSTS_PATH = path.join(process.cwd(), "lib", "posts.json");
 
 describe("lib/posts, SEO routes, and PostHog server helpers", () => {
-  let originalPostsJson: string;
+  let tempDir: string;
+  let tempPostsPath: string;
 
   beforeEach(() => {
-    originalPostsJson = fs.readFileSync(POSTS_FILE_PATH, "utf8");
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-posts-routes-"));
+    tempPostsPath = path.join(tempDir, "posts.json");
+    fs.copyFileSync(FIXTURE_POSTS_PATH, tempPostsPath);
+
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
     vi.stubEnv("BLOB_STORE_ID", "");
+    vi.stubEnv("LOCAL_BLOB_PATH", tempPostsPath);
   });
 
   afterEach(async () => {
-    fs.writeFileSync(POSTS_FILE_PATH, originalPostsJson, "utf8");
     await shutdownPostHog();
     vi.unstubAllEnvs();
+    fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
   it("reads, creates, updates, renames, and deletes posts with conflict detection", async () => {
@@ -142,7 +148,7 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
   });
 
   it("returns a sample post only in local development when no published posts exist", async () => {
-    fs.writeFileSync(POSTS_FILE_PATH, "[]\n", "utf8");
+    fs.writeFileSync(tempPostsPath, "[]\n", "utf8");
 
     // In production or tests, no sample post is returned
     vi.stubEnv("NODE_ENV", "production");

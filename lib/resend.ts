@@ -6,8 +6,8 @@ import {
 } from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
 
-export const MAX_EMAIL_LENGTH = 320;
-export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_EMAIL_LENGTH = 320;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DEFAULT_REPLY_TO = "alexander@alexanderzwerner.com";
 
@@ -185,6 +185,35 @@ function getResendClient(): Resend {
   return new Resend(apiKey);
 }
 
+async function sendWelcomeEmail(
+  resend: Resend,
+  email: string,
+): Promise<string | undefined> {
+  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!fromEmail) return undefined;
+
+  try {
+    const { html, text } = renderWelcomeEmailContent();
+    const { data: sent, error: sendError } = await resend.emails.send({
+      from: fromEmail,
+      to: email,
+      replyTo: DEFAULT_REPLY_TO,
+      subject: `Subscribed to ${SITE_CONFIG.name}`,
+      text,
+      html,
+    });
+
+    if (sendError) {
+      console.error("Resend welcome email failed:", sendError);
+      return undefined;
+    }
+    return sent?.id;
+  } catch (err) {
+    console.error("Resend welcome email threw:", err);
+    return undefined;
+  }
+}
+
 /**
  * Adds a reader to Resend Contacts (and optional segment). If the contact
  * already exists (whether subscribed or previously unsubscribed), returns
@@ -223,30 +252,7 @@ export async function subscribeEmail(email: string): Promise<SubscribeResult> {
     throw new Error(contactError?.message || "Failed to save subscriber.");
   }
 
-  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim();
-  let welcomeEmailId: string | undefined;
-
-  if (fromEmail) {
-    try {
-      const { html, text } = renderWelcomeEmailContent();
-      const { data: sent, error: sendError } = await resend.emails.send({
-        from: fromEmail,
-        to: email,
-        replyTo: DEFAULT_REPLY_TO,
-        subject: `Subscribed to ${SITE_CONFIG.name}`,
-        text,
-        html,
-      });
-
-      if (sendError) {
-        console.error("Resend welcome email failed:", sendError);
-      } else if (sent?.id) {
-        welcomeEmailId = sent.id;
-      }
-    } catch (err) {
-      console.error("Resend welcome email threw:", err);
-    }
-  }
+  const welcomeEmailId = await sendWelcomeEmail(resend, email);
 
   return {
     contactId: contact.id,
