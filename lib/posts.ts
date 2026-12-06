@@ -10,9 +10,7 @@ import {
 } from "@/lib/format";
 
 export {
-  blocksToText,
   formatLongDate,
-  formatNumericDate,
   formatPostDate,
   getTodayIso,
   isPostPublished,
@@ -21,8 +19,6 @@ export {
   slugify,
   textToBlocks,
   toPostListItems,
-  type PostBlock,
-  type PostSection,
   type PostStatus,
   type WritingPost,
 } from "@/lib/format";

@@ -6,10 +6,6 @@ import {
   getPostHogCorrelationFromRequest,
 } from "@/lib/posthog-server";
 import {
-  broadcastNewPost,
-  type PostBroadcastResult,
-} from "@/lib/resend";
-import {
   deletePostAndList,
   getAllAdminPosts,
   getTodayIso,
@@ -23,12 +19,17 @@ import {
   textToBlocks,
   type WritingPost,
 } from "@/lib/posts";
+import { broadcastNewPost, type PostBroadcastResult } from "@/lib/resend";
 
 const MAX_BODY_CHARS = 100_000;
 const MAX_TITLE_CHARS = 200;
 const MAX_SUMMARY_CHARS = 500;
 const MAX_SLUG_CHARS = 100;
 const VALID_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+type ParsedPostInput =
+  | { ok: true; originalId?: string; post: WritingPost }
+  | { ok: false; error: string; status: number };
 
 function revalidatePublicPosts(postPaths: string[]): void {
   revalidateTag(POSTS_CACHE_TAG, { expire: 0 });
@@ -43,6 +44,166 @@ function revalidatePublicPosts(postPaths: string[]): void {
 
 function readOptionalString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
+}
+
+function parseOriginalId(value: unknown): string | undefined {
+  const raw = readOptionalString(value)?.trim();
+  if (!raw || raw.length > MAX_SLUG_CHARS || !VALID_SLUG_REGEX.test(raw)) {
+    return undefined;
+  }
+  return raw;
+}
+
+function parsePostStatus(
+  value: unknown,
+): { ok: true; status: PostStatus } | { ok: false } {
+  const raw = readOptionalString(value)?.trim();
+  if (raw !== undefined && raw !== "draft" && raw !== "published") {
+    return { ok: false };
+  }
+  return { ok: true, status: raw === "draft" ? "draft" : "published" };
+}
+
+function resolveSlug(rawId: unknown, title: string): string {
+  const slugBase = slugify(readOptionalString(rawId)?.trim() || title)
+    .slice(0, MAX_SLUG_CHARS)
+    .replace(/-+$/, "");
+  return slugBase || `post-${Date.now()}`;
+}
+
+function resolveSummary(
+  rawSummary: unknown,
+  content: ReturnType<typeof textToBlocks>,
+  title: string,
+): string {
+  const trimmed = readOptionalString(rawSummary)?.trim() ?? "";
+  if (trimmed) return trimmed.slice(0, MAX_SUMMARY_CHARS);
+  const firstParagraph = content.find(
+    (block): block is string => typeof block === "string",
+  );
+  return (firstParagraph ? firstParagraph.slice(0, 140) : title).slice(
+    0,
+    MAX_SUMMARY_CHARS,
+  );
+}
+
+function parsePostPayload(rawPayload: unknown): ParsedPostInput {
+  if (
+    typeof rawPayload !== "object" ||
+    rawPayload === null ||
+    Array.isArray(rawPayload)
+  ) {
+    return { ok: false, error: "Invalid request payload", status: 400 };
+  }
+
+  const payload = rawPayload as Record<string, unknown>;
+  const bodyText = readOptionalString(payload.bodyText) ?? "";
+  if (bodyText.length > MAX_BODY_CHARS) {
+    return {
+      ok: false,
+      error: "Post body exceeds maximum size limit",
+      status: 413,
+    };
+  }
+
+  const parsedStatus = parsePostStatus(payload.status);
+  if (!parsedStatus.ok) {
+    return { ok: false, error: "Invalid post status", status: 400 };
+  }
+
+  const title = (readOptionalString(payload.title)?.trim() || "Untitled").slice(
+    0,
+    MAX_TITLE_CHARS,
+  );
+  const id = resolveSlug(payload.id, title);
+  const rawDate = readOptionalString(payload.date)?.trim() ?? "";
+  const date = isValidIsoDate(rawDate) ? rawDate : getTodayIso();
+  const content = textToBlocks(bodyText);
+  const summary = resolveSummary(payload.summary, content, title);
+
+  return {
+    ok: true,
+    originalId: parseOriginalId(payload.originalId),
+    post: { id, title, date, summary, content, status: parsedStatus.status },
+  };
+}
+
+async function maybeBroadcastPost(
+  saved: WritingPost,
+  posts: WritingPost[],
+  wasPublished: boolean,
+): Promise<{
+  post: WritingPost;
+  posts: WritingPost[];
+  broadcast?: PostBroadcastResult;
+}> {
+  if (!isPostPublished(saved) || wasPublished || saved.broadcastId) {
+    return { post: saved, posts };
+  }
+
+  const broadcast = await broadcastNewPost(saved);
+  if (broadcast.status !== "sent") {
+    return { post: saved, posts, broadcast };
+  }
+
+  try {
+    const updated = await savePostAndList({
+      originalId: saved.id,
+      post: { ...saved, broadcastId: broadcast.id },
+    });
+    return { post: updated.post, posts: updated.posts, broadcast };
+  } catch (persistError) {
+    console.error("Failed to persist broadcastId on post:", persistError);
+    return { post: saved, posts, broadcast };
+  }
+}
+
+async function captureStudioEvent(
+  request: Request,
+  event: string,
+  properties: Record<string, unknown>,
+): Promise<void> {
+  const { distinctId, sessionId } = getPostHogCorrelationFromRequest(request);
+  const posthog = getPostHogClient(request);
+  posthog?.capture({
+    distinctId: distinctId || "admin",
+    event,
+    properties: {
+      ...(sessionId ? { $session_id: sessionId } : {}),
+      ...properties,
+    },
+  });
+  await posthog?.flush().catch(() => {});
+}
+
+async function captureStudioException(
+  request: Request,
+  error: unknown,
+  method: "POST" | "DELETE",
+): Promise<void> {
+  const { distinctId, sessionId } = getPostHogCorrelationFromRequest(request);
+  const posthog = getPostHogClient(request);
+  posthog?.captureException(error, distinctId || "admin", {
+    ...(sessionId ? { $session_id: sessionId } : {}),
+    route: "/api/studio/posts",
+    method,
+  });
+  await posthog?.flush().catch(() => {});
+}
+
+function collectAffectedPaths(
+  postId: string,
+  previousIds?: string[],
+  originalId?: string,
+): string[] {
+  const postPaths = new Set([`/writing/${postId}`]);
+  if (originalId && originalId !== postId) {
+    postPaths.add(`/writing/${originalId}`);
+  }
+  for (const previousId of previousIds ?? []) {
+    postPaths.add(`/writing/${previousId}`);
+  }
+  return [...postPaths];
 }
 
 export async function GET() {
@@ -63,135 +224,54 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { distinctId, sessionId } = getPostHogCorrelationFromRequest(request);
-
   try {
     let rawPayload: unknown;
     try {
       rawPayload = await request.json();
     } catch {
-      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
-    }
-
-    if (
-      typeof rawPayload !== "object" ||
-      rawPayload === null ||
-      Array.isArray(rawPayload)
-    ) {
-      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
-    }
-
-    const payload = rawPayload as Record<string, unknown>;
-    const bodyText = readOptionalString(payload.bodyText) ?? "";
-    if (bodyText.length > MAX_BODY_CHARS) {
       return NextResponse.json(
-        { error: "Post body exceeds maximum size limit" },
-        { status: 413 },
-      );
-    }
-
-    const rawTitle = readOptionalString(payload.title)?.trim() ?? "";
-    const title = (rawTitle || "Untitled").slice(0, MAX_TITLE_CHARS);
-
-    const rawId = readOptionalString(payload.id)?.trim() ?? "";
-    const slugBase = slugify(rawId || title)
-      .slice(0, MAX_SLUG_CHARS)
-      .replace(/-+$/, "");
-    const id = slugBase || `post-${Date.now()}`;
-
-    const rawOriginalId = readOptionalString(payload.originalId)?.trim();
-    const originalId =
-      rawOriginalId &&
-      rawOriginalId.length <= MAX_SLUG_CHARS &&
-      VALID_SLUG_REGEX.test(rawOriginalId)
-        ? rawOriginalId
-        : undefined;
-
-    const rawDate = readOptionalString(payload.date)?.trim() ?? "";
-    const date = isValidIsoDate(rawDate) ? rawDate : getTodayIso();
-
-    const content = textToBlocks(bodyText);
-    const firstParagraph = content.find(
-      (block): block is string => typeof block === "string",
-    );
-    const rawStatus = readOptionalString(payload.status)?.trim();
-    if (
-      rawStatus !== undefined &&
-      rawStatus !== "draft" &&
-      rawStatus !== "published"
-    ) {
-      return NextResponse.json(
-        { error: "Invalid post status" },
+        { error: "Invalid request payload" },
         { status: 400 },
       );
     }
-    const status: PostStatus = rawStatus === "draft" ? "draft" : "published";
 
-    const rawSummary = readOptionalString(payload.summary)?.trim() ?? "";
-    const summary = (
-      rawSummary || (firstParagraph ? firstParagraph.slice(0, 140) : title)
-    ).slice(0, MAX_SUMMARY_CHARS);
-
-    const newPost: WritingPost = {
-      id,
-      title,
-      date,
-      summary,
-      content,
-      status,
-    };
+    const parsed = parsePostPayload(rawPayload);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { error: parsed.error },
+        { status: parsed.status },
+      );
+    }
 
     const initialSave = await savePostAndList({
-      originalId,
-      post: newPost,
+      originalId: parsed.originalId,
+      post: parsed.post,
     });
-    let saved = initialSave.post;
-    let posts = initialSave.posts;
-    const { wasPublished } = initialSave;
 
-    if (isPostPublished(saved) || wasPublished) {
-      const postPaths = new Set([`/writing/${saved.id}`]);
-      if (originalId && originalId !== saved.id) {
-        postPaths.add(`/writing/${originalId}`);
-      }
-      for (const previousId of saved.previousIds ?? []) {
-        postPaths.add(`/writing/${previousId}`);
-      }
-      revalidatePublicPosts([...postPaths]);
+    if (isPostPublished(initialSave.post) || initialSave.wasPublished) {
+      revalidatePublicPosts(
+        collectAffectedPaths(
+          initialSave.post.id,
+          initialSave.post.previousIds,
+          parsed.originalId,
+        ),
+      );
     }
 
-    let broadcast: PostBroadcastResult | undefined;
-    if (isPostPublished(saved) && !wasPublished && !saved.broadcastId) {
-      broadcast = await broadcastNewPost(saved);
-      if (broadcast.status === "sent") {
-        try {
-          const updated = await savePostAndList({
-            originalId: saved.id,
-            post: { ...saved, broadcastId: broadcast.id },
-          });
-          saved = updated.post;
-          posts = updated.posts;
-        } catch (persistError) {
-          console.error("Failed to persist broadcastId on post:", persistError);
-        }
-      }
-    }
+    const { post: saved, posts, broadcast } = await maybeBroadcastPost(
+      initialSave.post,
+      initialSave.posts,
+      initialSave.wasPublished,
+    );
 
-    const posthog = getPostHogClient(request);
-    posthog?.capture({
-      distinctId: distinctId || "admin",
-      event: "admin_post_saved",
-      properties: {
-        ...(sessionId ? { $session_id: sessionId } : {}),
-        post_id: saved.id,
-        status: saved.status ?? "published",
-        is_new_post: !originalId,
-        renamed_slug: Boolean(originalId && originalId !== saved.id),
-        block_count: content.length,
-        ...(broadcast ? { broadcast_status: broadcast.status } : {}),
-      },
+    await captureStudioEvent(request, "admin_post_saved", {
+      post_id: saved.id,
+      status: saved.status ?? "published",
+      is_new_post: !parsed.originalId,
+      renamed_slug: Boolean(parsed.originalId && parsed.originalId !== saved.id),
+      block_count: parsed.post.content.length,
+      ...(broadcast ? { broadcast_status: broadcast.status } : {}),
     });
-    await posthog?.flush().catch(() => {});
 
     return NextResponse.json({
       post: saved,
@@ -202,19 +282,9 @@ export async function POST(request: Request) {
     if (error instanceof PostConflictError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
-    const posthog = getPostHogClient(request);
-    posthog?.captureException(error, distinctId || "admin", {
-      ...(sessionId ? { $session_id: sessionId } : {}),
-      route: "/api/studio/posts",
-      method: "POST",
-    });
-    await posthog?.flush().catch(() => {});
-
+    await captureStudioException(request, error, "POST");
     console.error("Failed to save post:", error);
-    return NextResponse.json(
-      { error: "Failed to save post" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to save post" }, { status: 500 });
   }
 }
 
@@ -227,8 +297,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { distinctId, sessionId } = getPostHogCorrelationFromRequest(request);
-
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id")?.trim();
@@ -237,34 +305,12 @@ export async function DELETE(request: Request) {
     }
 
     const { posts, deletedPost } = await deletePostAndList(id);
-
-    const postPaths = new Set([`/writing/${id}`]);
-    for (const previousId of deletedPost?.previousIds ?? []) {
-      postPaths.add(`/writing/${previousId}`);
-    }
-    revalidatePublicPosts([...postPaths]);
-
-    const posthog = getPostHogClient(request);
-    posthog?.capture({
-      distinctId: distinctId || "admin",
-      event: "admin_post_deleted",
-      properties: {
-        ...(sessionId ? { $session_id: sessionId } : {}),
-        post_id: id,
-      },
-    });
-    await posthog?.flush().catch(() => {});
+    revalidatePublicPosts(collectAffectedPaths(id, deletedPost?.previousIds));
+    await captureStudioEvent(request, "admin_post_deleted", { post_id: id });
 
     return NextResponse.json({ posts });
   } catch (error) {
-    const posthog = getPostHogClient(request);
-    posthog?.captureException(error, distinctId || "admin", {
-      ...(sessionId ? { $session_id: sessionId } : {}),
-      route: "/api/studio/posts",
-      method: "DELETE",
-    });
-    await posthog?.flush().catch(() => {});
-
+    await captureStudioException(request, error, "DELETE");
     console.error("Failed to delete post:", error);
     return NextResponse.json(
       { error: "Failed to delete post" },

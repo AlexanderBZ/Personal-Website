@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const EMAIL_ADDRESS = "alexander@alexanderzwerner.com";
 const EMAIL_SUBJECT = "Hey Alexander!";
-export const CONTACT_PROMPTS = [
+const CONTACT_PROMPTS = [
   "What are you exploring now and why?",
   "What non-traditional things were you doing as a kid?",
   "Anything else on your mind",
