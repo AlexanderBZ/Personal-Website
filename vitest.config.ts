@@ -12,7 +12,12 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    fileParallelism: false,
     include: ["__tests__/**/*.test.{ts,tsx}"],
+    env: {
+      BETTER_AUTH_URL: "http://localhost:3000",
+      BETTER_AUTH_SECRET: "test-secret-for-vitest-only-32-chars",
+      GITHUB_CLIENT_ID: "test-github-client-id",
+      GITHUB_CLIENT_SECRET: "test-github-client-secret",
+    },
   },
 });

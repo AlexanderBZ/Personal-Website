@@ -32,6 +32,17 @@ jobs:
       - name: Run typecheck & linter
         run: npm run lint
 
+      - name: Check for dead code & unused exports
+        run: npm run knip
+
       - name: Run unit tests
         run: npm test
 
+      - name: Production build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright smoke tests
+        run: npm run test:e2e
