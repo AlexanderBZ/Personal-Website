@@ -1,15 +1,13 @@
 import { Resend } from "resend";
 import {
+  EMAIL_REGEX,
   formatPostDate,
   type PostBlock,
   type WritingPost,
 } from "@/lib/format";
-import { SITE_CONFIG } from "@/lib/site";
+import { getPostUrl, SITE_CONFIG } from "@/lib/site";
 
-export const MAX_EMAIL_LENGTH = 320;
-export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const DEFAULT_REPLY_TO = "alexander@alexanderzwerner.com";
+const MAX_EMAIL_LENGTH = 320;
 
 const EMAIL_FONT_STACK =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
@@ -119,7 +117,6 @@ function renderEmailLayout({
 
 function renderWelcomeEmailContent(): { html: string; text: string } {
   const writingUrl = `${SITE_CONFIG.url}/writing`;
-  const displayHost = SITE_CONFIG.url.replace(/^https?:\/\/(www\.)?/, "");
   const subtitle =
     "Occasional essays on building and investing at the earliest stages.";
   const ctaPrompt =
@@ -132,7 +129,7 @@ function renderWelcomeEmailContent(): { html: string; text: string } {
     subtitle,
     bodyHtml: [
       `<p style="margin:0 0 20px;">I&rsquo;ll email you when I publish something new.</p>`,
-      `<p style="margin:0 0 20px;">In the meantime, you can browse past posts at <a href="${escapeHtml(writingUrl)}" style="color:#111111;text-decoration:underline;text-decoration-color:#d9d9d9;text-underline-offset:3px;">${escapeHtml(displayHost)}/writing</a>.</p>`,
+      `<p style="margin:0 0 20px;">In the meantime, you can browse past posts at <a href="${escapeHtml(writingUrl)}" style="color:#111111;text-decoration:underline;text-decoration-color:#d9d9d9;text-underline-offset:3px;">${escapeHtml(SITE_CONFIG.displayHost)}/writing</a>.</p>`,
       `<p style="margin:0 0 20px;">Alexander</p>`,
     ].join(""),
     ctaPrompt,
@@ -156,7 +153,7 @@ function renderWelcomeEmailContent(): { html: string; text: string } {
   return { html, text };
 }
 
-export interface SubscribeResult {
+interface SubscribeResult {
   contactId: string;
   welcomeEmailId?: string;
   alreadyExists?: boolean;
@@ -232,7 +229,7 @@ export async function subscribeEmail(email: string): Promise<SubscribeResult> {
       const { data: sent, error: sendError } = await resend.emails.send({
         from: fromEmail,
         to: email,
-        replyTo: DEFAULT_REPLY_TO,
+        replyTo: SITE_CONFIG.links.email,
         subject: `Subscribed to ${SITE_CONFIG.name}`,
         text,
         html,
@@ -263,8 +260,7 @@ function renderPostEmailContent(post: WritingPost): {
   html: string;
   text: string;
 } {
-  const postUrl = `${SITE_CONFIG.url}/writing/${encodeURIComponent(post.id)}`;
-  const displayHost = SITE_CONFIG.url.replace(/^https?:\/\/(www\.)?/, "");
+  const postUrl = getPostUrl(post.id);
   const formattedDate = formatPostDate(post.date);
   const summary = post.summary.trim();
   const ctaPrompt =
@@ -288,7 +284,7 @@ function renderPostEmailContent(post: WritingPost): {
     byline: `${escapeHtml(SITE_CONFIG.name)} &nbsp;&middot;&nbsp; ${escapeHtml(formattedDate)}`,
     bodyHtml: htmlBlocks.join(""),
     ctaPrompt,
-    ctaButton: { href: postUrl, label: `Read on ${displayHost}` },
+    ctaButton: { href: postUrl, label: `Read on ${SITE_CONFIG.displayHost}` },
     includeUnsubscribe: true,
   });
 
@@ -332,7 +328,7 @@ export async function broadcastNewPost(
     const { data, error } = await resend.broadcasts.create({
       segmentId,
       from: fromEmail,
-      replyTo: DEFAULT_REPLY_TO,
+      replyTo: SITE_CONFIG.links.email,
       name: post.title,
       subject: post.title,
       html,

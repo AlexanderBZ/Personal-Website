@@ -11,9 +11,12 @@ const EMAIL_BODY = CONTACT_PROMPTS.map(
   (prompt, index) => `${index + 1}) ${prompt}`,
 ).join("\n");
 
+const SITE_URL = "https://www.alexanderzwerner.com";
+
 export const SITE_CONFIG = {
   name: "Alexander Zwerner",
-  url: "https://www.alexanderzwerner.com",
+  url: SITE_URL,
+  displayHost: SITE_URL.replace(/^https?:\/\/(www\.)?/, ""),
   description:
     "Builder. Angel Investor. Optimist. Helping founders go from -1 to 0 with ideas, beta testing, customer intros, and occasional angel checks.",
   location: "San Francisco",
@@ -78,6 +81,11 @@ export function createPageMetadata({
       creator: SITE_CONFIG.twitterHandle,
     },
   };
+}
+
+/** Builds the canonical absolute URL for a writing post. */
+export function getPostUrl(id: string): string {
+  return `${SITE_CONFIG.url}/writing/${encodeURIComponent(id)}`;
 }
 
 /** Serializes JSON-LD safely for inline `<script type="application/ld+json">` tags. */

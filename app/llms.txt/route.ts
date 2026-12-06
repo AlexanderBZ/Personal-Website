@@ -1,6 +1,6 @@
 import { investments } from "@/lib/portfolio";
 import { getAllPosts } from "@/lib/posts";
-import { SITE_CONFIG } from "@/lib/site";
+import { getPostUrl, SITE_CONFIG } from "@/lib/site";
 
 export async function GET() {
   const posts = await getAllPosts();
@@ -41,7 +41,7 @@ export async function GET() {
   if (posts.length > 0) {
     sections.push("", "## Writing", "");
     for (const post of posts) {
-      const postUrl = `${SITE_CONFIG.url}/writing/${encodeURIComponent(post.id)}`;
+      const postUrl = getPostUrl(post.id);
       const summary = post.summary.trim();
       sections.push(
         summary

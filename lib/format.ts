@@ -24,16 +24,18 @@ export function isPostPublished(post: Pick<WritingPost, "status">): boolean {
   return post.status !== "draft";
 }
 
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export interface PostSection {
   id: string;
   label: string;
 }
 
-export type RenderedPostBlock =
+type RenderedPostBlock =
   | { type: "paragraph"; key: string; text: string }
   | { type: "heading"; key: string; id: string; heading: string };
 
-export interface PostListItem {
+interface PostListItem {
   id: string;
   title: string;
   meta: string;

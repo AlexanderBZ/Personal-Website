@@ -1,7 +1,6 @@
 import PostBackLink from "@/components/PostBackLink";
-import PostToc, { type TocItem } from "@/components/PostToc";
-
-export type { TocItem };
+import PostToc from "@/components/PostToc";
+import type { PostSection } from "@/lib/format";
 
 interface PostAsideProps {
   /** Where the back button goes, defaults to "/" */
@@ -11,10 +10,10 @@ interface PostAsideProps {
   /** Post title, shown at the top of the table of contents once scrolled. */
   title?: string;
   /** Section headings for the table of contents. Hidden when empty. */
-  items?: TocItem[];
+  items?: PostSection[];
 }
 
-const EMPTY_TOC_ITEMS: TocItem[] = [];
+const EMPTY_TOC_ITEMS: PostSection[] = [];
 
 /**
  * Left-hand aside for subpages and writing pages: a back link (adapts to `Index`

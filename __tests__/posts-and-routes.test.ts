@@ -6,25 +6,22 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import {
   getPostHogCorrelationHeaders,
-  isLocalClientHost,
   loadPostHog,
-  shouldEnableClientPostHog,
 } from "@/lib/posthog-client";
 import {
   getPostHogClient,
   getPostHogCorrelationFromRequest,
-  isLocalhostHost,
-  shouldEnablePostHog,
   shutdownPostHog,
 } from "@/lib/posthog-server";
+import { isLocalhostHost, shouldEnablePostHog } from "@/lib/posthog-shared";
 import {
-  deletePost,
+  deletePostAndList,
   getAllPosts,
   getPostById,
   LOCAL_DEV_SAMPLE_POST,
   PostConflictError,
   readPostsFromDisk,
-  savePost,
+  savePostAndList,
   type WritingPost,
 } from "@/lib/posts";
 import { SITE_CONFIG } from "@/lib/site";
@@ -58,23 +55,23 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
       content: ["Paragraph one.", { heading: "Details" }, "Paragraph two."],
     };
 
-    const created = await savePost({ post: newPost });
+    const { post: created } = await savePostAndList({ post: newPost });
     expect(created.id).toBe("unit-test-post");
 
     // Duplicate creation should throw PostConflictError
-    await expect(savePost({ post: newPost })).rejects.toThrow(
+    await expect(savePostAndList({ post: newPost })).rejects.toThrow(
       PostConflictError,
     );
 
     // Updating existing post and renaming slug
-    const renamed = await savePost({
+    const { post: renamed } = await savePostAndList({
       originalId: "unit-test-post",
       post: { ...newPost, id: "unit-test-post-renamed" },
     });
     expect(renamed.id).toBe("unit-test-post-renamed");
 
     // Deleting the post restores original state
-    await deletePost("unit-test-post-renamed");
+    await deletePostAndList("unit-test-post-renamed");
     expect(readPostsFromDisk().some((p) => p.id === "unit-test-post-renamed")).toBe(
       false,
     );
@@ -132,7 +129,7 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
       content: ["Body paragraph."],
     };
 
-    await savePost({ post });
+    await savePostAndList({ post });
     const llmsTxt = await (await getLlmsTxt()).text();
 
     expect(llmsTxt).toContain("## Writing");
@@ -224,29 +221,6 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
   });
 
   it("guards lazy client PostHog loading on localhost/SSR and preserves extra headers", async () => {
-    expect(isLocalClientHost("localhost")).toBe(true);
-    expect(isLocalClientHost("127.0.0.1")).toBe(true);
-    expect(isLocalClientHost("[::1]")).toBe(true);
-    expect(isLocalClientHost("app.localhost")).toBe(true);
-    expect(isLocalClientHost("alexanderzwerner.com")).toBe(false);
-
-    expect(
-      shouldEnableClientPostHog({
-        token: "phc_test",
-        nodeEnv: "development",
-        enableLocal: "false",
-        hostname: "localhost",
-      }),
-    ).toBe(false);
-    expect(
-      shouldEnableClientPostHog({
-        token: "phc_test",
-        nodeEnv: "production",
-        enableLocal: "false",
-        hostname: "alexanderzwerner.com",
-      }),
-    ).toBe(true);
-
     expect(await loadPostHog()).toBeNull();
     expect(
       getPostHogCorrelationHeaders({ "Content-Type": "application/json" }),

@@ -98,7 +98,8 @@ body {
   transition: color 0.2s ease;
 }
 
-.basic-link::before {
+.basic-link::before,
+.site-footer-subscribe .subscribe-trigger::before {
   pointer-events: none;
   content: "";
   position: absolute;
@@ -111,7 +112,9 @@ body {
   transition: background-color 0.2s ease;
 }
 
-.basic-link:hover::before {
+.basic-link:hover::before,
+.site-footer-subscribe .subscribe-trigger:hover::before,
+.site-footer-subscribe .subscribe-trigger[aria-expanded="true"]::before {
   background: #666;
 }
 
@@ -410,10 +413,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.site-footer .basic-link:hover {
-  color: var(--body-color);
-}
-
 .site-footer-row {
   display: flex;
   flex-wrap: wrap;
@@ -484,14 +483,20 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0.25rem 0;
   background: none;
   border: 0;
+  color: var(--body-color);
   cursor: pointer;
   font: inherit;
   letter-spacing: inherit;
   transition:
     color 0.15s ease,
     opacity 0.15s ease;
+}
+
+.subscribe-submit:not(:disabled):hover {
+  opacity: 0.6;
 }
 
 .subscribe-submit:disabled,
@@ -533,15 +538,6 @@ body {
   max-width: 22rem;
 }
 
-.subscribe-block .subscribe-submit {
-  padding: 0.25rem 0;
-  color: var(--body-color);
-}
-
-.subscribe-block .subscribe-submit:not(:disabled):hover {
-  opacity: 0.6;
-}
-
 /* Inline: muted text link that expands into a compact field */
 .subscribe-inline {
   color: var(--muted);
@@ -579,15 +575,6 @@ body {
   line-height: 1.35;
 }
 
-.subscribe-inline .subscribe-submit {
-  padding: 0.25rem 0;
-  color: var(--body-color);
-}
-
-.subscribe-inline .subscribe-submit:not(:disabled):hover {
-  opacity: 0.6;
-}
-
 /* Footer: trigger stays on the footer line, panel wraps onto its own row */
 .site-footer-subscribe {
   display: contents;
@@ -606,29 +593,8 @@ body {
   flex-basis: 100%;
 }
 
-.site-footer-subscribe .subscribe-trigger::before {
-  pointer-events: none;
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  border-radius: 2px;
-  background: #d9d9d9;
-  transition: background-color 0.2s ease;
-}
-
 .site-footer-subscribe .subscribe-trigger {
   color: var(--muted);
-}
-
-.site-footer-subscribe .subscribe-trigger[aria-expanded="true"]::before {
-  background: #666;
-}
-
-.site-footer-subscribe .subscribe-trigger:hover::before {
-  background: #666;
 }
 
 /* Freewrite Studio (/studio) */
@@ -741,8 +707,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.freewrite-nav-btn:hover,
-.freewrite-nav-btn[data-running="true"] {
+.freewrite-nav-btn:hover {
   color: var(--body-color);
 }
 
