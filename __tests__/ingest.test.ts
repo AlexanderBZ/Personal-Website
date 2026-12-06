@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET, POST } from "@/app/ingest/[...path]/route";
+import { GET, HEAD, OPTIONS, POST } from "@/app/ingest/[...path]/route";
 
 describe("/ingest/[...path] PostHog proxy", () => {
   const fetchMock = vi.fn<typeof fetch>();
@@ -72,28 +72,109 @@ describe("/ingest/[...path] PostHog proxy", () => {
     );
   });
 
-  it("rejects path traversal attempts with 400", async () => {
-    const request = new Request(
-      "https://www.alexanderzwerner.com/ingest/..%2Fsecret",
-      { method: "GET" },
-    );
-    // Construct a URL containing literal ".." in pathname
-    const traversalRequest = new Request(
-      "https://www.alexanderzwerner.com/ingest/e/../admin",
-      { method: "GET" },
-    );
-    void request;
-
-    // URL constructor normalizes /e/../admin, so test direct literal ".." segment
-    const res = await GET({
+  it("rejects path traversal and protocol-relative path attempts with 400", async () => {
+    const traversalRes = await GET({
       url: "https://www.alexanderzwerner.com/ingest/..//evil",
       method: "GET",
       headers: new Headers(),
     } as unknown as Request);
-    void traversalRequest;
+    expect(traversalRes.status).toBe(400);
 
-    expect(res.status).toBe(400);
+    const protocolRelativeRes = await GET({
+      url: "https://www.alexanderzwerner.com/ingest//evil.example.com/steal",
+      method: "GET",
+      headers: new Headers(),
+    } as unknown as Request);
+    expect(protocolRelativeRes.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("routes EU PostHog host to eu.i.posthog.com / eu-assets.i.posthog.com and blocks arbitrary SSRF hosts", async () => {
+    fetchMock.mockImplementation(
+      async () =>
+        new Response("ok", {
+          status: 200,
+          headers: {
+            "content-type": "text/plain",
+            "cache-control": "public, max-age=60",
+            "x-powered-by": "should-be-stripped",
+          },
+        }),
+    );
+
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", "https://eu.i.posthog.com");
+    const euApiRes = await POST(
+      new Request("https://www.alexanderzwerner.com/ingest/e/", {
+        method: "POST",
+        body: "{}",
+      }),
+    );
+    expect(euApiRes.status).toBe(200);
+    expect(euApiRes.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(euApiRes.headers.get("x-powered-by")).toBeNull();
+    expect(String(fetchMock.mock.calls[0][0])).toBe("https://eu.i.posthog.com/e/");
+
+    await GET(
+      new Request("https://www.alexanderzwerner.com/ingest/array/phc_123/config.js"),
+    );
+    expect(String(fetchMock.mock.calls[1][0])).toBe(
+      "https://eu-assets.i.posthog.com/array/phc_123/config.js",
+    );
+
+    // Disallowed host falls back to us.i.posthog.com instead of SSRF
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", "https://evil.example.com");
+    await GET(
+      new Request("https://www.alexanderzwerner.com/ingest/decide/?v=3"),
+    );
+    expect(String(fetchMock.mock.calls[2][0])).toBe(
+      "https://us.i.posthog.com/decide/?v=3",
+    );
+
+    // Malformed host falls back to us.i.posthog.com
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", "not-a-url");
+    await GET(
+      new Request("https://www.alexanderzwerner.com/ingest/decide/?v=3"),
+    );
+    expect(String(fetchMock.mock.calls[3][0])).toBe(
+      "https://us.i.posthog.com/decide/?v=3",
+    );
+  });
+
+  it("handles HEAD and OPTIONS requests and enforces Content-Length limit before reading body", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("ignored-on-head", {
+        status: 200,
+        headers: { "content-type": "application/javascript" },
+      }),
+    );
+
+    const headRes = await HEAD(
+      new Request("https://www.alexanderzwerner.com/ingest/static/array.js", {
+        method: "HEAD",
+      }),
+    );
+    expect(headRes.status).toBe(200);
+    expect(await headRes.text()).toBe("");
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("HEAD");
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const optionsRes = await OPTIONS(
+      new Request("https://www.alexanderzwerner.com/ingest/e/", {
+        method: "OPTIONS",
+      }),
+    );
+    expect(optionsRes.status).toBe(204);
+    expect(fetchMock.mock.calls[1][1]?.method).toBe("OPTIONS");
+
+    const hugeHeaderRes = await POST(
+      new Request("https://www.alexanderzwerner.com/ingest/e/", {
+        method: "POST",
+        headers: { "content-length": String(2 * 1024 * 1024) },
+        body: "small",
+      }),
+    );
+    expect(hugeHeaderRes.status).toBe(413);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("rejects oversized request bodies with 413", async () => {

@@ -263,8 +263,10 @@ describe("Publishing and local blob storage", () => {
       );
 
       // If Blob listing fails afterwards, it falls back cleanly to local disk
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       mockBlobList.mockRejectedValueOnce(new Error("Network timeout"));
       const fallbackPosts = await getAllPosts();
+      errSpy.mockRestore();
       expect(fallbackPosts).toEqual([localSeed]);
     });
 
@@ -685,6 +687,11 @@ describe("Publishing and local blob storage", () => {
           params: Promise.resolve({ id: "shipping-local-first" }),
         }),
       ).rejects.toThrow("NEXT_NOT_FOUND");
+      await expect(
+        PostOpenGraphImage({
+          params: Promise.resolve({ id: "shipping-local-first" }),
+        }),
+      ).rejects.toThrow("NEXT_NOT_FOUND");
     });
 
     it("keeps drafts private across storage and public routes until published, and hides unpublished posts", async () => {
@@ -755,6 +762,11 @@ describe("Publishing and local blob storage", () => {
       );
       await expect(
         WritingPostPage({
+          params: Promise.resolve({ id: "work-in-progress" }),
+        }),
+      ).rejects.toThrow("NEXT_NOT_FOUND");
+      await expect(
+        PostOpenGraphImage({
           params: Promise.resolve({ id: "work-in-progress" }),
         }),
       ).rejects.toThrow("NEXT_NOT_FOUND");
@@ -855,6 +867,11 @@ describe("Publishing and local blob storage", () => {
       );
       await expect(
         WritingPostPage({
+          params: Promise.resolve({ id: "work-in-progress" }),
+        }),
+      ).rejects.toThrow("NEXT_NOT_FOUND");
+      await expect(
+        PostOpenGraphImage({
           params: Promise.resolve({ id: "work-in-progress" }),
         }),
       ).rejects.toThrow("NEXT_NOT_FOUND");

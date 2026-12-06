@@ -93,9 +93,14 @@ describe("POST /api/subscribe", () => {
     expect(mockCreateContact).not.toHaveBeenCalled();
   });
 
-  it("returns 400 on malformed JSON or invalid email", async () => {
+  it("returns 400 on malformed JSON, non-object payloads, or invalid email", async () => {
     const badJson = await POST(makeRequest("{broken"));
     expect(badJson.status).toBe(400);
+
+    for (const nonObject of [null, ["reader@example.com"], "reader@example.com", 42]) {
+      const res = await POST(makeRequest(nonObject));
+      expect(res.status).toBe(400);
+    }
 
     const badEmail = await POST(makeRequest({ email: "nope" }));
     expect(badEmail.status).toBe(400);
@@ -186,6 +191,39 @@ describe("POST /api/subscribe", () => {
 
     expect(res.status).toBe(502);
   });
+
+  it("returns 502 when Resend contacts.get fails with a non-not_found error", async () => {
+    mockGetContact.mockResolvedValue({
+      data: null,
+      error: { message: "Rate limit exceeded", name: "rate_limit_exceeded" },
+    });
+
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(makeRequest({ email: "reader@example.com" }));
+    errSpy.mockRestore();
+
+    expect(res.status).toBe(502);
+    expect(mockCreateContact).not.toHaveBeenCalled();
+  });
+
+  it("omits segments when RESEND_SEGMENT_ID is unset and still succeeds if welcome email throws", async () => {
+    process.env.RESEND_FROM_EMAIL = "onboarding@resend.dev";
+    mockCreateContact.mockResolvedValue({
+      data: { id: "contact_3", object: "contact" },
+      error: null,
+    });
+    mockSendEmail.mockRejectedValue(new Error("SMTP timeout"));
+
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(makeRequest({ email: "reader@example.com" }));
+    errSpy.mockRestore();
+
+    expect(res.status).toBe(200);
+    expect(mockCreateContact).toHaveBeenCalledWith({
+      email: "reader@example.com",
+      unsubscribed: false,
+    });
+  });
 });
 
 describe("broadcastNewPost", () => {
@@ -256,11 +294,16 @@ describe("broadcastNewPost", () => {
       text: string;
     };
     expect(payload.html).not.toContain("<script>");
-    expect(payload.html).not.toContain("<h1");
+    expect(payload.html).toContain("<h1");
+    expect(payload.html).toContain("Going -1 -&gt; 0");
+    expect(payload.html).toContain("Dec 5, 2026");
+    expect(payload.html).toContain("<h2");
     expect(payload.html).toContain("&lt;script&gt;");
     expect(payload.html).toContain("{{{RESEND_UNSUBSCRIBE_URL}}}");
     expect(payload.html).toContain("/writing/going-zero-to-one");
-    expect(payload.html).toContain(">Read on the web</a>");
+    expect(payload.html).toContain("Read on alexanderzwerner.com");
+    expect(payload.text).toContain("Going -1 -> 0");
+    expect(payload.text).toContain("Dec 5, 2026");
     expect(payload.text).toContain("{{{RESEND_UNSUBSCRIBE_URL}}}");
   });
 
@@ -284,6 +327,26 @@ describe("broadcastNewPost", () => {
     expect(result).toEqual({
       status: "failed",
       error: "Domain not verified",
+    });
+  });
+
+  it("returns failed status instead of throwing when Resend broadcasts.create rejects", async () => {
+    mockCreateBroadcast.mockRejectedValue(new Error("Network down"));
+
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await broadcastNewPost({
+      id: "hello",
+      title: "Hello",
+      date: "2026-12-05",
+      summary: "Summary",
+      content: ["Body"],
+      status: "published",
+    });
+    errSpy.mockRestore();
+
+    expect(result).toEqual({
+      status: "failed",
+      error: "Network down",
     });
   });
 });

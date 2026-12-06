@@ -109,8 +109,14 @@ async function proxyToPostHog(request: Request): Promise<Response> {
     responseHeaders.set("cache-control", cacheControl);
   }
 
+  const isNullBodyStatus =
+    upstreamResponse.status === 204 ||
+    upstreamResponse.status === 205 ||
+    upstreamResponse.status === 304;
   const responseBody =
-    request.method === "HEAD" ? null : await upstreamResponse.arrayBuffer();
+    request.method === "HEAD" || isNullBodyStatus
+      ? null
+      : await upstreamResponse.arrayBuffer();
 
   return new Response(responseBody, {
     status: upstreamResponse.status,

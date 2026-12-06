@@ -1,9 +1,24 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { metadata as studioMetadata } from "@/app/studio/page";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const mockUsePathname = vi.fn<() => string | null>(() => null);
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => mockUsePathname(),
+}));
+
+import ErrorPage from "@/app/error";
+import GlobalError from "@/app/global-error";
 import NotFound from "@/app/not-found";
+import PortfolioPage, {
+  metadata as portfolioMetadata,
+} from "@/app/portfolio/page";
+import { metadata as studioMetadata } from "@/app/studio/page";
 import FreewriteAdmin from "@/components/FreewriteAdmin";
+import NavigationTracker from "@/components/NavigationTracker";
 import PageLayout from "@/components/PageLayout";
+import PostAside from "@/components/PostAside";
+import PostBackLink from "@/components/PostBackLink";
 import SectionList from "@/components/SectionList";
 import SiteFooter from "@/components/SiteFooter";
 import SubscribeForm from "@/components/SubscribeForm";
@@ -138,6 +153,79 @@ describe("UI Components", () => {
       const html = renderToStaticMarkup(<NotFound />);
       expect(html).toContain("Page not found");
       expect(html).toContain("The page you are looking for does not exist.");
+    });
+
+    it("renders PortfolioPage with investments and canonical metadata", () => {
+      expect(portfolioMetadata.title).toBe("Portfolio");
+      expect(portfolioMetadata.alternates?.canonical).toBe("/portfolio");
+
+      const html = renderToStaticMarkup(<PortfolioPage />);
+      expect(html).toContain("<h1>Portfolio</h1>");
+      expect(html).toContain("Angel Investments");
+      expect(html).toContain("AstroForge");
+    });
+
+    it("renders ErrorPage and GlobalError boundaries", () => {
+      const error = new Error("Boom");
+      const reset = vi.fn();
+
+      const errorHtml = renderToStaticMarkup(
+        <ErrorPage error={error} reset={reset} />,
+      );
+      expect(errorHtml).toContain("<h1>Something went wrong</h1>");
+      expect(errorHtml).toContain("An unexpected error occurred.");
+      expect(errorHtml).toContain(">Try again</button>");
+
+      const globalErrorHtml = renderToStaticMarkup(
+        <GlobalError error={error} reset={reset} />,
+      );
+      expect(globalErrorHtml).toContain('<html lang="en">');
+      expect(globalErrorHtml).toContain("<body>");
+    });
+  });
+
+  describe("PostBackLink, PostAside, and NavigationTracker", () => {
+    afterEach(() => {
+      resetNavigation();
+      mockUsePathname.mockReturnValue(null);
+    });
+
+    it("renders default back link on SSR/direct visit and adapts to Index when coming from home", () => {
+      mockUsePathname.mockReturnValue("/writing/sample");
+      const directHtml = renderToStaticMarkup(
+        <PostBackLink href="/writing" label="Writing" />,
+      );
+      expect(directHtml).toContain('href="/writing"');
+      expect(directHtml).toContain("Writing");
+
+      // Navigating from / to /writing/sample switches back link to Index (/)
+      recordNavigation("/");
+      recordNavigation("/writing/sample");
+      const fromHomeHtml = renderToStaticMarkup(
+        <PostBackLink href="/writing" label="Writing" />,
+      );
+      expect(fromHomeHtml).toContain('href="/"');
+      expect(fromHomeHtml).toContain("Index");
+    });
+
+    it("renders PostAside without TOC when items are empty and with TOC when provided", () => {
+      const withoutToc = renderToStaticMarkup(<PostAside />);
+      expect(withoutToc).toContain('href="/"');
+      expect(withoutToc).not.toContain('aria-label="Table of contents"');
+
+      const withToc = renderToStaticMarkup(
+        <PostAside
+          title="My Essay"
+          items={[{ id: "intro", label: "Intro" }]}
+        />,
+      );
+      expect(withToc).toContain('aria-label="Table of contents"');
+      expect(withToc).toContain('href="#intro"');
+      expect(withToc).toContain("My Essay");
+    });
+
+    it("renders NavigationTracker as null", () => {
+      expect(renderToStaticMarkup(<NavigationTracker />)).toBe("");
     });
   });
 
