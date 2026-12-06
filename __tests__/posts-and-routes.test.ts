@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET as getRssFeed } from "@/app/feed.xml/route";
+import { GET as getLlmsTxt } from "@/app/llms.txt/route";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import {
@@ -21,6 +21,7 @@ import {
   deletePost,
   getAllPosts,
   getPostById,
+  LOCAL_DEV_SAMPLE_POST,
   PostConflictError,
   readPostsFromDisk,
   savePost,
@@ -79,7 +80,7 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
     );
   });
 
-  it("generates robots.txt, sitemap.xml, and RSS 2.0 feed.xml", async () => {
+  it("generates robots.txt, sitemap.xml, and llms.txt", async () => {
     const robotsConfig = robots();
     expect(robotsConfig.sitemap).toBe(`${SITE_CONFIG.url}/sitemap.xml`);
     expect(robotsConfig.rules).toEqual({
@@ -107,13 +108,53 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
       ),
     ).toBe(true);
 
-    const rssResponse = await getRssFeed();
-    expect(rssResponse.headers.get("Content-Type")).toContain(
-      "application/rss+xml",
+    const llmsResponse = await getLlmsTxt();
+    expect(llmsResponse.headers.get("Content-Type")).toContain("text/plain");
+    const llmsTxt = await llmsResponse.text();
+    expect(llmsTxt).toContain(`# ${SITE_CONFIG.name}`);
+    expect(llmsTxt).toContain(`> ${SITE_CONFIG.description}`);
+    expect(llmsTxt).toContain("What are you exploring now and why?");
+    expect(llmsTxt).toContain(
+      "What non-traditional things were you doing as a kid?",
     );
-    const rssXml = await rssResponse.text();
-    expect(rssXml).toContain("<rss version=\"2.0\"");
-    expect(rssXml).toContain(`<title>${SITE_CONFIG.name}</title>`);
+    expect(llmsTxt).toContain(
+      "[AstroForge](https://www.astroforge.com/): Series B",
+    );
+    expect(llmsTxt).toContain(`Email: ${SITE_CONFIG.links.email}`);
+  });
+
+  it("includes published posts dynamically in llms.txt", async () => {
+    const post: WritingPost = {
+      id: "llms-dynamic-post",
+      title: "Notes on -1 to 0",
+      date: "2026-12-01",
+      summary: "Lessons from helping early-stage founders.",
+      content: ["Body paragraph."],
+    };
+
+    await savePost({ post });
+    const llmsTxt = await (await getLlmsTxt()).text();
+
+    expect(llmsTxt).toContain("## Writing");
+    expect(llmsTxt).toContain(
+      `- [Notes on -1 to 0](${SITE_CONFIG.url}/writing/llms-dynamic-post) (2026-12-01): Lessons from helping early-stage founders.`,
+    );
+  });
+
+  it("returns a sample post only in local development when no published posts exist", async () => {
+    fs.writeFileSync(POSTS_FILE_PATH, "[]\n", "utf8");
+
+    // In production or tests, no sample post is returned
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await getAllPosts()).toEqual([]);
+
+    // In local development with no published posts, returns the local sample post
+    vi.stubEnv("NODE_ENV", "development");
+    const devPosts = await getAllPosts();
+    expect(devPosts).toEqual([LOCAL_DEV_SAMPLE_POST]);
+    expect(await getPostById(LOCAL_DEV_SAMPLE_POST.id)).toEqual(
+      LOCAL_DEV_SAMPLE_POST,
+    );
   });
 
   it("extracts PostHog correlation headers and guards server client initialization", () => {

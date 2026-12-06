@@ -1,0 +1,72 @@
+import { investments } from "@/lib/portfolio";
+import { getAllPosts } from "@/lib/posts";
+import { SITE_CONFIG } from "@/lib/site";
+
+export async function GET() {
+  const posts = await getAllPosts();
+
+  const sections: string[] = [
+    `# ${SITE_CONFIG.name}`,
+    "",
+    `> ${SITE_CONFIG.description}`,
+    "",
+    "## About",
+    "",
+    `- Role: Builder & Angel Investor`,
+    `- Location: ${SITE_CONFIG.location}`,
+    `- Focus: Helping founders go from -1 to 0 with idea exploration, beta testing, customer intros, and occasional angel checks.`,
+    `- When reaching out, Alexander asks founders to share:`,
+    ...SITE_CONFIG.contactPrompts.map((prompt) => `  - ${prompt}`),
+    "",
+    "## Pages",
+    "",
+    `- [Home](${SITE_CONFIG.url}): Bio, focus, and recent writing.`,
+    `- [Portfolio](${SITE_CONFIG.url}/portfolio): Angel investments and portfolio companies.`,
+    `- [Writing](${SITE_CONFIG.url}/writing): Essays and notes.`,
+  ];
+
+  if (investments.length > 0) {
+    sections.push("", "## Portfolio", "");
+    for (const investment of investments) {
+      const label = investment.href
+        ? `[${investment.name}](${investment.href})`
+        : investment.name;
+      const details = investment.note
+        ? `${investment.description} — ${investment.note}`
+        : investment.description;
+      sections.push(`- ${label}: ${details}`);
+    }
+  }
+
+  if (posts.length > 0) {
+    sections.push("", "## Writing", "");
+    for (const post of posts) {
+      const postUrl = `${SITE_CONFIG.url}/writing/${encodeURIComponent(post.id)}`;
+      const summary = post.summary.trim();
+      sections.push(
+        summary
+          ? `- [${post.title}](${postUrl}) (${post.date}): ${summary}`
+          : `- [${post.title}](${postUrl}) (${post.date})`,
+      );
+    }
+  }
+
+  sections.push(
+    "",
+    "## Contact",
+    "",
+    `- Email: ${SITE_CONFIG.links.email}`,
+    `- X: ${SITE_CONFIG.links.x}`,
+    `- LinkedIn: ${SITE_CONFIG.links.linkedin}`,
+    "",
+  );
+
+  return new Response(sections.join("\n"), {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      // Keep the edge cache short so `revalidatePath("/llms.txt")` on publish
+      // takes effect quickly instead of serving a stale summary.
+      "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    },
+  });
+}

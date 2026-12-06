@@ -528,6 +528,7 @@ export default function FreewriteAdmin({
               <Link
                 href={`/writing/${selectedPostId}`}
                 target="_blank"
+                rel="noopener noreferrer"
                 className="freewrite-nav-btn"
               >
                 View live ↗

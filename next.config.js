@@ -4,17 +4,6 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isDev = process.env.NODE_ENV !== "production";
 
-// Proxy to the region in NEXT_PUBLIC_POSTHOG_HOST: us.i.posthog.com or eu.i.posthog.com
-let apiHost = "us.i.posthog.com";
-try {
-  if (process.env.NEXT_PUBLIC_POSTHOG_HOST) {
-    apiHost = new URL(process.env.NEXT_PUBLIC_POSTHOG_HOST).hostname;
-  }
-} catch {
-  apiHost = "us.i.posthog.com";
-}
-const assetHost = apiHost.replace(".i.posthog.com", "-assets.i.posthog.com");
-
 const cspHeader = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.posthog.com`,
@@ -44,23 +33,7 @@ const adminNoCacheHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: __dirname,
-  async rewrites() {
-    return [
-      {
-        source: "/ingest/static/:path*",
-        destination: `https://${assetHost}/static/:path*`,
-      },
-      {
-        source: "/ingest/array/:path*",
-        destination: `https://${assetHost}/array/:path*`,
-      },
-      {
-        source: "/ingest/:path*",
-        destination: `https://${apiHost}/:path*`,
-      },
-    ];
-  },
-  // Required to support PostHog trailing slash API requests
+  // Required to support PostHog trailing slash API requests (handled by app/ingest/[...path]/route.ts)
   skipTrailingSlashRedirect: true,
   async headers() {
     return [

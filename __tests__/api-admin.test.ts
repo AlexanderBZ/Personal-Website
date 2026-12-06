@@ -176,7 +176,7 @@ describe("Admin API routes (/api/studio/posts)", () => {
       expect(mockRevalidatePath).toHaveBeenCalledWith("/writing");
       expect(mockRevalidatePath).toHaveBeenCalledWith("/writing/api-route-post");
       expect(mockRevalidatePath).toHaveBeenCalledWith("/sitemap.xml");
-      expect(mockRevalidatePath).toHaveBeenCalledWith("/feed.xml");
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/llms.txt");
 
       // 2. GET /api/studio/posts returns the created post
       const listRes = await getPostsRoute();

@@ -33,6 +33,26 @@ const POSTS_BLOB_KEY = "posts.json";
 export const POSTS_CACHE_TAG = "posts";
 const DEFAULT_POSTS_FILE_PATH = path.join(process.cwd(), "lib", "posts.json");
 
+/**
+ * Sample essay shown only during local `next dev` when no published posts exist,
+ * so the Writing list, post layout, TOC, and subscribe UI can be previewed on localhost.
+ */
+export const LOCAL_DEV_SAMPLE_POST: WritingPost = {
+  id: "sample-local-post",
+  title: "Notes on going from -1 to 0 (Local Sample)",
+  date: "2026-12-05",
+  summary:
+    "A local-only sample essay for previewing the writing layout and subscribe UX on localhost.",
+  status: "published",
+  content: [
+    "This is a sample post shown only in local development when no published posts exist. It never appears in production builds.",
+    { heading: "Why early conviction matters" },
+    "At the earliest stage, there is rarely enough data to prove an idea right. Progress comes from talking to users, shipping small prototypes quickly, and noticing what pulls people back without being asked.",
+    { heading: "Keeping the loop tight" },
+    "The fastest way to learn is to shorten the distance between a question and a real test. Write down what you believe, put something concrete in front of someone who cares, and update based on what actually happens.",
+  ],
+};
+
 export class PostConflictError extends Error {
   constructor(slug: string) {
     super(`A post with the URL slug "${slug}" already exists.`);
@@ -76,6 +96,10 @@ function isValidWritingPost(item: unknown): item is WritingPost {
       candidate.previousIds.every(
         (prev) => typeof prev === "string" && prev.length > 0,
       ));
+  const hasValidBroadcastId =
+    candidate.broadcastId === undefined ||
+    (typeof candidate.broadcastId === "string" &&
+      candidate.broadcastId.length > 0);
   return (
     typeof candidate.id === "string" &&
     candidate.id.length > 0 &&
@@ -85,7 +109,8 @@ function isValidWritingPost(item: unknown): item is WritingPost {
     Array.isArray(candidate.content) &&
     candidate.content.every(isValidPostBlock) &&
     hasValidStatus &&
-    hasValidPreviousIds
+    hasValidPreviousIds &&
+    hasValidBroadcastId
   );
 }
 
@@ -263,7 +288,11 @@ export const getAllAdminPosts = cache(async (): Promise<WritingPost[]> => {
  */
 export const getAllPosts = cache(async (): Promise<WritingPost[]> => {
   const posts = await readPublicPostsStore();
-  return sortPostsNewestFirst(posts).filter(isPostPublished);
+  const published = sortPostsNewestFirst(posts).filter(isPostPublished);
+  if (published.length === 0 && process.env.NODE_ENV === "development") {
+    return [LOCAL_DEV_SAMPLE_POST];
+  }
+  return published;
 });
 
 /**
@@ -341,13 +370,19 @@ export async function savePostAndList(params: {
       previousIdsSet.delete(post.id);
 
       const nextPreviousIds = [...previousIdsSet];
-      if (nextPreviousIds.length > 0) {
-        savedPost = { ...post, previousIds: nextPreviousIds };
-      } else {
-        const { previousIds: _removed, ...rest } = post;
-        void _removed;
-        savedPost = rest;
-      }
+      const nextBroadcastId = post.broadcastId ?? previousPost.broadcastId;
+      const {
+        previousIds: _removedPrev,
+        broadcastId: _removedBroadcast,
+        ...rest
+      } = post;
+      void _removedPrev;
+      void _removedBroadcast;
+      savedPost = {
+        ...rest,
+        ...(nextPreviousIds.length > 0 ? { previousIds: nextPreviousIds } : {}),
+        ...(nextBroadcastId ? { broadcastId: nextBroadcastId } : {}),
+      };
 
       existing[index] = savedPost;
       removeSlugFromOtherPreviousIds(existing, savedPost.id, index);

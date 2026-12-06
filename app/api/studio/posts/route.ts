@@ -6,6 +6,10 @@ import {
   getPostHogCorrelationFromRequest,
 } from "@/lib/posthog-server";
 import {
+  broadcastNewPost,
+  type PostBroadcastResult,
+} from "@/lib/resend";
+import {
   deletePostAndList,
   getAllAdminPosts,
   getTodayIso,
@@ -31,7 +35,7 @@ function revalidatePublicPosts(postPaths: string[]): void {
   revalidatePath("/");
   revalidatePath("/writing");
   revalidatePath("/sitemap.xml");
-  revalidatePath("/feed.xml");
+  revalidatePath("/llms.txt");
   for (const postPath of postPaths) {
     revalidatePath(postPath);
   }
@@ -137,10 +141,13 @@ export async function POST(request: Request) {
       status,
     };
 
-    const { post: saved, posts, wasPublished } = await savePostAndList({
+    const initialSave = await savePostAndList({
       originalId,
       post: newPost,
     });
+    let saved = initialSave.post;
+    let posts = initialSave.posts;
+    const { wasPublished } = initialSave;
 
     if (isPostPublished(saved) || wasPublished) {
       const postPaths = new Set([`/writing/${saved.id}`]);
@@ -151,6 +158,23 @@ export async function POST(request: Request) {
         postPaths.add(`/writing/${previousId}`);
       }
       revalidatePublicPosts([...postPaths]);
+    }
+
+    let broadcast: PostBroadcastResult | undefined;
+    if (isPostPublished(saved) && !wasPublished && !saved.broadcastId) {
+      broadcast = await broadcastNewPost(saved);
+      if (broadcast.status === "sent") {
+        try {
+          const updated = await savePostAndList({
+            originalId: saved.id,
+            post: { ...saved, broadcastId: broadcast.id },
+          });
+          saved = updated.post;
+          posts = updated.posts;
+        } catch (persistError) {
+          console.error("Failed to persist broadcastId on post:", persistError);
+        }
+      }
     }
 
     const posthog = getPostHogClient(request);
@@ -164,11 +188,16 @@ export async function POST(request: Request) {
         is_new_post: !originalId,
         renamed_slug: Boolean(originalId && originalId !== saved.id),
         block_count: content.length,
+        ...(broadcast ? { broadcast_status: broadcast.status } : {}),
       },
     });
     await posthog?.flush().catch(() => {});
 
-    return NextResponse.json({ post: saved, posts });
+    return NextResponse.json({
+      post: saved,
+      posts,
+      ...(broadcast ? { broadcast } : {}),
+    });
   } catch (error) {
     if (error instanceof PostConflictError) {
       return NextResponse.json({ error: error.message }, { status: 409 });

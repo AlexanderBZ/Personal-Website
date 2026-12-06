@@ -12,6 +12,7 @@ import {
   assertAllowedAdminUser,
   auth,
   getAllowedAdminEmails,
+  hasConfiguredAuthSecret,
   isAdminAuthenticated,
   isAllowedAdminEmail,
   verifySameOrigin,
@@ -119,6 +120,27 @@ describe("lib/auth (Better Auth)", () => {
       // Missing session
       getSessionSpy.mockResolvedValueOnce(null);
       await expect(isAdminAuthenticated()).resolves.toBe(false);
+    });
+
+    it("fails closed in production when BETTER_AUTH_SECRET is missing or too short", async () => {
+      const getSessionSpy = vi.spyOn(auth.api, "getSession");
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("BETTER_AUTH_SECRET", "");
+
+      expect(hasConfiguredAuthSecret()).toBe(false);
+      await expect(isAdminAuthenticated()).resolves.toBe(false);
+      expect(getSessionSpy).not.toHaveBeenCalled();
+
+      vi.stubEnv("BETTER_AUTH_SECRET", "too-short");
+      expect(hasConfiguredAuthSecret()).toBe(false);
+      await expect(isAdminAuthenticated()).resolves.toBe(false);
+
+      vi.stubEnv("BETTER_AUTH_SECRET", "a".repeat(32));
+      expect(hasConfiguredAuthSecret()).toBe(true);
+      getSessionSpy.mockResolvedValueOnce({
+        user: { email: "admin@example.com", emailVerified: true },
+      } as Awaited<ReturnType<typeof auth.api.getSession>>);
+      await expect(isAdminAuthenticated()).resolves.toBe(true);
     });
   });
 

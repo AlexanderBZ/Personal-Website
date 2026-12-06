@@ -21,7 +21,6 @@ describe("lib/site", () => {
     expect(meta.title).toBe("Writing");
     expect(meta.description).toBe("Essays and notes.");
     expect(meta.alternates?.canonical).toBe("/writing");
-    expect(meta.alternates?.types?.["application/rss+xml"]).toBeDefined();
     expect(meta.openGraph).toMatchObject({
       title: `Writing | ${SITE_CONFIG.name}`,
       description: "Essays and notes.",

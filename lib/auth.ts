@@ -4,6 +4,19 @@ import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
+const MIN_PRODUCTION_SECRET_LENGTH = 32;
+
+/**
+ * Ensures `BETTER_AUTH_SECRET` is explicitly configured in production so Better Auth
+ * can never fall back to a default secret for stateless JWE session cookies.
+ */
+export function hasConfiguredAuthSecret(): boolean {
+  if (process.env.NODE_ENV !== "production") {
+    return true;
+  }
+  const secret = process.env.BETTER_AUTH_SECRET?.trim() ?? "";
+  return secret.length >= MIN_PRODUCTION_SECRET_LENGTH;
+}
 
 /**
  * Parses `ADMIN_ALLOWED_EMAILS` (comma-separated) into a normalized lowercase set.
@@ -39,7 +52,11 @@ export function assertAllowedAdminUser(user: {
   email?: string | null;
   emailVerified?: boolean | null;
 }): void {
-  if (user.emailVerified !== true || !isAllowedAdminEmail(user.email)) {
+  if (
+    !hasConfiguredAuthSecret() ||
+    user.emailVerified !== true ||
+    !isAllowedAdminEmail(user.email)
+  ) {
     throw new APIError("FORBIDDEN", {
       code: "ACCESS_DENIED",
       message: "That GitHub account is not authorized for this studio.",
@@ -87,6 +104,9 @@ export const auth = betterAuth({
  * verified email is still on `ADMIN_ALLOWED_EMAILS` (defense-in-depth DAL check).
  */
 export async function isAdminAuthenticated(): Promise<boolean> {
+  if (!hasConfiguredAuthSecret()) {
+    return false;
+  }
   const session = await auth.api.getSession({
     headers: await headers(),
   });

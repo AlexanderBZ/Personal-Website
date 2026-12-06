@@ -410,6 +410,227 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.site-footer .basic-link:hover {
+  color: var(--body-color);
+}
+
+.site-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.25em;
+  row-gap: 0.25rem;
+}
+
+/* Subscribe (end-of-post block + expanding inline link) */
+.subscribe {
+  font-size: 0.875rem;
+  font-weight: 460;
+  line-height: 1.25rem;
+  letter-spacing: -0.00563rem;
+}
+
+.subscribe-trigger {
+  position: relative;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.subscribe-form {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.subscribe-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.375rem 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #e5e5e5;
+  border-radius: 0;
+  color: var(--body-color);
+  font: inherit;
+  letter-spacing: inherit;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.subscribe-input::placeholder {
+  color: var(--muted);
+}
+
+.subscribe-input:hover {
+  border-bottom-color: #d9d9d9;
+}
+
+.subscribe-input:focus-visible {
+  border-bottom-color: var(--body-color);
+}
+
+.subscribe-input[aria-invalid="true"] {
+  border-bottom-color: #b91c1c;
+}
+
+.subscribe-submit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  transition:
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.subscribe-submit:disabled,
+.subscribe-input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.subscribe-error {
+  padding-top: 0.375rem;
+  color: #b91c1c;
+  font-size: 0.8125rem;
+}
+
+.subscribe-success {
+  color: var(--muted);
+}
+
+/* Block: sits after the post with a short hairline, like the footer */
+.subscribe-block {
+  padding: 4rem 0 0;
+}
+
+.subscribe-block::before {
+  content: "";
+  display: block;
+  height: 1px;
+  width: 3.125rem;
+  background: #ededed;
+  margin: 0 0 2rem;
+}
+
+.subscribe-block .subscribe-prompt {
+  color: var(--muted);
+  padding-bottom: 0.5rem;
+}
+
+.subscribe-block .subscribe-form {
+  max-width: 22rem;
+}
+
+.subscribe-block .subscribe-submit {
+  padding: 0.25rem 0;
+  color: var(--body-color);
+}
+
+.subscribe-block .subscribe-submit:not(:disabled):hover {
+  opacity: 0.6;
+}
+
+/* Inline: muted text link that expands into a compact field */
+.subscribe-inline {
+  color: var(--muted);
+}
+
+.subscribe-inline .subscribe-trigger:hover {
+  color: var(--body-color);
+}
+
+.subscribe-inline .subscribe-trigger[aria-expanded="true"] {
+  color: var(--body-color);
+}
+
+.subscribe-inline .subscribe-panel {
+  padding-top: 0.75rem;
+  max-width: 24rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .subscribe-inline .subscribe-panel {
+    animation: subscribe-reveal 0.25s ease both;
+  }
+}
+
+@keyframes subscribe-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+.subscribe-inline .subscribe-prompt {
+  padding-bottom: 0.25rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.subscribe-inline .subscribe-submit {
+  padding: 0.25rem 0;
+  color: var(--body-color);
+}
+
+.subscribe-inline .subscribe-submit:not(:disabled):hover {
+  opacity: 0.6;
+}
+
+/* Footer: trigger stays on the footer line, panel wraps onto its own row */
+.site-footer-subscribe {
+  display: contents;
+  font-size: 0.8125rem;
+  letter-spacing: -0.0025rem;
+}
+
+.site-footer-subscribe .subscribe-trigger,
+.site-footer-subscribe .subscribe-panel,
+.site-footer-subscribe .subscribe-success {
+  font-size: 0.8125rem;
+  letter-spacing: -0.0025rem;
+}
+
+.site-footer-subscribe .subscribe-panel {
+  flex-basis: 100%;
+}
+
+.site-footer-subscribe .subscribe-trigger::before {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  border-radius: 2px;
+  background: #d9d9d9;
+  transition: background-color 0.2s ease;
+}
+
+.site-footer-subscribe .subscribe-trigger {
+  color: var(--muted);
+}
+
+.site-footer-subscribe .subscribe-trigger[aria-expanded="true"]::before {
+  background: #666;
+}
+
+.site-footer-subscribe .subscribe-trigger:hover::before {
+  background: #666;
+}
+
 /* Freewrite Studio (/studio) */
 .freewrite-login {
   min-height: 60vh;

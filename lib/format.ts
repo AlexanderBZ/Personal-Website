@@ -15,6 +15,8 @@ export interface WritingPost {
   content: PostBlock[];
   status?: PostStatus;
   previousIds?: string[];
+  /** Resend broadcast ID once emailed to subscribers, preventing duplicate sends. */
+  broadcastId?: string;
 }
 
 /** Returns true when a post should be visible on public routes (defaults to true for legacy posts). */
