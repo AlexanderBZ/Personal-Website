@@ -4,6 +4,8 @@ export interface Investment {
   name: string;
   description: string;
   href?: string;
+  /** Optional context surfaced in machine-readable summaries such as /llms.txt. */
+  note?: string;
 }
 
 export const investments: Investment[] = [
@@ -11,6 +13,7 @@ export const investments: Investment[] = [
     name: "AstroForge",
     description: "Series B",
     href: "https://www.astroforge.com/",
+    note: "Deep-space asteroid mining company.",
   },
 ];
 

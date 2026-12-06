@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
 import { formatLongDate, getPostById } from "@/lib/posts";
 import { SITE_CONFIG } from "@/lib/site";
@@ -32,10 +33,13 @@ export default async function PostOpenGraphImage({
     interSemiBoldPromise,
   ]);
   const post = await getPostById(id);
+  if (!post) {
+    notFound();
+  }
 
-  const title = post?.title ?? SITE_CONFIG.name;
-  const summary = post?.summary ?? SITE_CONFIG.description;
-  const formattedDate = post?.date ? formatLongDate(post.date) : "";
+  const title = post.title;
+  const summary = post.summary;
+  const formattedDate = post.date ? formatLongDate(post.date) : "";
   const fonts = [
     ...(interRegular
       ? [{ name: "Inter", data: interRegular, style: "normal" as const, weight: 400 as const }]

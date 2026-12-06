@@ -32,6 +32,7 @@ vi.mock("next/cache", () => ({
 vi.mock("next/navigation", () => ({
   notFound: () => mockNotFound(),
   permanentRedirect: (url: string) => mockPermanentRedirect(url),
+  usePathname: () => null,
 }));
 
 vi.mock("@vercel/blob", () => ({
@@ -40,7 +41,6 @@ vi.mock("@vercel/blob", () => ({
   put: (...args: unknown[]) => mockBlobPut(...args),
 }));
 
-import { GET as getRssFeed } from "@/app/feed.xml/route";
 import Home from "@/app/page";
 import sitemap from "@/app/sitemap";
 import WritingPostPage, {
@@ -581,8 +581,8 @@ describe("Publishing and local blob storage", () => {
     });
   });
 
-  describe("end-to-end publishing across pages, sitemap, and RSS feed", () => {
-    it("reflects newly published and deleted posts across Home, Writing, Article, OG image, sitemap, and feed.xml", async () => {
+  describe("end-to-end publishing across pages and sitemap", () => {
+    it("reflects newly published and deleted posts across Home, Writing, Article, OG image, and sitemap", async () => {
       mockAuth.mockResolvedValue({
         user: { email: "admin@example.com", emailVerified: true },
       });
@@ -610,13 +610,11 @@ describe("Publishing and local blob storage", () => {
       );
       expect(publishRes.status).toBe(200);
 
-      // 1. Home page renders the published post, updated date, and footer RSS Feed link
+      // 1. Home page renders the published post and updated date
       const homeHtml = renderToStaticMarkup(await Home());
       expect(homeHtml).toContain('href="/writing/shipping-local-first"');
       expect(homeHtml).toContain("Shipping &amp; Iterating &lt;Fast&gt;");
       expect(homeHtml).toContain('<time dateTime="2026-11-11">11/11/2026</time>');
-      expect(homeHtml).toContain('href="/feed.xml"');
-      expect(homeHtml).toContain("RSS Feed");
 
       // 2. Writing index lists the post instead of the empty message
       const writingHtml = renderToStaticMarkup(await WritingPage());
@@ -658,20 +656,7 @@ describe("Publishing and local blob storage", () => {
         ),
       ).toBe(true);
 
-      // 5. RSS feed includes the item and escapes XML characters
-      const rssRes = await getRssFeed();
-      const rssXml = await rssRes.text();
-      expect(rssXml).toContain(
-        "<title>Shipping &amp; Iterating &lt;Fast&gt;</title>",
-      );
-      expect(rssXml).toContain(
-        "<description>Notes on &quot;local&quot; &amp; &apos;fast&apos; publishing.</description>",
-      );
-      expect(rssXml).toContain(
-        `<link>${SITE_CONFIG.url}/writing/shipping-local-first</link>`,
-      );
-
-      // 6. Delete the post and confirm it disappears everywhere
+      // 5. Delete the post and confirm it disappears everywhere
       const deleteRes = await deletePostRoute(
         new Request(
           "http://localhost:3000/api/studio/posts?id=shipping-local-first",
@@ -689,9 +674,6 @@ describe("Publishing and local blob storage", () => {
           (entry) => entry.url === `${SITE_CONFIG.url}/writing/shipping-local-first`,
         ),
       ).toBe(false);
-
-      const postDeleteRss = await (await getRssFeed()).text();
-      expect(postDeleteRss).not.toContain("/writing/shipping-local-first");
 
       // Unknown / deleted post triggers notFound() and returns "Not Found" metadata
       const missingMeta = await generatePostMetadata({
@@ -783,9 +765,6 @@ describe("Publishing and local blob storage", () => {
           (entry) => entry.url === `${SITE_CONFIG.url}/writing/work-in-progress`,
         ),
       ).toBe(false);
-      expect(await (await getRssFeed()).text()).not.toContain(
-        "/writing/work-in-progress",
-      );
 
       // Publish the draft
       mockRevalidatePath.mockClear();
@@ -814,7 +793,7 @@ describe("Publishing and local blob storage", () => {
         "/writing/work-in-progress",
       );
       expect(mockRevalidatePath).toHaveBeenCalledWith("/sitemap.xml");
-      expect(mockRevalidatePath).toHaveBeenCalledWith("/feed.xml");
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/llms.txt");
 
       expect((await getAllPosts()).map((post) => post.id)).toEqual([
         "work-in-progress",
@@ -839,9 +818,6 @@ describe("Publishing and local blob storage", () => {
           (entry) => entry.url === `${SITE_CONFIG.url}/writing/work-in-progress`,
         ),
       ).toBe(true);
-      expect(await (await getRssFeed()).text()).toContain(
-        "/writing/work-in-progress",
-      );
 
       // Unpublish the post back to draft
       mockRevalidatePath.mockClear();
@@ -868,7 +844,7 @@ describe("Publishing and local blob storage", () => {
         "/writing/work-in-progress",
       );
       expect(mockRevalidatePath).toHaveBeenCalledWith("/sitemap.xml");
-      expect(mockRevalidatePath).toHaveBeenCalledWith("/feed.xml");
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/llms.txt");
 
       expect((await getAllAdminPosts()).map((post) => post.id)).toEqual([
         "work-in-progress",
@@ -888,9 +864,6 @@ describe("Publishing and local blob storage", () => {
           (entry) => entry.url === `${SITE_CONFIG.url}/writing/work-in-progress`,
         ),
       ).toBe(false);
-      expect(await (await getRssFeed()).text()).not.toContain(
-        "/writing/work-in-progress",
-      );
     });
 
     it("permanently redirects old slugs after renaming published posts and handles chained, reverted, reused, unpublished, and deleted slugs", async () => {

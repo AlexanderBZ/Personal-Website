@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { SITE_CONFIG, SITE_RSS_ALTERNATES } from "@/lib/site";
+import NavigationTracker from "@/components/NavigationTracker";
+import { SITE_CONFIG } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -23,9 +24,6 @@ export const metadata: Metadata = {
   authors: [{ name: SITE_CONFIG.name, url: SITE_CONFIG.url }],
   creator: SITE_CONFIG.name,
   publisher: SITE_CONFIG.name,
-  alternates: {
-    types: SITE_RSS_ALTERNATES,
-  },
   openGraph: {
     title: SITE_CONFIG.name,
     description: SITE_CONFIG.description,
@@ -54,6 +52,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
     >
       <body className="min-h-screen">
+        <NavigationTracker />
         <div className="site-container">
           <main>{children}</main>
         </div>

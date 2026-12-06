@@ -5,6 +5,68 @@ import NotFound from "@/app/not-found";
 import FreewriteAdmin from "@/components/FreewriteAdmin";
 import PageLayout from "@/components/PageLayout";
 import SectionList from "@/components/SectionList";
+import SiteFooter from "@/components/SiteFooter";
+import SubscribeForm from "@/components/SubscribeForm";
+import {
+  getPreviousPath,
+  recordNavigation,
+  resetNavigation,
+} from "@/lib/navigation";
+
+describe("SubscribeForm", () => {
+  it("renders the end-of-post block with a labelled email field", () => {
+    const html = renderToStaticMarkup(<SubscribeForm variant="block" />);
+    expect(html).toContain("Get new posts by email.");
+    expect(html).toContain('type="email"');
+    expect(html).toContain('autoComplete="email"');
+    expect(html).toContain("Email address</label>");
+    expect(html).toContain('type="submit"');
+  });
+
+  it("renders the inline variant collapsed as a Subscribe link", () => {
+    const html = renderToStaticMarkup(<SubscribeForm variant="inline" />);
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain(">Subscribe</button>");
+    expect(html).not.toContain("<input");
+  });
+
+  it("uses a custom label for the inline trigger", () => {
+    const html = renderToStaticMarkup(
+      <SubscribeForm variant="inline" label="Subscribe by Email" />,
+    );
+    expect(html).toContain(">Subscribe by Email</button>");
+  });
+
+  it("renders the shared SiteFooter with local time and Subscribe by Email", () => {
+    const html = renderToStaticMarkup(<SiteFooter />);
+    expect(html).toContain("San Francisco");
+    expect(html).not.toContain('href="/feed.xml"');
+    expect(html).toContain(">Subscribe by Email</button>");
+  });
+});
+
+describe("Navigation history tracking", () => {
+  it("tracks the previous in-app pathname without affecting SSR", () => {
+    resetNavigation();
+
+    // Direct load / SSR: no previous path
+    expect(getPreviousPath("/writing/sample")).toBeNull();
+
+    // Navigate from home -> post
+    recordNavigation("/");
+    expect(getPreviousPath("/writing/sample")).toBe("/");
+    recordNavigation("/writing/sample");
+    expect(getPreviousPath("/writing/sample")).toBe("/");
+
+    // Navigate from /writing -> post
+    recordNavigation("/writing");
+    expect(getPreviousPath("/writing/sample")).toBe("/writing");
+    recordNavigation("/writing/sample");
+    expect(getPreviousPath("/writing/sample")).toBe("/writing");
+
+    resetNavigation();
+  });
+});
 
 describe("UI Components", () => {
   describe("SectionList", () => {

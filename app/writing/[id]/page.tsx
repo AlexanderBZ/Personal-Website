@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import PageLayout from "@/components/PageLayout";
+import SubscribeForm from "@/components/SubscribeForm";
 import {
   formatLongDate,
   getAllPosts,
@@ -91,6 +92,7 @@ export default async function WritingPostPage({
       tocItems={sections}
       backHref="/writing"
       backLabel="Writing"
+      after={<SubscribeForm variant="block" />}
     >
       <script
         type="application/ld+json"

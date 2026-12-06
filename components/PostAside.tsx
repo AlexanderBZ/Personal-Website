@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PostBackLink from "@/components/PostBackLink";
 import PostToc, { type TocItem } from "@/components/PostToc";
 
 export type { TocItem };
@@ -16,25 +16,9 @@ interface PostAsideProps {
 
 const EMPTY_TOC_ITEMS: TocItem[] = [];
 
-const backArrowIcon = (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 14 14"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path
-      d="M5.5 4L1.5 8M1.5 8L5.5 12M1.5 8H10C11.3807 8 12.5 6.88071 12.5 5.5V5.5C12.5 4.11929 11.3807 3 10 3H8.5"
-      stroke="currentColor"
-    />
-  </svg>
-);
-
 /**
- * Left-hand aside for subpages and writing pages: a server-rendered back button and,
- * when section items are provided, the client-side sticky table of contents.
+ * Left-hand aside for subpages and writing pages: a back link (adapts to `Index`
+ * when navigated from `/`) and, when section items are provided, the sticky TOC.
  */
 export default function PostAside({
   backHref = "/",
@@ -44,10 +28,7 @@ export default function PostAside({
 }: PostAsideProps) {
   return (
     <aside className="post-aside" data-ready="true">
-      <Link className="post-back" href={backHref}>
-        {backArrowIcon}
-        {backLabel}
-      </Link>
+      <PostBackLink href={backHref} label={backLabel} />
 
       {items.length > 0 ? <PostToc title={title} items={items} /> : null}
     </aside>

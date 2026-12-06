@@ -14,7 +14,7 @@ cp .env.example .env.local   # required for /studio; public routes work without 
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Routes: `/` · `/portfolio` · `/writing` · `/studio` · `/feed.xml` · `/sitemap.xml` · `/robots.txt`.
+Open [http://localhost:3000](http://localhost:3000). Routes: `/` · `/portfolio` · `/writing` · `/studio` · `/sitemap.xml` · `/robots.txt`.
 
 ## Scripts
 
@@ -30,7 +30,7 @@ Copy [`.env.example`](.env.example) to `.env.local` (or `.env.development`):
 
 ## Publishing
 
-Sign in with an allowlisted GitHub account at `/studio`. Write plain text, use `## Heading` for sections, and separate paragraphs with blank lines. Drafts auto-save after 1.5s; edits to published posts stay local until you click **Update** or press `⌘S`. Publishing, updating, or deleting revalidates the affected pages, sitemap, and RSS feed so changes go live without a redeploy.
+Sign in with an allowlisted GitHub account at `/studio`. Write plain text, use `## Heading` for sections, and separate paragraphs with blank lines. Drafts auto-save after 1.5s; edits to published posts stay local until you click **Update** or press `⌘S`. Publishing, updating, or deleting revalidates the affected pages and sitemap so changes go live without a redeploy.
 
 ## Testing & Deployment
 

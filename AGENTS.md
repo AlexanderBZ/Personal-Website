@@ -25,7 +25,7 @@ Run `npm run lint && npm test` before finishing.
 ## Rules
 
 - New public pages: use `createPageMetadata()` from `lib/site.ts`.
-- Post mutations: revalidate `/`, `/writing`, `/writing/<id>` (and the old id on rename), `/sitemap.xml`, `/feed.xml`.
+- Post mutations: revalidate `/`, `/writing`, `/writing/<id>` (and the old id on rename), `/sitemap.xml`, `/llms.txt`.
 - Mutating `/api/studio/*` routes keep `verifySameOrigin()` + `isAdminAuthenticated()`, checked before parsing input.
 - PostHog stays off on localhost unless `NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL=true`. New env vars go in `.env.example`.
 

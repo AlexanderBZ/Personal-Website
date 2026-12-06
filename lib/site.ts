@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 
 const EMAIL_ADDRESS = "alexander@alexanderzwerner.com";
 const EMAIL_SUBJECT = "Hey Alexander!";
-const EMAIL_BODY = `1) What are you exploring now and why?
-2) What non-traditional things were you doing as a kid?
-3) Anything else on your mind`;
+export const CONTACT_PROMPTS = [
+  "What are you exploring now and why?",
+  "What non-traditional things were you doing as a kid?",
+  "Anything else on your mind",
+] as const;
+const EMAIL_BODY = CONTACT_PROMPTS.map(
+  (prompt, index) => `${index + 1}) ${prompt}`,
+).join("\n");
 
 export const SITE_CONFIG = {
   name: "Alexander Zwerner",
@@ -15,6 +20,7 @@ export const SITE_CONFIG = {
   timeZone: "America/Los_Angeles",
   themeColor: "#fdfdfc",
   twitterHandle: "@hey_zwerner",
+  contactPrompts: CONTACT_PROMPTS,
   links: {
     linkedin: "https://www.linkedin.com/in/alexander-zwerner/",
     x: "https://x.com/hey_zwerner",
@@ -24,12 +30,6 @@ export const SITE_CONFIG = {
     )}&body=${encodeURIComponent(EMAIL_BODY)}`,
   },
 } as const;
-
-export const SITE_RSS_ALTERNATES = {
-  "application/rss+xml": [
-    { url: "/feed.xml", title: `${SITE_CONFIG.name} | Writing RSS Feed` },
-  ],
-};
 
 interface PageMetadataOptions {
   title: string;
@@ -56,7 +56,6 @@ export function createPageMetadata({
     description,
     alternates: {
       canonical: canonicalPath,
-      types: SITE_RSS_ALTERNATES,
     },
     openGraph: {
       title: fullTitle,

@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import LocalTime from "@/components/LocalTime";
 import SectionList from "@/components/SectionList";
+import SiteFooter from "@/components/SiteFooter";
 import { formatPostDate, getAllPosts, toPostListItems } from "@/lib/posts";
-import {
-  serializeJsonLd,
-  SITE_CONFIG,
-  SITE_RSS_ALTERNATES,
-} from "@/lib/site";
+import { serializeJsonLd, SITE_CONFIG } from "@/lib/site";
 
 export const metadata: Metadata = {
   alternates: {
     canonical: "/",
-    types: SITE_RSS_ALTERNATES,
   },
 };
 
@@ -108,19 +103,7 @@ export default async function Home() {
 
       <SectionList title="Writing" titleHref="/writing" items={postItems} />
 
-      <footer className="site-footer">
-        <p>
-          <LocalTime />
-          {" · "}
-          <a
-            className="basic-link"
-            href="/feed.xml"
-            type="application/rss+xml"
-          >
-            RSS Feed
-          </a>
-        </p>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
