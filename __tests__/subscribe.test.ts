@@ -141,8 +141,26 @@ describe("POST /api/subscribe", () => {
         from: "Alexander Zwerner <alexander@writing.alexanderzwerner.com>",
         to: "reader@example.com",
         replyTo: "alexander@alexanderzwerner.com",
+        subject: "Subscribed to Alexander Zwerner",
       }),
     );
+
+    const welcomePayload = mockSendEmail.mock.calls[0][0] as {
+      html: string;
+      text: string;
+    };
+    expect(welcomePayload.html).toContain('max-width:550px');
+    expect(welcomePayload.html).toContain("background-color:#161514");
+    expect(welcomePayload.html).toContain("Visit site &rarr;");
+    expect(welcomePayload.html).toContain("<h1");
+    expect(welcomePayload.html).toContain("Thanks for subscribing");
+    expect(welcomePayload.html).toContain("Read past posts");
+    expect(welcomePayload.html).toContain("/writing");
+    expect(welcomePayload.html).toContain("/portfolio");
+    expect(welcomePayload.html).not.toContain("{{{RESEND_UNSUBSCRIBE_URL}}}");
+    expect(welcomePayload.text).toContain("Thanks for subscribing");
+    expect(welcomePayload.text).toContain("Read past posts:");
+    expect(welcomePayload.text).not.toContain("{{{RESEND_UNSUBSCRIBE_URL}}}");
   });
 
   it("still succeeds when the optional welcome email fails", async () => {
