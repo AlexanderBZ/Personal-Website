@@ -1,5 +1,9 @@
 import { Resend } from "resend";
-import type { PostBlock, WritingPost } from "@/lib/format";
+import {
+  formatPostDate,
+  type PostBlock,
+  type WritingPost,
+} from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
 
 export const MAX_EMAIL_LENGTH = 320;
@@ -152,29 +156,88 @@ function renderPostEmailContent(post: WritingPost): {
   text: string;
 } {
   const postUrl = `${SITE_CONFIG.url}/writing/${encodeURIComponent(post.id)}`;
+  const writingUrl = `${SITE_CONFIG.url}/writing`;
+  const portfolioUrl = `${SITE_CONFIG.url}/portfolio`;
+  const displayHost = SITE_CONFIG.url.replace(/^https?:\/\/(www\.)?/, "");
+  const formattedDate = formatPostDate(post.date);
+  const summary = post.summary.trim();
+  const year = new Date().getUTCFullYear();
+
+  const escapedTitle = escapeHtml(post.title);
+  const escapedSummary = escapeHtml(summary);
+  const escapedDate = escapeHtml(formattedDate);
+  const escapedPostUrl = escapeHtml(postUrl);
+  const escapedName = escapeHtml(SITE_CONFIG.name);
+  const escapedLocation = escapeHtml(SITE_CONFIG.location);
 
   const htmlBlocks = post.content.map((block: PostBlock) =>
     typeof block === "string"
-      ? `<p style="margin:0 0 16px;">${escapeHtml(block)}</p>`
-      : `<div style="border-top:1px solid #f2f2f2;margin:32px 0 14px;padding-top:10px;font-size:13px;font-weight:400;line-height:18px;color:#999999;">${escapeHtml(block.heading)}</div>`,
+      ? `<p style="margin:0 0 20px;">${escapeHtml(block)}</p>`
+      : `<h2 style="margin:32px 0 12px;font-size:20px;font-weight:600;line-height:26px;letter-spacing:-0.015em;color:#111111;">${escapeHtml(block.heading)}</h2>`,
   );
 
   const textBlocks = post.content.map((block: PostBlock) =>
     typeof block === "string" ? block : `\n${block.heading}\n`,
   );
 
-  const html = wrapEmailHtml(
-    [
-      ...htmlBlocks,
-      `<div style="width:50px;height:1px;background:#ededed;margin:32px 0 20px;"></div>`,
-      `<p style="margin:0;font-size:13px;line-height:18px;letter-spacing:-0.04px;color:#999999;"><a href="${escapeHtml(postUrl)}" style="color:#999999;text-decoration:underline;text-decoration-color:#d9d9d9;text-underline-offset:3px;">Read on the web</a> &middot; <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#999999;text-decoration:underline;text-decoration-color:#d9d9d9;text-underline-offset:3px;">Unsubscribe</a></p>`,
-    ].join(""),
-  );
+  const postFontStack =
+    "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
+
+  const html = [
+    `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>`,
+    `<body style="margin:0;padding:0;background-color:#ffffff;font-family:${postFontStack};color:#1a1a1a;-webkit-font-smoothing:antialiased;">`,
+    summary
+      ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapedSummary}</div>`
+      : "",
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;">`,
+    `<tr><td align="center" style="padding:36px 20px 56px;">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:550px;width:100%;">`,
+    `<tr><td style="padding:0 0 28px;">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`,
+    `<td style="vertical-align:middle;">`,
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>`,
+    `<td width="14" height="14" style="width:14px;height:14px;min-width:14px;background-color:#161514;font-size:0;line-height:0;">&nbsp;</td>`,
+    `<td width="8" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>`,
+    `<td style="font-size:14px;font-weight:600;line-height:14px;color:#111111;letter-spacing:-0.01em;vertical-align:middle;">${escapedName}</td>`,
+    `</tr></table>`,
+    `</td>`,
+    `<td align="right" style="vertical-align:middle;">`,
+    `<a href="${escapedPostUrl}" style="font-size:13px;color:#777777;text-decoration:none;">Read online &rarr;</a>`,
+    `</td>`,
+    `</tr></table>`,
+    `</td></tr>`,
+    `<tr><td style="padding:0 0 24px;border-bottom:1px solid #ebebeb;">`,
+    `<h1 style="margin:0 0 10px;font-size:28px;font-weight:700;line-height:34px;letter-spacing:-0.025em;color:#111111;">${escapedTitle}</h1>`,
+    summary
+      ? `<p style="margin:0 0 16px;font-size:17px;line-height:24px;color:#666666;font-weight:400;">${escapedSummary}</p>`
+      : "",
+    `<p style="margin:0;font-size:13px;line-height:18px;color:#888888;letter-spacing:0.01em;">${escapedName} &nbsp;&middot;&nbsp; ${escapedDate}</p>`,
+    `</td></tr>`,
+    `<tr><td style="padding:28px 0 8px;font-size:16px;line-height:27px;color:#222222;">`,
+    ...htmlBlocks,
+    `</td></tr>`,
+    `<tr><td style="padding:24px 0 28px;border-top:1px solid #ebebeb;">`,
+    `<p style="margin:0 0 16px;font-size:14px;line-height:21px;color:#666666;">Have a thought, question, or disagreement? Just hit reply. I&rsquo;d love to hear from you.</p>`,
+    `<a href="${escapedPostUrl}" style="display:inline-block;padding:9px 16px;background-color:#111111;color:#ffffff;font-size:13px;font-weight:500;text-decoration:none;border-radius:6px;">Read on ${escapeHtml(displayHost)}</a>`,
+    `</td></tr>`,
+    `<tr><td align="center" style="padding:20px 0 0;border-top:1px solid #f0f0f0;font-size:12px;line-height:18px;color:#888888;">`,
+    `<p style="margin:0 0 6px;">&copy; ${year} ${escapedName} &middot; ${escapedLocation}</p>`,
+    `<p style="margin:0;"><a href="${escapeHtml(writingUrl)}" style="color:#888888;text-decoration:underline;">Writing</a> &nbsp;&middot;&nbsp; <a href="${escapeHtml(portfolioUrl)}" style="color:#888888;text-decoration:underline;">Portfolio</a> &nbsp;&middot;&nbsp; <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a></p>`,
+    `</td></tr>`,
+    `</table>`,
+    `</td></tr></table>`,
+    `</body></html>`,
+  ].join("");
 
   const text = [
+    post.title,
+    ...(summary ? [summary] : []),
+    `${SITE_CONFIG.name} · ${formattedDate}`,
+    "",
     ...textBlocks,
     "",
     "---",
+    "Have a thought, question, or disagreement? Just hit reply. I’d love to hear from you.",
     `Read on the web: ${postUrl}`,
     "Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}",
   ].join("\n");

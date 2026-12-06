@@ -8,6 +8,7 @@ const mockRevalidateTag = vi.fn();
 const mockBlobGet = vi.fn();
 const mockBlobList = vi.fn();
 const mockBlobPut = vi.fn();
+const mockBroadcastNewPost = vi.fn();
 
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => ({
@@ -26,6 +27,14 @@ vi.mock("@vercel/blob", () => ({
   list: (...args: unknown[]) => mockBlobList(...args),
   put: (...args: unknown[]) => mockBlobPut(...args),
 }));
+
+vi.mock("@/lib/resend", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/resend")>();
+  return {
+    ...actual,
+    broadcastNewPost: (...args: unknown[]) => mockBroadcastNewPost(...args),
+  };
+});
 
 import {
   DELETE as deletePostRoute,
@@ -52,6 +61,10 @@ describe("Admin API routes (/api/studio/posts)", () => {
     vi.stubEnv("BLOB_STORE_ID", "");
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
     mockAuth = vi.spyOn(auth.api, "getSession");
+    mockBroadcastNewPost.mockResolvedValue({
+      status: "skipped",
+      reason: "Resend broadcast env vars not configured",
+    });
 
     // Default same-origin headers
     mockHeaderGet.mockImplementation((name: string) => {
@@ -387,6 +400,166 @@ describe("Admin API routes (/api/studio/posts)", () => {
           allowOverwrite: true,
         }),
       );
+    });
+
+    it("broadcasts once on first publish, persists broadcastId, and never double-broadcasts on edits or republish", async () => {
+      mockAuth.mockResolvedValue(ADMIN_SESSION);
+      mockBroadcastNewPost.mockResolvedValueOnce({
+        status: "sent",
+        id: "bc_first_publish",
+      });
+
+      // 1. Saving a draft does NOT broadcast
+      const draftRes = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            id: "broadcast-once-post",
+            title: "Broadcast Once",
+            date: "2026-12-01",
+            status: "draft",
+            bodyText: "Draft body.",
+          }),
+        }),
+      );
+      expect(draftRes.status).toBe(200);
+      expect(mockBroadcastNewPost).not.toHaveBeenCalled();
+
+      // 2. First publish triggers broadcastNewPost and persists broadcastId
+      const publishRes = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            originalId: "broadcast-once-post",
+            id: "broadcast-once-post",
+            title: "Broadcast Once",
+            date: "2026-12-01",
+            status: "published",
+            bodyText: "Published body.",
+          }),
+        }),
+      );
+      expect(publishRes.status).toBe(200);
+      const publishData = (await publishRes.json()) as {
+        post: { id: string; broadcastId?: string };
+        broadcast?: { status: string; id?: string };
+      };
+      expect(mockBroadcastNewPost).toHaveBeenCalledTimes(1);
+      expect(publishData.broadcast).toEqual({
+        status: "sent",
+        id: "bc_first_publish",
+      });
+      expect(publishData.post.broadcastId).toBe("bc_first_publish");
+
+      // 3. Updating an already-published post does NOT re-broadcast
+      const editRes = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            originalId: "broadcast-once-post",
+            id: "broadcast-once-post",
+            title: "Broadcast Once (Edited)",
+            date: "2026-12-01",
+            status: "published",
+            bodyText: "Edited body.",
+          }),
+        }),
+      );
+      expect(editRes.status).toBe(200);
+      expect(mockBroadcastNewPost).toHaveBeenCalledTimes(1);
+
+      // 4. Unpublishing and re-publishing preserves broadcastId and does NOT re-broadcast
+      await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            originalId: "broadcast-once-post",
+            id: "broadcast-once-post",
+            title: "Broadcast Once (Edited)",
+            date: "2026-12-01",
+            status: "draft",
+            bodyText: "Edited body.",
+          }),
+        }),
+      );
+      const republishRes = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            originalId: "broadcast-once-post",
+            id: "broadcast-once-post",
+            title: "Broadcast Once (Edited)",
+            date: "2026-12-01",
+            status: "published",
+            bodyText: "Edited body.",
+          }),
+        }),
+      );
+      expect(republishRes.status).toBe(200);
+      expect(mockBroadcastNewPost).toHaveBeenCalledTimes(1);
+    });
+
+    it("still succeeds saving when broadcastNewPost returns failed status", async () => {
+      mockAuth.mockResolvedValue(ADMIN_SESSION);
+      mockBroadcastNewPost.mockResolvedValueOnce({
+        status: "failed",
+        error: "Resend unavailable",
+      });
+
+      const res = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            id: "broadcast-failed-post",
+            title: "Broadcast Failed",
+            date: "2026-12-01",
+            status: "published",
+            bodyText: "Still published.",
+          }),
+        }),
+      );
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as {
+        post: { id: string; broadcastId?: string };
+        broadcast?: { status: string; error?: string };
+      };
+      expect(data.post.id).toBe("broadcast-failed-post");
+      expect(data.post.broadcastId).toBeUndefined();
+      expect(data.broadcast).toEqual({
+        status: "failed",
+        error: "Resend unavailable",
+      });
+    });
+
+    it("returns 500 without leaking internals when storage fails on POST or DELETE", async () => {
+      vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_test_token");
+      mockAuth.mockResolvedValue(ADMIN_SESSION);
+      mockBlobList.mockRejectedValue(new Error("Internal blob connection string leaked"));
+
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const postRes = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            id: "storage-error-post",
+            title: "Storage Error",
+            bodyText: "Body",
+          }),
+        }),
+      );
+      expect(postRes.status).toBe(500);
+      expect(await postRes.json()).toEqual({ error: "Failed to save post" });
+
+      const delRes = await deletePostRoute(
+        new Request("http://localhost:3000/api/studio/posts?id=storage-error-post", {
+          method: "DELETE",
+        }),
+      );
+      expect(delRes.status).toBe(500);
+      expect(await delRes.json()).toEqual({ error: "Failed to delete post" });
+
+      errSpy.mockRestore();
     });
   });
 });

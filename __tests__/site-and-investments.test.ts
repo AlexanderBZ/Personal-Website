@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { investments, toInvestmentListItems } from "@/lib/portfolio";
-import { createPageMetadata, SITE_CONFIG } from "@/lib/site";
+import {
+  createPageMetadata,
+  serializeJsonLd,
+  SITE_CONFIG,
+} from "@/lib/site";
 
 describe("lib/site", () => {
   it("exposes valid site configuration and mailto link", () => {
@@ -45,6 +49,46 @@ describe("lib/site", () => {
       authors: [SITE_CONFIG.name],
       publishedTime: "2026-04-05",
     });
+  });
+
+  it("escapes '<' in serializeJsonLd to prevent script tag breakout XSS", () => {
+    const serialized = serializeJsonLd({
+      headline: "</script><script>alert(1)</script>",
+      safe: "Hello & welcome",
+    });
+
+    expect(serialized).not.toContain("</script>");
+    expect(serialized).not.toContain("<");
+    expect(serialized).toContain("\\u003c/script>");
+    expect(JSON.parse(serialized)).toEqual({
+      headline: "</script><script>alert(1)</script>",
+      safe: "Hello & welcome",
+    });
+  });
+});
+
+describe("instrumentation-client", () => {
+  it("protects POST /api/subscribe with BotID and initializes PostHog deferred", async () => {
+    const mockInitBotId = vi.fn();
+    const mockInitPostHogDeferred = vi.fn();
+
+    vi.resetModules();
+    vi.doMock("botid/client/core", () => ({
+      initBotId: mockInitBotId,
+    }));
+    vi.doMock("@/lib/posthog-client", () => ({
+      initPostHogDeferred: mockInitPostHogDeferred,
+    }));
+
+    await import("@/instrumentation-client");
+
+    expect(mockInitBotId).toHaveBeenCalledWith({
+      protect: [{ path: "/api/subscribe", method: "POST" }],
+    });
+    expect(mockInitPostHogDeferred).toHaveBeenCalledTimes(1);
+
+    vi.doUnmock("botid/client/core");
+    vi.doUnmock("@/lib/posthog-client");
   });
 });
 

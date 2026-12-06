@@ -8,6 +8,7 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
+import { GET as authGetHandler, POST as authPostHandler } from "@/app/api/auth/[...all]/route";
 import {
   assertAllowedAdminUser,
   auth,
@@ -84,15 +85,34 @@ describe("lib/auth (Better Auth)", () => {
         }),
       ).toThrowError(/not authorized/i);
     });
+
+    it("fails closed in production when BETTER_AUTH_SECRET is missing even for an allowlisted user", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("BETTER_AUTH_SECRET", "short");
+
+      expect(() =>
+        assertAllowedAdminUser({
+          email: "admin@example.com",
+          emailVerified: true,
+        }),
+      ).toThrowError(/not authorized/i);
+    });
   });
 
-  describe("Better Auth handler", () => {
-    it("responds with { ok: true } on GET /api/auth/ok", async () => {
+  describe("Better Auth handler & /api/auth/[...all] route", () => {
+    it("responds with { ok: true } on GET /api/auth/ok via both auth.handler and the Next.js route", async () => {
       const response = await auth.handler(
         new Request("http://localhost:3000/api/auth/ok"),
       );
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toEqual({ ok: true });
+
+      const routeResponse = await authGetHandler(
+        new Request("http://localhost:3000/api/auth/ok"),
+      );
+      expect(routeResponse.status).toBe(200);
+      await expect(routeResponse.json()).resolves.toEqual({ ok: true });
+      expect(typeof authPostHandler).toBe("function");
     });
   });
 
@@ -242,11 +262,68 @@ describe("lib/auth (Better Auth)", () => {
           "sec-fetch-site": "same-origin",
           origin: "https://preview-abc.vercel.app",
           host: "internal.vercel",
-          "x-forwarded-host": "preview-abc.vercel.app",
+          "x-forwarded-host": "preview-abc.vercel.app, proxy.internal",
         };
         return map[name] ?? null;
       });
       await expect(verifySameOrigin()).resolves.toBe(true);
+    });
+
+    it("rejects missing/malformed origins, same-site requests, missing host, and invalid BETTER_AUTH_URL", async () => {
+      // Missing origin
+      mockHeaderGet.mockImplementation((name: string) =>
+        name === "host" ? "alexanderzwerner.com" : null,
+      );
+      await expect(verifySameOrigin()).resolves.toBe(false);
+
+      // Malformed origin URL
+      mockHeaderGet.mockImplementation((name: string) => {
+        const map: Record<string, string> = {
+          origin: "not-a-valid-url",
+          host: "alexanderzwerner.com",
+        };
+        return map[name] ?? null;
+      });
+      await expect(verifySameOrigin()).resolves.toBe(false);
+
+      // sec-fetch-site: same-site is rejected (subdomain isolation)
+      mockHeaderGet.mockImplementation((name: string) => {
+        const map: Record<string, string> = {
+          "sec-fetch-site": "same-site",
+          origin: "https://alexanderzwerner.com",
+          host: "alexanderzwerner.com",
+        };
+        return map[name] ?? null;
+      });
+      await expect(verifySameOrigin()).resolves.toBe(false);
+
+      // sec-fetch-site: none with matching origin is allowed
+      mockHeaderGet.mockImplementation((name: string) => {
+        const map: Record<string, string> = {
+          "sec-fetch-site": "none",
+          origin: "https://alexanderzwerner.com",
+          host: "alexanderzwerner.com",
+        };
+        return map[name] ?? null;
+      });
+      await expect(verifySameOrigin()).resolves.toBe(true);
+
+      // Missing host header when BETTER_AUTH_URL is unset
+      mockHeaderGet.mockImplementation((name: string) =>
+        name === "origin" ? "https://alexanderzwerner.com" : null,
+      );
+      await expect(verifySameOrigin()).resolves.toBe(false);
+
+      // Malformed BETTER_AUTH_URL fails closed
+      vi.stubEnv("BETTER_AUTH_URL", "not-a-url");
+      mockHeaderGet.mockImplementation((name: string) => {
+        const map: Record<string, string> = {
+          origin: "https://alexanderzwerner.com",
+          host: "alexanderzwerner.com",
+        };
+        return map[name] ?? null;
+      });
+      await expect(verifySameOrigin()).resolves.toBe(false);
     });
   });
 });
