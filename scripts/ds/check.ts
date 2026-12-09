@@ -37,7 +37,7 @@ function normalizeRelPath(repoRoot: string, filePath: string): string {
   return path.relative(repoRoot, abs).split(path.sep).join("/");
 }
 
-export function isScopedUiFile(relPath: string): boolean {
+function isScopedUiFile(relPath: string): boolean {
   if (!/\.(?:ts|tsx)$/.test(relPath)) return false;
   const inIncluded = CHECK_CONFIG.includeDirs.some(
     (dir) => relPath === dir || relPath.startsWith(`${dir}/`),

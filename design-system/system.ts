@@ -85,8 +85,8 @@ export const CHECK_CONFIG = {
     "components/freewrite/",
     "components/NavigationTracker.tsx",
   ],
-  /** Files allowed to contain a brand SVG hex stroke (e.g. Golden Gate icon). */
-  allowRawHexInFiles: ["components/LocalTime.tsx"],
+  /** Files allowed to contain a brand SVG hex stroke (empty — all colors use tokens). */
+  allowRawHexInFiles: [],
 } as const;
 
 export const TOKEN_METADATA: Record<string, Omit<TokenMeta, "name">> = {
@@ -102,6 +102,10 @@ export const TOKEN_METADATA: Record<string, Omit<TokenMeta, "name">> = {
     category: "color",
     usage: "Primary text and heading ink color on light ground.",
   },
+  "--body-color-hover": {
+    category: "color",
+    usage: "Hover ink color for subtle navigation controls (back link, TOC title).",
+  },
   "--body-bg": {
     category: "color",
     usage: "Page background surface color (warm off-white paper).",
@@ -114,13 +118,37 @@ export const TOKEN_METADATA: Record<string, Omit<TokenMeta, "name">> = {
     category: "color",
     usage: "1px horizontal dividers between list rows and section headings.",
   },
+  "--divider-color": {
+    category: "color",
+    usage: "Short 50px editorial divider rule above footer and end-of-post subscribe blocks.",
+  },
+  "--underline": {
+    category: "color",
+    usage: "Default hairline underline for `.basic-link` and hovered input bottom borders.",
+  },
+  "--underline-hover": {
+    category: "color",
+    usage: "Darkened underline color on hover or expanded trigger state.",
+  },
+  "--input-border": {
+    category: "color",
+    usage: "Default bottom border for minimal underline form inputs.",
+  },
   "--selection-bg": {
     category: "color",
     usage: "Text selection highlight background.",
   },
   "--focus-color": {
     category: "color",
-    usage: "Accessible `:focus-visible` outline ring color.",
+    usage: "Accessible `:focus-visible` outline and input focus ring color.",
+  },
+  "--error-color": {
+    category: "color",
+    usage: "Validation error text, invalid input borders, and destructive hover states.",
+  },
+  "--accent-bridge": {
+    category: "color",
+    usage: "International Orange brand accent for the Golden Gate Bridge icon in `LocalTime`.",
   },
 };
 

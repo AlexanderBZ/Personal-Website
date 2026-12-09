@@ -2,7 +2,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatCheckReport, runCheck } from "./check.ts";
 import {
-  addPattern,
   getDocs,
   listExports,
   listTokens,
@@ -20,15 +19,8 @@ Commands:
   docs search <query>          Search components, tokens, and CSS primitives
   exports                      List all exported components, types, CSS primitives, and non-exports
   tokens list                  List every CSS custom property token from app/globals.css
-  add <page|section> <path>    Scaffold a compliant starter page or section [--title "..."]
   check [files...]             Run deterministic design system checks
   generate                     Regenerate design-system/docs/* from source`;
-
-function parseFlag(args: string[], flag: string): string | undefined {
-  const index = args.indexOf(flag);
-  if (index === -1 || index + 1 >= args.length) return undefined;
-  return args[index + 1];
-}
 
 function main() {
   const args = process.argv.slice(2);
@@ -62,16 +54,6 @@ function main() {
   if (cmd === "tokens" && subcmd === "list") {
     const result = listTokens(REPO_ROOT);
     process.stdout.write(`${result.output}\n`);
-    return;
-  }
-
-  if (cmd === "add") {
-    const pattern = subcmd ?? "";
-    const targetPath = rest[0] ?? "";
-    const title = parseFlag(rest, "--title");
-    const result = addPattern(REPO_ROOT, pattern, targetPath, title);
-    process.stdout.write(`${result.output}\n`);
-    if (!result.ok) process.exitCode = 1;
     return;
   }
 

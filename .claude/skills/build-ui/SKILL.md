@@ -23,16 +23,7 @@ Match your task to the right command first so you load only the docs you need:
 | Checking what exists (and what does not) | `npm run ds -- exports` |
 | Searching by concept (e.g. `footer`, `hairline`, `time`) | `npm run ds -- docs search <query>` |
 
-## 2. Optional starter scaffolding
-
-To start from compliant boilerplate:
-
-```bash
-npm run ds -- add page app/example/page.tsx --title "Example"
-npm run ds -- add section components/ExampleSection.tsx --title "Example"
-```
-
-## 3. Core layout conventions
+## 2. Core layout conventions
 
 - `app/layout.tsx` already renders `<div className="site-container"><main>{children}</main></div>` and imports `./globals.css`. Never duplicate either.
 - Every public subpage wraps its content in `<PageLayout title="...">` and exports `metadata = createPageMetadata({ title, description, path })` from `@/lib/site`.
@@ -40,7 +31,7 @@ npm run ds -- add section components/ExampleSection.tsx --title "Example"
 - Do not invent `<Box>`, `<Flex>`, `<Grid>`, `<Stack>`, `<Card>`, `<Button>`, or `<TextField>` components.
 - Never write raw hex/rgb colors in inline `style` or arbitrary Tailwind color/pixel classes (`text-[#111]`, `p-[16px]`).
 
-## 4. Verify (generate -> check -> fix)
+## 3. Verify (generate -> check -> fix)
 
 After every edit:
 

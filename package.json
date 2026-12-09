@@ -15,9 +15,7 @@
     "test:e2e": "playwright test",
     "ds": "node scripts/ds/cli.ts",
     "ds:generate": "node scripts/ds/cli.ts generate",
-    "ds:check": "node scripts/ds/cli.ts check",
-    "ds:hook": "node scripts/ds/hook.ts",
-    "ds:eval": "node evals/run.ts"
+    "ds:check": "node scripts/ds/cli.ts check"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

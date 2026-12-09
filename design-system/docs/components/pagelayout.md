@@ -17,7 +17,7 @@ Wrap every public subpage (everything except `/` and `/studio`) in `PageLayout`.
 | `meta` | `ReactNode` | No | Optional subtitle/date element rendered inside the `<header>` below `<h1>`. |
 | `tocTitle` | `string` | No | Optional Table of Contents heading title (typically `title` for long-form posts). |
 | `tocItems` | `PostSection[]` | No | Optional Table of Contents section items for the left aside. |
-| `backHref` | `string` | No | Custom back link destination (defaults to `"/""`). |
+| `backHref` | `string` | No | Custom back link destination (defaults to `"/"`). |
 | `backLabel` | `string` | No | Custom back link label (defaults to `"Index"`). |
 | `children` | `ReactNode` | No | Article body content rendered inside `<article className="article">`. |
 | `after` | `ReactNode` | No | Additional sections rendered below `<article>` (e.g., `<SectionList />`). |

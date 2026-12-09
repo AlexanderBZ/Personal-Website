@@ -9,7 +9,7 @@ Agent notes for `alexanderzwerner.com`: Next.js 16 App Router, React 19, TypeScr
 | `npm run dev` / `npm run build` | Dev server (`:3000`) / production build |
 | `npm run lint` / `npm run knip` | `next typegen` + `tsc --noEmit` + ESLint / dead-code check |
 | `npm test` / `npm run test:e2e` | Vitest / Playwright smoke tests (run `test:e2e` after `build`) |
-| `npm run ds -- <cmd>` | Design system CLI (`docs get`, `docs search`, `exports`, `tokens list`, `add`, `check`, `generate`) |
+| `npm run ds -- <cmd>` | Design system CLI (`docs get`, `docs search`, `exports`, `tokens list`, `check`, `generate`) |
 
 Run `npm run lint && npm run knip && npm test` before finishing. For UI, layout, or CSP changes, also run `npm run ds -- check && npm run build && npm run test:e2e`.
 
@@ -32,7 +32,7 @@ Read the skill for your task before starting UI work:
 - `app/`: routes, Better Auth (`app/api/auth/[...all]/route.ts`), studio API (`app/api/studio/posts/route.ts`), subscribe API (`app/api/subscribe/route.ts`), PostHog proxy (`app/ingest/[...path]/route.ts`), `app/llms.txt/route.ts`.
 - `components/`: public DS (`PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostToc`, `LocalTime`), studio (`FreewriteAdmin` + `freewrite/`), `NavigationTracker`.
 - `lib/`: `posts.ts`, `auth.ts` / `auth-client.ts`, `resend.ts`, `format.ts`, `site.ts`, `portfolio.ts`, `navigation.ts`, `posthog-*.ts`.
-- `design-system/` + `scripts/ds/` + `evals/`: DS single source of truth, generated docs (`design-system/docs/llms.txt`), CLI/checker, and UI evals.
+- `design-system/` + `scripts/ds/`: DS single source of truth, generated docs (`design-system/docs/llms.txt`), and CLI/checker.
 - `__tests__/`, `e2e/`, `next.config.js` (static CSP), `proxy.ts` (nonce CSP for `/studio`), `instrumentation-client.ts` (BotID + PostHog), `assets/fonts/` (TTF for `next/og`).
 
 ## Rules & boundaries

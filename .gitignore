@@ -42,8 +42,6 @@ npm-debug.log*
 .idea
 .claude/*
 !.claude/skills/
-!.claude/settings.json
-/evals/results/
 *.suo
 *.ntvs*
 *.njsproj

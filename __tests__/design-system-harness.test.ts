@@ -8,14 +8,12 @@ import {
   CSS_PRIMITIVES,
   NOT_EXPORTED,
 } from "../design-system/system.ts";
-import { loadEvalTasks, scoreTarget } from "../evals/score.ts";
 import {
   checkFile,
   checkGeneratedDocsFreshness,
   runCheck,
 } from "../scripts/ds/check.ts";
 import {
-  addPattern,
   getDocs,
   listExports,
   listTokens,
@@ -158,114 +156,6 @@ export default function BadPage() {
       expect(rules).toContain("ds/safe-external-links");
       expect(rules).toContain("ds/subpage-uses-page-layout");
       expect(rules).toContain("ds/subpage-uses-page-metadata");
-    } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-  });
-
-  it("scaffolds a compliant page via ds add", () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ds-add-test-"));
-    try {
-      const res = addPattern(tmpDir, "page", "app/about/page.tsx", "About");
-      expect(res.ok).toBe(true);
-      const violations = checkFile(tmpDir, "app/about/page.tsx");
-      expect(violations).toEqual([]);
-    } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-  });
-});
-
-describe("eval tasks and AST intent scorer", () => {
-  it("loads valid eval tasks from evals/tasks/", () => {
-    const tasks = loadEvalTasks(REPO_ROOT);
-    expect(tasks.length).toBeGreaterThanOrEqual(5);
-    for (const task of tasks) {
-      expect(task.id).toBeTruthy();
-      expect(task.prompt).toBeTruthy();
-      expect(task.target).toBeTruthy();
-      expect(task.intent.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("scores a compliant target as passing and catches unmet intents", () => {
-    const tasks = loadEvalTasks(REPO_ROOT);
-    const aboutTask = tasks.find((t) => t.id === "about-page");
-    expect(aboutTask).toBeDefined();
-
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ds-eval-score-"));
-    try {
-      const targetAbs = path.join(tmpDir, aboutTask!.target);
-      fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
-
-      // Compliant implementation
-      fs.writeFileSync(
-        targetAbs,
-        `import type { Metadata } from "next";
-import Link from "next/link";
-import PageLayout from "@/components/PageLayout";
-import SiteFooter from "@/components/SiteFooter";
-import { createPageMetadata } from "@/lib/site";
-
-export const metadata: Metadata = createPageMetadata({
-  title: "About",
-  description: "About Alexander Zwerner.",
-  path: "/about",
-});
-
-export default function AboutPage() {
-  return (
-    <PageLayout title="About" after={<SiteFooter />}>
-      <p>Builder and angel investor.</p>
-      <p>
-        See my{" "}
-        <Link className="basic-link" href="/portfolio">
-          portfolio
-        </Link>
-        .
-      </p>
-    </PageLayout>
-  );
-}
-`,
-        "utf8",
-      );
-
-      const passResult = scoreTarget(tmpDir, aboutTask!);
-      expect(passResult.passed).toBe(true);
-      expect(passResult.checkViolations).toEqual([]);
-      expect(passResult.unmetIntents).toEqual([]);
-
-      // Missing SiteFooter + duplicate <h1>
-      fs.writeFileSync(
-        targetAbs,
-        `import type { Metadata } from "next";
-import PageLayout from "@/components/PageLayout";
-import { createPageMetadata } from "@/lib/site";
-
-export const metadata: Metadata = createPageMetadata({
-  title: "About",
-  description: "About.",
-  path: "/about",
-});
-
-export default function AboutPage() {
-  return (
-    <PageLayout title="About">
-      <h1>Duplicate</h1>
-    </PageLayout>
-  );
-}
-`,
-        "utf8",
-      );
-
-      const failResult = scoreTarget(tmpDir, aboutTask!);
-      expect(failResult.passed).toBe(false);
-      const unmetRules = failResult.unmetIntents.map((u) => u.rule);
-      expect(unmetRules).toContain("pagelayout/no-duplicate-h1");
-      expect(unmetRules).toContain("basic-link/inline-link");
-      expect(unmetRules).toContain("sitefooter/directory-footer");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
