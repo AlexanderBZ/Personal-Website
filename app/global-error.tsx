@@ -1,11 +1,11 @@
 "use client";
 
-import NextError from "next/error";
 import { useEffect } from "react";
 import { captureClientException } from "@/lib/posthog-client";
 
 export default function GlobalError({
   error,
+  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
@@ -17,9 +17,26 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body>
-        <NextError statusCode={0} />
+        <div className="site-container">
+          <main>
+            <article className="article">
+              <header>
+                <h1>Something went wrong</h1>
+              </header>
+              <p>An unexpected error occurred.</p>
+              <p>
+                <button
+                  type="button"
+                  onClick={() => reset()}
+                  className="basic-link"
+                >
+                  Try again
+                </button>
+              </p>
+            </article>
+          </main>
+        </div>
       </body>
     </html>
   );
 }
-

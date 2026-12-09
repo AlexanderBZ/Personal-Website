@@ -1,0 +1,78 @@
+# alexanderzwerner.com Design System — Tokens & CSS Primitives
+
+> Source of truth: `app/globals.css`. Never hardcode raw hex colors or arbitrary pixel sizes in public UI components.
+
+## CSS Custom Properties (`:root`)
+
+| Token | Category | Value | Usage |
+| --- | --- | --- | --- |
+| `--font-fallback` | typography | `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | System UI fallback font stack used behind Inter. |
+| `--font-primary` | typography | `var(--font-inter), var(--font-fallback)` | Primary sans-serif font stack (Inter via next/font + fallback). |
+| `--body-color` | color | `#111` | Primary text and heading ink color on light ground. |
+| `--body-color-hover` | color | `rgba(17, 17, 17, 0.85)` | Hover ink color for subtle navigation controls (back link, TOC title). |
+| `--body-bg` | color | `#fdfdfc` | Page background surface color (warm off-white paper). |
+| `--muted` | color | `rgba(0, 0, 0, 0.4)` | Secondary metadata, timestamps, subtle labels, and inactive links. |
+| `--hairline` | color | `#f2f2f2` | 1px horizontal dividers between list rows and section headings. |
+| `--divider-color` | color | `#ededed` | Short 50px editorial divider rule above footer and end-of-post subscribe blocks. |
+| `--underline` | color | `#d9d9d9` | Default hairline underline for `.basic-link` and hovered input bottom borders. |
+| `--underline-hover` | color | `#666` | Darkened underline color on hover or expanded trigger state. |
+| `--input-border` | color | `#e5e5e5` | Default bottom border for minimal underline form inputs. |
+| `--selection-bg` | color | `#ededed` | Text selection highlight background. |
+| `--focus-color` | color | `rgba(0, 122, 255, 0.5)` | Accessible `:focus-visible` outline and input focus ring color. |
+| `--error-color` | color | `#b91c1c` | Validation error text, invalid input borders, and destructive hover states. |
+| `--accent-bridge` | color | `#c0362c` | International Orange brand accent for the Golden Gate Bridge icon in `LocalTime`. |
+
+## CSS Primitives
+
+### `.basic-link`
+
+Underlined inline link or inline action button with subtle hairline underline.
+
+Apply `className="basic-link"` to inline `<Link>`, `<a>`, or inline `<button type="button">` elements inside `.article` paragraphs.
+
+```tsx
+<Link className="basic-link" href="/portfolio">
+  portfolio
+</Link>
+```
+
+### `.section-heading`
+
+Full-width hairline rule with a muted section label sitting over it.
+
+Use inside `<article className="article">` to divide long-form sections (matching `PostToc` anchors).
+
+```tsx
+<div className="section-heading">
+  <hr />
+  <h2 id="notes">
+    <span>Notes</span>
+  </h2>
+</div>
+```
+
+### `.article`
+
+Editorial prose container styled for `header`, `h1`, `time`, `.article-meta`, and `p`.
+
+Rendered automatically by `PageLayout`. Only used directly on the homepage (`app/page.tsx`).
+
+```tsx
+<article className="article">
+  <header>
+    <h1>Title</h1>
+    <span className="article-meta">Subtitle</span>
+  </header>
+  <p>Body paragraph.</p>
+</article>
+```
+
+### `.site-container`
+
+Centered 36.375rem reading column with a fixed soft top fade.
+
+Rendered once in `app/layout.tsx`. Never add a second `.site-container` in pages or components.
+
+```tsx
+// Provided automatically by app/layout.tsx
+```

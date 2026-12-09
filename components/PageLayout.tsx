@@ -10,7 +10,7 @@ interface PageLayoutProps {
   tocTitle?: string;
   /** Optional Table of Contents section items for the left aside. */
   tocItems?: PostSection[];
-  /** Custom back link destination (defaults to `"/""`). */
+  /** Custom back link destination (defaults to `"/"`). */
   backHref?: string;
   /** Custom back link label (defaults to `"Index"`). */
   backLabel?: string;

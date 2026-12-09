@@ -12,7 +12,10 @@
     "knip": "knip",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "ds": "node scripts/ds/cli.ts",
+    "ds:generate": "node scripts/ds/cli.ts generate",
+    "ds:check": "node scripts/ds/cli.ts check"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

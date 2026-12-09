@@ -1,0 +1,354 @@
+# alexanderzwerner.com Design System — All Components
+
+> Generated from `design-system/system.ts` and `components/*.tsx`.
+
+# PageLayout
+
+> Shared layout shell for all public subpages (/writing, /writing/[id], /portfolio, 404, error).
+
+- **Import**: `import PageLayout from "@/components/PageLayout";`
+- **Source**: `components/PageLayout.tsx`
+
+## Usage
+
+Wrap every public subpage (everything except `/` and `/studio`) in `PageLayout`. It renders the left-hand `PostAside` back navigation and optional sticky TOC, the `<article className="article">` header (`<h1>` + optional `meta`) and body (`children`), and trailing sections (`after`).
+
+## Props
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | Yes | — |
+| `meta` | `ReactNode` | No | Optional subtitle/date element rendered inside the `<header>` below `<h1>`. |
+| `tocTitle` | `string` | No | Optional Table of Contents heading title (typically `title` for long-form posts). |
+| `tocItems` | `PostSection[]` | No | Optional Table of Contents section items for the left aside. |
+| `backHref` | `string` | No | Custom back link destination (defaults to `"/"`). |
+| `backLabel` | `string` | No | Custom back link label (defaults to `"Index"`). |
+| `children` | `ReactNode` | No | Article body content rendered inside `<article className="article">`. |
+| `after` | `ReactNode` | No | Additional sections rendered below `<article>` (e.g., `<SectionList />`). |
+
+## Do
+
+- Use `PageLayout` as the top-level wrapper for every new public subpage.
+- Pair every public page with `createPageMetadata()` from `@/lib/site`.
+- Place trailing `<SectionList />`, `<SubscribeForm variant="block" />`, or `<SiteFooter />` in the `after` prop.
+- Pass `tocTitle` and `tocItems` on long-form essay pages so readers get the sticky left TOC.
+
+## Don't
+
+- Do not render a second `<h1>` inside `children` — `PageLayout` renders `<h1>{title}</h1>`.
+- Do not wrap `PageLayout` in `.site-container` — `app/layout.tsx` already provides it.
+- Do not render `<PostAside />` manually when using `PageLayout`.
+
+## Example
+
+```tsx
+import PageLayout from "@/components/PageLayout";
+import SectionList from "@/components/SectionList";
+import SiteFooter from "@/components/SiteFooter";
+
+export default function ExamplePage() {
+  return (
+    <PageLayout
+      title="Reading List"
+      meta={<span className="article-meta">Updated 2026</span>}
+      after={
+        <>
+          <SectionList title="Books" items={items} />
+          <SiteFooter />
+        </>
+      }
+    >
+      <p>Books I return to often.</p>
+    </PageLayout>
+  );
+}
+```
+
+---
+
+# SectionList
+
+> Hairline-headed vertical list with left-aligned titles and right-aligned muted metadata or dates.
+
+- **Import**: `import SectionList from "@/components/SectionList";`
+- **Source**: `components/SectionList.tsx`
+- **Exported types**: `SectionListItem`
+
+## Usage
+
+Use `SectionList` for any structured collection of links or items (writing archive, portfolio investments, reading list, links). Supports internal links, external links (`external: true`), ISO `<time>` metadata (`dateTime`), and non-linked rows.
+
+## Props
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | Yes | — |
+| `titleHref` | `string` | No | Optional internal link for the section heading (e.g. `"/writing"`). |
+| `items` | `SectionListItem[]` | Yes | — |
+
+## Do
+
+- Build items matching the `SectionListItem` interface (`id`, `title`, `meta`, optional `dateTime`, `href`, `external`).
+- Set `external: true` for off-site URLs so links open safely with `rel="noopener noreferrer"`.
+- Pass `dateTime` whenever `meta` is a formatted date so `<time>` is rendered semantically.
+
+## Don't
+
+- Do not build custom card grids or bordered boxes for lists — use `SectionList`.
+- Do not pass empty arrays expecting a placeholder — `SectionList` returns `null` when `items` is empty; render an empty-state `<p>` in `PageLayout` `children` instead.
+
+## Example
+
+```tsx
+import SectionList, { type SectionListItem } from "@/components/SectionList";
+
+const items: SectionListItem[] = [
+  {
+    id: "example",
+    title: "How to Build",
+    meta: "2026",
+    href: "https://example.com",
+    external: true,
+  },
+];
+
+export function ReadingSection() {
+  return <SectionList title="Reading" items={items} />;
+}
+```
+
+---
+
+# SiteFooter
+
+> Minimal site footer with San Francisco local time (`LocalTime`) and an expanding inline subscribe link.
+
+- **Import**: `import SiteFooter from "@/components/SiteFooter";`
+- **Source**: `components/SiteFooter.tsx`
+
+## Usage
+
+Render `SiteFooter` at the bottom of index/directory pages (`/` and `/writing`, or new directory pages) inside `PageLayout`'s `after` prop.
+
+## Props
+
+This component takes no props.
+
+## Do
+
+- Use `SiteFooter` on top-level index or directory pages.
+- Place `SiteFooter` inside `PageLayout`'s `after` slot on subpages.
+
+## Don't
+
+- Do not render `SiteFooter` on individual essay pages that already end with `<SubscribeForm variant="block" />`.
+- Do not recreate a custom `<footer>` with duplicated `LocalTime` or subscribe links.
+
+## Example
+
+```tsx
+import SiteFooter from "@/components/SiteFooter";
+
+export function FooterExample() {
+  return <SiteFooter />;
+}
+```
+
+---
+
+# SubscribeForm
+
+> Newsletter signup UI backed by `POST /api/subscribe` (Resend + BotID) in `block` or `inline` variants.
+
+- **Import**: `import SubscribeForm from "@/components/SubscribeForm";`
+- **Source**: `components/SubscribeForm.tsx`
+
+## Usage
+
+Use `variant="block"` at the end of long-form posts or dedicated newsletter pages. Use `variant="inline"` for a quiet expanding trigger link (as in `SiteFooter`).
+
+## Props
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `variant` | `"block" \| "inline"` | No | `block`: end-of-post prompt with a visible email field. `inline`: a quiet text link that reveals a short note + email field below it. |
+| `label` | `string` | No | Text for the inline trigger link. |
+| `className` | `string` | No | — |
+
+## Do
+
+- Use `variant="block"` in `PageLayout`'s `after` prop on writing/essay pages.
+- Use `variant="inline"` with a short `label` when embedding in a compact footer or metadata row.
+
+## Don't
+
+- Do not build a raw `<form>` calling `/api/subscribe` directly — reuse `SubscribeForm` so validation, ARIA states, and error handling stay consistent.
+- Do not render two `SubscribeForm` instances on the same page unless intentionally distinct.
+
+## Example
+
+```tsx
+import SubscribeForm from "@/components/SubscribeForm";
+
+export function PostSubscribe() {
+  return <SubscribeForm variant="block" />;
+}
+```
+
+---
+
+# PostAside
+
+> Fixed left-hand aside containing `PostBackLink` and an optional sticky `PostToc`.
+
+- **Import**: `import PostAside from "@/components/PostAside";`
+- **Source**: `components/PostAside.tsx`
+
+## Usage
+
+Automatically rendered by `PageLayout`. Only use directly if building a custom layout outside `PageLayout`.
+
+## Props
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `backHref` | `string` | No | Where the back button goes, defaults to "/" |
+| `backLabel` | `string` | No | Text next to the back arrow, defaults to "Index" |
+| `title` | `string` | No | Post title, shown at the top of the table of contents once scrolled. |
+| `items` | `PostSection[]` | No | Section headings for the table of contents. Hidden when empty. |
+
+## Do
+
+- Prefer passing `backHref`, `backLabel`, `tocTitle`, and `tocItems` to `PageLayout` instead of rendering `PostAside` directly.
+
+## Don't
+
+- Do not render `PostAside` inside a page that already uses `PageLayout`.
+
+## Example
+
+```tsx
+import PostAside from "@/components/PostAside";
+
+export function CustomAside() {
+  return <PostAside backHref="/writing" backLabel="Writing" />;
+}
+```
+
+---
+
+# PostBackLink
+
+> Context-aware back link that adapts to `← Index` when the visitor navigated client-side from `/`.
+
+- **Import**: `import PostBackLink from "@/components/PostBackLink";`
+- **Source**: `components/PostBackLink.tsx`
+
+## Usage
+
+Rendered inside `PostAside` (and therefore `PageLayout`). Preserves SSR defaults for crawlers and direct visits.
+
+## Props
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `href` | `string` | Yes | Default destination (also rendered on SSR for crawlers and direct visitors). |
+| `label` | `string` | Yes | Default label (also rendered on SSR). |
+
+## Do
+
+- Provide a sensible SSR fallback `href` and `label` (e.g. `href="/writing" label="Writing"`).
+
+## Don't
+
+- Do not hardcode a plain `<Link>` back arrow in subpages — use `PageLayout`'s `backHref` and `backLabel` props.
+
+## Example
+
+```tsx
+import PostBackLink from "@/components/PostBackLink";
+
+export function BackExample() {
+  return <PostBackLink href="/writing" label="Writing" />;
+}
+```
+
+---
+
+# PostToc
+
+> Scroll-tracking sticky table of contents for long-form writing pages.
+
+- **Import**: `import PostToc from "@/components/PostToc";`
+- **Source**: `components/PostToc.tsx`
+
+## Usage
+
+Rendered automatically by `PostAside` / `PageLayout` when `tocItems` is non-empty. Tracks `.section-heading` `h2[id]` anchors.
+
+## Props
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | No | Post title, shown at the top of the table of contents once scrolled. |
+| `items` | `PostSection[]` | Yes | Section headings for the table of contents. |
+
+## Do
+
+- Ensure every `PostSection` `id` matches a rendered `<h2 id={...}>` in the article body.
+
+## Don't
+
+- Do not render `PostToc` directly on pages using `PageLayout` — pass `tocTitle` and `tocItems` to `PageLayout`.
+
+## Example
+
+```tsx
+import PostToc from "@/components/PostToc";
+
+export function TocExample() {
+  return (
+    <PostToc
+      title="Essay Title"
+      items={[{ id: "intro", label: "Introduction" }]}
+    />
+  );
+}
+```
+
+---
+
+# LocalTime
+
+> Client-rendered San Francisco local time with the Golden Gate Bridge SVG mark.
+
+- **Import**: `import LocalTime from "@/components/LocalTime";`
+- **Source**: `components/LocalTime.tsx`
+
+## Usage
+
+Rendered inside `SiteFooter`. Avoids SSR hydration mismatches by formatting time on mount.
+
+## Props
+
+This component takes no props.
+
+## Do
+
+- Use `SiteFooter` when you want the standard site footer with `LocalTime`.
+
+## Don't
+
+- Do not render `new Date()` directly in a Server Component or during initial client render.
+
+## Example
+
+```tsx
+import LocalTime from "@/components/LocalTime";
+
+export function TimeBadge() {
+  return <LocalTime />;
+}
+```
+
+---
