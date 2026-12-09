@@ -28,6 +28,11 @@ describe("lib/format", () => {
       expect(slugify("!!!")).toBe("");
       expect(slugify("")).toBe("");
     });
+
+    it("handles curly apostrophes and long hyphen runs in linear time", () => {
+      expect(slugify("Alexander’s Notes")).toBe("alexanders-notes");
+      expect(slugify(`${"-".repeat(50_000)}a${"-".repeat(50_000)}`)).toBe("a");
+    });
   });
 
   describe("blocksToText and textToBlocks", () => {
