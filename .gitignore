@@ -40,7 +40,10 @@ npm-debug.log*
 !.vscode/tasks.json
 !.vscode/launch.json
 .idea
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/settings.json
+/evals/results/
 *.suo
 *.ntvs*
 *.njsproj

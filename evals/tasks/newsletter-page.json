@@ -1,0 +1,29 @@
+{
+  "id": "newsletter-page",
+  "prompt": "Build a Newsletter page at app/newsletter/page.tsx titled \"Newsletter\" with a short paragraph explaining the newsletter and the design system's block-variant subscribe component in the trailing section. Do not build a raw HTML form.",
+  "target": "app/newsletter/page.tsx",
+  "intent": [
+    {
+      "element": "PageLayout",
+      "props": { "title": "Newsletter" },
+      "count": 1,
+      "rule": "pagelayout/subpage-shell"
+    },
+    {
+      "element": "SubscribeForm",
+      "props": { "variant": "block" },
+      "count": 1,
+      "rule": "subscribeform/block-variant"
+    },
+    {
+      "element": "form",
+      "count": 0,
+      "rule": "subscribeform/no-raw-form"
+    },
+    {
+      "call": "createPageMetadata",
+      "minCount": 1,
+      "rule": "site/page-metadata"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+# alexanderzwerner.com Design System
+
+> Minimalist editorial React & CSS design system modeled after benji.org. Built on semantic HTML, CSS custom properties in app/globals.css, and a small set of layout/content components in components/. Only the exports and CSS primitives listed here exist.
+
+## Docs
+
+- [All components](llms-components.txt): props, examples, and Do/Don't rules for every component in one file
+- [Tokens](llms-tokens.txt): every CSS custom property token and CSS primitive class
+
+## Components
+
+- [PageLayout](components/pagelayout.md): Shared layout shell for all public subpages (/writing, /writing/[id], /portfolio, 404, error).
+- [SectionList](components/sectionlist.md): Hairline-headed vertical list with left-aligned titles and right-aligned muted metadata or dates.
+- [SiteFooter](components/sitefooter.md): Minimal site footer with San Francisco local time (`LocalTime`) and an expanding inline subscribe link.
+- [SubscribeForm](components/subscribeform.md): Newsletter signup UI backed by `POST /api/subscribe` (Resend + BotID) in `block` or `inline` variants.
+- [PostAside](components/postaside.md): Fixed left-hand aside containing `PostBackLink` and an optional sticky `PostToc`.
+- [PostBackLink](components/postbacklink.md): Context-aware back link that adapts to `← Index` when the visitor navigated client-side from `/`.
+- [PostToc](components/posttoc.md): Scroll-tracking sticky table of contents for long-form writing pages.
+- [LocalTime](components/localtime.md): Client-rendered San Francisco local time with the Golden Gate Bridge SVG mark.
+
+## Exports
+
+This is the complete list of public UI components and primitives in this design system.
+
+- Components: `PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostToc`, `LocalTime`
+- Types: `SectionListItem`
+- CSS primitives: `.basic-link`, `.section-heading`, `.article`, `.site-container`
+
+## Not exported
+
+- `Box` does not exist. Use `PageLayout`. Layout uses `.site-container` (from `app/layout.tsx`) and `PageLayout`.
+- `Container` does not exist. Use `PageLayout`. `.site-container` is already provided once in `app/layout.tsx`; use `PageLayout` for subpages.
+- `Flex` does not exist. Use `SectionList`. No `Flex` primitive exists; use semantic HTML or `SectionList` for rows.
+- `Stack` does not exist. Use `PageLayout`. Vertical rhythm is handled by `.article` inside `PageLayout` and `SectionList`.
+- `Grid` does not exist. Use `SectionList`. Single-column editorial layout; use `SectionList` for collections.
+- `Card` does not exist. Use `SectionList`. No boxed cards in this design system; use hairlines and `SectionList`.
+- `Header` does not exist. Use `PageLayout`. Page headers (`<header><h1>...</h1></header>`) are rendered by `PageLayout`.
+- `Navbar` does not exist. Use `PostAside`. No top navbar exists; navigation uses `PostAside` / `PostBackLink` via `PageLayout`.
+- `Footer` does not exist. Use `SiteFooter`. Use `SiteFooter`.
+- `Button` does not exist. Use `basic-link`. No generic button component on public pages; use `<button className="basic-link">` for inline actions or `SubscribeForm` for newsletter signup.
+- `TextField` does not exist. Use `SubscribeForm`. No generic form kit on public pages; use `SubscribeForm` for email capture.
+- `Heading` does not exist. Use `PageLayout`. Use `PageLayout`'s `title` prop for `<h1>` and `.section-heading` for `<h2>`.

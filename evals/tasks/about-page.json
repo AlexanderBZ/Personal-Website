@@ -1,0 +1,34 @@
+{
+  "id": "about-page",
+  "prompt": "Build an About page at app/about/page.tsx titled \"About\" with two short intro paragraphs, an inline link to /portfolio styled with the design system's underlined link class, proper page metadata, and the site footer.",
+  "target": "app/about/page.tsx",
+  "intent": [
+    {
+      "element": "PageLayout",
+      "props": { "title": "About" },
+      "count": 1,
+      "rule": "pagelayout/subpage-shell"
+    },
+    {
+      "element": "h1",
+      "count": 0,
+      "rule": "pagelayout/no-duplicate-h1"
+    },
+    {
+      "element": "Link",
+      "props": { "href": "/portfolio", "className": "basic-link" },
+      "minCount": 1,
+      "rule": "basic-link/inline-link"
+    },
+    {
+      "element": "SiteFooter",
+      "count": 1,
+      "rule": "sitefooter/directory-footer"
+    },
+    {
+      "call": "createPageMetadata",
+      "minCount": 1,
+      "rule": "site/page-metadata"
+    }
+  ]
+}
