@@ -113,8 +113,8 @@ function extractComponentProps(
   return props;
 }
 
-function escapePipe(value: string): string {
-  return value.replace(/\|/g, "\\|");
+function escapeMarkdownCell(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
 
 function renderComponentMarkdown(
@@ -146,7 +146,7 @@ function renderComponentMarkdown(
     lines.push("| --- | --- | --- | --- |");
     for (const prop of props) {
       lines.push(
-        `| \`${prop.name}\` | \`${escapePipe(prop.type)}\` | ${prop.required ? "Yes" : "No"} | ${escapePipe(prop.description || "—")} |`,
+        `| \`${prop.name}\` | \`${escapeMarkdownCell(prop.type)}\` | ${prop.required ? "Yes" : "No"} | ${escapeMarkdownCell(prop.description || "—")} |`,
       );
     }
     lines.push("");
@@ -182,7 +182,7 @@ function renderTokensDoc(tokens: ExtractedToken[]): string {
 
   for (const token of tokens) {
     lines.push(
-      `| \`${token.name}\` | ${token.category} | \`${escapePipe(token.value)}\` | ${escapePipe(token.usage)} |`,
+      `| \`${token.name}\` | ${token.category} | \`${escapeMarkdownCell(token.value)}\` | ${escapeMarkdownCell(token.usage)} |`,
     );
   }
 
