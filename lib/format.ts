@@ -47,11 +47,13 @@ const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Turns a heading or title into a URL-friendly anchor/slug, e.g. "What's in it" -> "whats-in-it". */
 export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return (
+    text
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .match(/[a-z0-9]+/g)
+      ?.join("-") ?? ""
+  );
 }
 
 /** Converts an array of `PostBlock` items into plain freewrite text (`## Heading` + paragraphs). */
