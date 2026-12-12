@@ -6,11 +6,15 @@ import {
   getPostHogCorrelationFromRequest,
 } from "@/lib/posthog-server";
 import {
+  type CoverImage,
   deletePostAndList,
   getAllAdminPosts,
   getTodayIso,
   isPostPublished,
+  isValidCoverImage,
   isValidIsoDate,
+  isValidPostBlock,
+  type PostBlock,
   PostConflictError,
   POSTS_CACHE_TAG,
   type PostStatus,
@@ -28,7 +32,12 @@ const MAX_SLUG_CHARS = 100;
 const VALID_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 type ParsedPostInput =
-  | { ok: true; originalId?: string; post: WritingPost }
+  | {
+      ok: true;
+      originalId?: string;
+      post: WritingPost;
+      sendEmail: boolean;
+    }
   | { ok: false; error: string; status: number };
 
 function revalidatePublicPosts(postPaths: string[]): void {
@@ -87,6 +96,40 @@ function resolveSummary(
   );
 }
 
+function parsePostContentField(
+  payload: Record<string, unknown>,
+  bodyText: string,
+): { ok: true; content: PostBlock[] } | { ok: false; error: string; status: number } {
+  if (!Array.isArray(payload.blocks)) {
+    return { ok: true, content: textToBlocks(bodyText) };
+  }
+  if (JSON.stringify(payload.blocks).length > MAX_BODY_CHARS) {
+    return {
+      ok: false,
+      error: "Post body exceeds maximum size limit",
+      status: 413,
+    };
+  }
+  if (!payload.blocks.every(isValidPostBlock)) {
+    return { ok: false, error: "Invalid post blocks", status: 400 };
+  }
+  return { ok: true, content: payload.blocks };
+}
+
+function parseCoverImageField(
+  raw: unknown,
+): { ok: true; coverImage?: CoverImage } | { ok: false; error: string; status: number } {
+  if (raw === undefined || raw === null) return { ok: true };
+  if (!isValidCoverImage(raw)) {
+    return { ok: false, error: "Invalid cover image", status: 400 };
+  }
+  const alt = raw.alt?.trim();
+  return {
+    ok: true,
+    coverImage: { url: raw.url.trim(), ...(alt ? { alt } : {}) },
+  };
+}
+
 function parsePostPayload(rawPayload: unknown): ParsedPostInput {
   if (
     typeof rawPayload !== "object" ||
@@ -111,6 +154,12 @@ function parsePostPayload(rawPayload: unknown): ParsedPostInput {
     return { ok: false, error: "Invalid post status", status: 400 };
   }
 
+  const parsedContent = parsePostContentField(payload, bodyText);
+  if (!parsedContent.ok) return parsedContent;
+
+  const parsedCover = parseCoverImageField(payload.coverImage);
+  if (!parsedCover.ok) return parsedCover;
+
   const title = (readOptionalString(payload.title)?.trim() || "Untitled").slice(
     0,
     MAX_TITLE_CHARS,
@@ -118,13 +167,22 @@ function parsePostPayload(rawPayload: unknown): ParsedPostInput {
   const id = resolveSlug(payload.id, title);
   const rawDate = readOptionalString(payload.date)?.trim() ?? "";
   const date = isValidIsoDate(rawDate) ? rawDate : getTodayIso();
-  const content = textToBlocks(bodyText);
-  const summary = resolveSummary(payload.summary, content, title);
+  const summary = resolveSummary(payload.summary, parsedContent.content, title);
 
   return {
     ok: true,
     originalId: parseOriginalId(payload.originalId),
-    post: { id, title, date, summary, content, status: parsedStatus.status },
+    sendEmail: payload.sendEmail !== false,
+    post: {
+      id,
+      title,
+      date,
+      summary,
+      content: parsedContent.content,
+      status: parsedStatus.status,
+      ...(parsedCover.coverImage ? { coverImage: parsedCover.coverImage } : {}),
+      updatedAt: new Date().toISOString(),
+    },
   };
 }
 
@@ -258,11 +316,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const { post: saved, posts, broadcast } = await maybeBroadcastPost(
-      initialSave.post,
-      initialSave.posts,
-      initialSave.wasPublished,
-    );
+    const { post: saved, posts, broadcast } = parsed.sendEmail
+      ? await maybeBroadcastPost(
+          initialSave.post,
+          initialSave.posts,
+          initialSave.wasPublished,
+        )
+      : { post: initialSave.post, posts: initialSave.posts, broadcast: undefined };
 
     await captureStudioEvent(request, "admin_post_saved", {
       post_id: saved.id,

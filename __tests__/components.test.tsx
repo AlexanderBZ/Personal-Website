@@ -252,22 +252,20 @@ describe("UI Components", () => {
       expect(html).not.toContain(">Publish<");
     });
 
-    it("renders blank writing studio when authenticated with no existing posts", () => {
+    it("renders the main Articles page when authenticated with no existing posts", () => {
       const html = renderToStaticMarkup(
         <FreewriteAdmin initialAuthenticated={true} initialPosts={[]} />,
       );
 
-      expect(html).toContain(">Publish<");
-      expect(html).not.toContain("Save draft");
-      expect(html).toContain("Post details");
-      expect(html).toContain("0 words");
-      expect(html).toContain("History (0)");
-      expect(html).toContain("New Entry");
+      expect(html).toContain(">Articles<");
+      expect(html).toContain(">Drafts<");
+      expect(html).toContain(">Write<");
+      expect(html).toContain("No drafts yet.");
       expect(html).toContain("Sign out");
-      expect(html).not.toContain("View live ↗");
+      expect(html).not.toContain("studio-workspace");
     });
 
-    it("renders writing studio preloaded with the latest post when authenticated", () => {
+    it("renders published articles on the main Articles page when the latest post is published", () => {
       const html = renderToStaticMarkup(
         <FreewriteAdmin
           initialAuthenticated={true}
@@ -286,19 +284,14 @@ describe("UI Components", () => {
         />,
       );
 
-      expect(html).toContain(">Update<");
-      expect(html).not.toContain(">Publish<");
-      expect(html).not.toContain("Save changes");
-      expect(html).not.toContain("Unpublish");
-      expect(html).toContain('href="/writing/first-essay"');
-      expect(html).toContain("View live ↗");
-      expect(html).toContain('value="First Essay"');
-      expect(html).toContain("## Intro\n\nOne two three four five words.");
-      expect(html).toContain("8 words");
-      expect(html).toContain("History (1)");
+      expect(html).toContain(">Articles<");
+      expect(html).toContain(">Published<");
+      expect(html).toContain("First Essay");
+      expect(html).toContain("One two three four five words.");
+      expect(html).not.toContain("studio-workspace");
     });
 
-    it("renders draft badge, Publish as the only save action, and hides live link when preloaded post is a draft", () => {
+    it("renders drafts on the main Articles page when the latest post is a draft", () => {
       const html = renderToStaticMarkup(
         <FreewriteAdmin
           initialAuthenticated={true}
@@ -315,12 +308,10 @@ describe("UI Components", () => {
         />,
       );
 
-      expect(html).toContain(">Publish<");
-      expect(html).not.toContain("Save draft");
-      expect(html).not.toContain("Save changes");
-      expect(html).toContain('<span class="freewrite-badge">Draft</span>');
-      expect(html).not.toContain("View live ↗");
-      expect(html).not.toContain("Unpublish");
+      expect(html).toContain(">Articles<");
+      expect(html).toContain(">Drafts<");
+      expect(html).toContain("Draft Essay");
+      expect(html).toContain("Working through ideas.");
     });
   });
 });
