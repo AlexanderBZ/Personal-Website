@@ -27,8 +27,8 @@ const homeJsonLd = serializeJsonLd({
       },
       sameAs: [
         SITE_CONFIG.links.linkedin,
-        SITE_CONFIG.links.x,
         SITE_CONFIG.links.github,
+        SITE_CONFIG.links.x,
       ],
     },
     {
@@ -91,20 +91,20 @@ export default async function Home() {
           ,{" "}
           <a
             className="basic-link"
-            href={SITE_CONFIG.links.x}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            X
-          </a>
-          ,{" "}
-          <a
-            className="basic-link"
             href={SITE_CONFIG.links.github}
             target="_blank"
             rel="noopener noreferrer"
           >
             GitHub
+          </a>
+          ,{" "}
+          <a
+            className="basic-link"
+            href={SITE_CONFIG.links.x}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            X
           </a>
           , or{" "}
           <a className="basic-link" href={SITE_CONFIG.links.mailto}>
