@@ -25,6 +25,7 @@ export const SITE_CONFIG = {
   twitterHandle: "@hey_zwerner",
   contactPrompts: CONTACT_PROMPTS,
   links: {
+    github: "https://github.com/AlexanderBZ",
     linkedin: "https://www.linkedin.com/in/alexander-zwerner/",
     x: "https://x.com/hey_zwerner",
     email: EMAIL_ADDRESS,

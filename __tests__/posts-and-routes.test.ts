@@ -124,6 +124,7 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
       "[AstroForge](https://www.astroforge.com/): Series B",
     );
     expect(llmsTxt).toContain(`Email: ${SITE_CONFIG.links.email}`);
+    expect(llmsTxt).toContain(`GitHub: ${SITE_CONFIG.links.github}`);
   });
 
   it("includes published posts dynamically in llms.txt", async () => {

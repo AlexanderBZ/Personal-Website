@@ -58,6 +58,7 @@ export async function GET() {
     `- Email: ${SITE_CONFIG.links.email}`,
     `- X: ${SITE_CONFIG.links.x}`,
     `- LinkedIn: ${SITE_CONFIG.links.linkedin}`,
+    `- GitHub: ${SITE_CONFIG.links.github}`,
     "",
   );
 
