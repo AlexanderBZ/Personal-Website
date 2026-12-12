@@ -201,12 +201,6 @@ export function getPostExcerpt(blocks: PostBlock[], maxLen = 120): string {
   return "";
 }
 
-/** Formats an estimated reading time from word count (e.g. "1 min read"). */
-export function formatReadingTime(wordCount: number): string {
-  const mins = Math.max(1, Math.round(wordCount / 220));
-  return `${mins} min read`;
-}
-
 /**
  * Pre-computes unique section anchor IDs and renderable blocks for a post so that
  * duplicate headings never collide in DOM `id`s or React keys.

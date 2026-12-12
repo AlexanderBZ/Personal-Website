@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PageLayout from "@/components/PageLayout";
 import PostBody from "@/components/PostBody";
+import SubscribeForm from "@/components/SubscribeForm";
 import {
-  countPostWords,
   type CoverImage,
+  formatLongDate,
   formatPostDate,
-  formatReadingTime,
-  formatShortMonthDay,
   getPostExcerpt,
   isSafeImageUrl,
   parsePostContent,
@@ -298,9 +298,7 @@ export function PreviewOverlay({
   const [mode, setMode] = useState<"article" | "email">("article");
 
   const displayTitle = title.trim() || "Untitled";
-  const { blocks: renderedBlocks } = parsePostContent(blocks);
-  const wordCount = countPostWords(blocks);
-  const readingTime = formatReadingTime(wordCount);
+  const { sections, blocks: renderedBlocks } = parsePostContent(blocks);
 
   return (
     <div
@@ -352,29 +350,27 @@ export function PreviewOverlay({
         ) : null}
 
         {mode === "article" ? (
-          <article className="studio-preview-article article">
-            {coverImage && isSafeImageUrl(coverImage.url) ? (
-              <figure className="post-cover">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={coverImage.url}
-                  alt={coverImage.alt ?? displayTitle}
-                  className="post-cover-image"
-                />
-              </figure>
-            ) : null}
-            <header className="studio-preview-article-head">
-              <h1>{displayTitle}</h1>
-              <p className="studio-preview-byline">
-                <span>{SITE_CONFIG.name}</span>
-                <span aria-hidden="true">·</span>
-                <time dateTime={date}>{formatShortMonthDay(date)}</time>
-                <span aria-hidden="true">·</span>
-                <span>{readingTime}</span>
-              </p>
-            </header>
-            <PostBody blocks={renderedBlocks} />
-          </article>
+          <div
+            className="studio-preview-site"
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest(".post-back")) {
+                event.preventDefault();
+                onClose();
+              }
+            }}
+          >
+            <PageLayout
+              title={displayTitle}
+              meta={<time dateTime={date}>{formatLongDate(date)}</time>}
+              tocTitle={displayTitle}
+              tocItems={sections}
+              backHref="/writing"
+              backLabel="Writing"
+              after={<SubscribeForm variant="block" />}
+            >
+              <PostBody blocks={renderedBlocks} coverImage={coverImage} />
+            </PageLayout>
+          </div>
         ) : (
           <div className="studio-preview-email">
             <div className="studio-preview-email-meta">

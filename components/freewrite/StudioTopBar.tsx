@@ -5,15 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import type { PostStatus } from "@/lib/format";
 import {
   ArrowLeftIcon,
-  CollapseIcon,
-  ExpandIcon,
   MoreHorizontalIcon,
   RedoIcon,
+  TrashIcon,
   UndoIcon,
 } from "./StudioIcons";
 
 interface StudioTopBarProps {
-  focusMode: boolean;
   postStatus: PostStatus;
   selectedPostId: string | null;
   wordCount: number;
@@ -28,22 +26,18 @@ interface StudioTopBarProps {
   onRedo: () => void;
   onPreview: () => void;
   onOpenPublish: () => void;
-  onToggleFocusMode: () => void;
   onRetrySave: () => void;
   onOpenDelete: () => void;
-  onLogout: () => void;
 }
 
 function TopBarOverflowMenu({
   postStatus,
   selectedPostId,
   onOpenDelete,
-  onLogout,
 }: {
   postStatus: PostStatus;
   selectedPostId: string | null;
   onOpenDelete: () => void;
-  onLogout: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -66,6 +60,8 @@ function TopBarOverflowMenu({
     };
   }, [menuOpen]);
 
+  if (!selectedPostId) return null;
+
   return (
     <div className="studio-popover-anchor" ref={menuRef}>
       <button
@@ -82,45 +78,33 @@ function TopBarOverflowMenu({
 
       {menuOpen ? (
         <div className="studio-popover studio-popover-right" role="menu">
-          {postStatus === "published" && selectedPostId ? (
-            <Link
-              href={`/writing/${selectedPostId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="studio-popover-item"
-              role="menuitem"
-              onClick={() => setMenuOpen(false)}
-            >
-              View live ↗
-            </Link>
+          {postStatus === "published" ? (
+            <>
+              <Link
+                href={`/writing/${selectedPostId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="studio-popover-item"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+              >
+                View live ↗
+              </Link>
+              <div className="studio-popover-divider" />
+            </>
           ) : null}
           <button
             type="button"
-            className="studio-popover-item"
+            className="studio-popover-item is-danger"
             role="menuitem"
             onClick={() => {
               setMenuOpen(false);
-              onLogout();
+              onOpenDelete();
             }}
           >
-            Sign out
+            <TrashIcon size={15} />
+            <span>Delete Article</span>
           </button>
-          {selectedPostId ? (
-            <>
-              <div className="studio-popover-divider" />
-              <button
-                type="button"
-                className="studio-popover-item is-danger"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenDelete();
-                }}
-              >
-                Delete Article
-              </button>
-            </>
-          ) : null}
         </div>
       ) : null}
     </div>
@@ -128,7 +112,6 @@ function TopBarOverflowMenu({
 }
 
 export function StudioTopBar({
-  focusMode,
   postStatus,
   selectedPostId,
   wordCount,
@@ -143,36 +126,23 @@ export function StudioTopBar({
   onRedo,
   onPreview,
   onOpenPublish,
-  onToggleFocusMode,
   onRetrySave,
   onOpenDelete,
-  onLogout,
 }: StudioTopBarProps) {
   const statusLabel = postStatus === "draft" ? "Draft" : "Published";
 
   return (
     <header className="studio-topbar">
       <div className="studio-topbar-left">
-        {focusMode ? (
-          <button
-            type="button"
-            className="studio-icon-btn"
-            onClick={onBack}
-            aria-label="Exit focus mode"
-            title="Show articles sidebar"
-          >
-            <ArrowLeftIcon size={16} />
-          </button>
-        ) : (
-          <Link
-            href="/"
-            className="studio-icon-btn"
-            aria-label="Back to site"
-            title="Back to site"
-          >
-            <ArrowLeftIcon size={16} />
-          </Link>
-        )}
+        <button
+          type="button"
+          className="studio-icon-btn"
+          onClick={onBack}
+          aria-label="Back to articles"
+          title="Back to articles"
+        >
+          <ArrowLeftIcon size={16} />
+        </button>
 
         <div className="studio-status-crumb" aria-live="polite">
           <span className="studio-status-badge">{statusLabel}</span>
@@ -249,21 +219,10 @@ export function StudioTopBar({
           {postStatus === "draft" ? "Publish" : "Update"}
         </button>
 
-        <button
-          type="button"
-          className="studio-icon-btn"
-          onClick={onToggleFocusMode}
-          aria-label={focusMode ? "Exit focus mode" : "Enter focus mode"}
-          title={focusMode ? "Exit focus mode (⌘\\)" : "Focus mode (⌘\\)"}
-        >
-          {focusMode ? <CollapseIcon size={16} /> : <ExpandIcon size={16} />}
-        </button>
-
         <TopBarOverflowMenu
           postStatus={postStatus}
           selectedPostId={selectedPostId}
           onOpenDelete={onOpenDelete}
-          onLogout={onLogout}
         />
       </div>
     </header>

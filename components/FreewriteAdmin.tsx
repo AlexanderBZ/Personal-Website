@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { isPostPublished, isSafeImageUrl, type WritingPost } from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
 import { FreewriteLoginGate } from "./freewrite/FreewriteLoginGate";
@@ -259,33 +259,6 @@ function StudioCanvas({
   );
 }
 
-function useStudioShellEffects(
-  authenticated: boolean,
-  titleRef: React.RefObject<HTMLTextAreaElement | null>,
-  title: string,
-  focusMode: boolean,
-  onToggleFocus: () => void,
-) {
-  useLayoutEffect(() => {
-    const el = titleRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [titleRef, title, focusMode]);
-
-  useEffect(() => {
-    if (!authenticated) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === "\\") {
-        event.preventDefault();
-        onToggleFocus();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [authenticated, onToggleFocus]);
-}
-
 export default function FreewriteAdmin({
   initialAuthenticated,
   initialPosts,
@@ -303,7 +276,7 @@ export default function FreewriteAdmin({
     onFocusTitle: focusTitle,
   });
 
-  const [focusMode, setFocusMode] = useState(false);
+  const [view, setView] = useState<"list" | "editor">("list");
   const [sidebarFilter, setSidebarFilter] = useState<SidebarFilter>(() =>
     initialPosts[0] && isPostPublished(initialPosts[0]) ? "published" : "drafts",
   );
@@ -313,14 +286,12 @@ export default function FreewriteAdmin({
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
-  const toggleFocusMode = useCallback(() => setFocusMode((prev) => !prev), []);
-  useStudioShellEffects(
-    editor.authenticated,
-    titleRef,
-    editor.title,
-    focusMode,
-    toggleFocusMode,
-  );
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el || view !== "editor") return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [editor.title, view]);
 
   const runWithDirtyGuard = useCallback(
     (action: () => void) => {
@@ -345,70 +316,60 @@ export default function FreewriteAdmin({
   }
 
   return (
-    <div className="studio-shell" data-focus-mode={focusMode}>
-      {!focusMode ? (
+    <div className="studio-shell">
+      {view === "list" ? (
         <StudioSidebar
           posts={editor.posts}
-          selectedPostId={editor.selectedPostId}
           filter={sidebarFilter}
           onFilterChange={setSidebarFilter}
-          onNewEntry={() =>
-            runWithDirtyGuard(() => {
-              setSidebarFilter("drafts");
-              editor.startNewEntry();
-            })
-          }
-          onSelectPost={(post) =>
-            runWithDirtyGuard(() => editor.selectPost(post))
-          }
+          onNewEntry={() => {
+            setSidebarFilter("drafts");
+            editor.startNewEntry();
+            setView("editor");
+          }}
+          onOpenPost={(post) => {
+            editor.selectPost(post);
+            setView("editor");
+          }}
           onPreviewPost={(post) => setPreviewTarget(post)}
-          onEditInFocusMode={(post) =>
-            runWithDirtyGuard(() => {
-              editor.selectPost(post);
-              setFocusMode(true);
-            })
-          }
           onRequestDeletePost={(post) =>
             setDeleteTarget({ id: post.id, title: post.title || "Untitled" })
           }
-          onLogout={() => runWithDirtyGuard(() => void editor.handleLogout())}
+          onLogout={() => void editor.handleLogout()}
         />
-      ) : null}
-
-      <div className="studio-workspace">
-        <StudioTopBar
-          focusMode={focusMode}
-          postStatus={editor.postStatus}
-          selectedPostId={editor.selectedPostId}
-          wordCount={editor.wordCount}
-          saveStatus={editor.saveStatus}
-          saveError={editor.saveError}
-          isSaving={editor.isSaving}
-          canPublish={editor.hasContent}
-          canUndo={historyState.canUndo}
-          canRedo={historyState.canRedo}
-          onBack={() => setFocusMode(false)}
-          onUndo={() => blockEditorRef.current?.undo()}
-          onRedo={() => blockEditorRef.current?.redo()}
-          onPreview={() => setPreviewTarget("current")}
-          onOpenPublish={() => setShowPublishModal(true)}
-          onToggleFocusMode={() => setFocusMode((prev) => !prev)}
-          onRetrySave={() => void editor.handleSave(false)}
-          onOpenDelete={() => {
-            if (editor.selectedPostId) {
-              setDeleteTarget({ id: editor.selectedPostId, title: editor.title.trim() || "Untitled" });
-            }
-          }}
-          onLogout={() => runWithDirtyGuard(() => void editor.handleLogout())}
-        />
-        <StudioCanvas
-          editor={editor}
-          titleRef={titleRef}
-          blockEditorRef={blockEditorRef}
-          coverInputRef={coverInputRef}
-          onHistoryChange={setHistoryState}
-        />
-      </div>
+      ) : (
+        <div className="studio-workspace">
+          <StudioTopBar
+            postStatus={editor.postStatus}
+            selectedPostId={editor.selectedPostId}
+            wordCount={editor.wordCount}
+            saveStatus={editor.saveStatus}
+            saveError={editor.saveError}
+            isSaving={editor.isSaving}
+            canPublish={editor.hasContent}
+            canUndo={historyState.canUndo}
+            canRedo={historyState.canRedo}
+            onBack={() => runWithDirtyGuard(() => setView("list"))}
+            onUndo={() => blockEditorRef.current?.undo()}
+            onRedo={() => blockEditorRef.current?.redo()}
+            onPreview={() => setPreviewTarget("current")}
+            onOpenPublish={() => setShowPublishModal(true)}
+            onRetrySave={() => void editor.handleSave(false)}
+            onOpenDelete={() => {
+              if (editor.selectedPostId) {
+                setDeleteTarget({ id: editor.selectedPostId, title: editor.title.trim() || "Untitled" });
+              }
+            }}
+          />
+          <StudioCanvas
+            editor={editor}
+            titleRef={titleRef}
+            blockEditorRef={blockEditorRef}
+            coverInputRef={coverInputRef}
+            onHistoryChange={setHistoryState}
+          />
+        </div>
+      )}
 
       <StudioOverlays
         editor={editor}
@@ -429,8 +390,12 @@ export default function FreewriteAdmin({
         onCancelDelete={() => setDeleteTarget(null)}
         onConfirmDelete={() => {
           if (!deleteTarget) return;
+          const deletedSelected = deleteTarget.id === editor.selectedPostId;
           void editor.handleDeleteConfirmed(deleteTarget.id).then((ok) => {
-            if (ok) setDeleteTarget(null);
+            if (ok) {
+              setDeleteTarget(null);
+              if (deletedSelected) setView("list");
+            }
           });
         }}
         onCancelDiscard={() => setPendingAction(null)}

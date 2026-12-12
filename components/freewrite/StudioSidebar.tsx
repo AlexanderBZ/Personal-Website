@@ -13,19 +13,19 @@ import {
   ChevronDownIcon,
   ComposeIcon,
   MoreHorizontalIcon,
+  SignOutIcon,
+  TrashIcon,
 } from "./StudioIcons";
 
 export type SidebarFilter = "drafts" | "published";
 
-interface StudioSidebarProps {
+interface StudioArticlesPageProps {
   posts: WritingPost[];
-  selectedPostId: string | null;
   filter: SidebarFilter;
   onFilterChange: (next: SidebarFilter) => void;
   onNewEntry: () => void;
-  onSelectPost: (post: WritingPost) => void;
+  onOpenPost: (post: WritingPost) => void;
   onPreviewPost: (post: WritingPost) => void;
-  onEditInFocusMode: (post: WritingPost) => void;
   onRequestDeletePost: (post: WritingPost) => void;
   onLogout: () => void;
 }
@@ -50,35 +50,31 @@ function formatCardTimestamp(
   return formatShortMonthDay(post.date);
 }
 
-function SidebarArticleCard({
+function ArticleCardRow({
   post,
-  isSelected,
   menuOpen,
   nowMs,
-  onSelect,
+  onOpen,
   onToggleMenu,
   onPreview,
-  onEditInFocusMode,
   onRequestDelete,
 }: {
   post: WritingPost;
-  isSelected: boolean;
   menuOpen: boolean;
   nowMs: number | null;
-  onSelect: () => void;
+  onOpen: () => void;
   onToggleMenu: () => void;
   onPreview: () => void;
-  onEditInFocusMode: () => void;
   onRequestDelete: () => void;
 }) {
-  const excerpt = getPostExcerpt(post.content, 90);
+  const excerpt = getPostExcerpt(post.content, 110);
 
   return (
-    <li className="studio-article-card" data-selected={isSelected}>
+    <li className="studio-article-card">
       <button
         type="button"
         className="studio-article-card-main"
-        onClick={onSelect}
+        onClick={onOpen}
       >
         <div className="studio-article-card-text">
           <span className="studio-article-card-title">
@@ -130,9 +126,9 @@ function SidebarArticleCard({
               type="button"
               className="studio-popover-item"
               role="menuitem"
-              onClick={onEditInFocusMode}
+              onClick={onOpen}
             >
-              Edit in focus mode
+              Edit
             </button>
             <div className="studio-popover-divider" />
             <button
@@ -141,7 +137,8 @@ function SidebarArticleCard({
               role="menuitem"
               onClick={onRequestDelete}
             >
-              Delete Article
+              <TrashIcon size={15} />
+              <span>Delete Article</span>
             </button>
           </div>
         ) : null}
@@ -150,7 +147,7 @@ function SidebarArticleCard({
   );
 }
 
-function SidebarFilterDropdown({
+function ArticlesFilterDropdown({
   filter,
   draftCount,
   publishedCount,
@@ -179,7 +176,7 @@ function SidebarFilterDropdown({
       </button>
 
       {open ? (
-        <div className="studio-popover" role="menu">
+        <div className="studio-popover studio-popover-right" role="menu">
           <button
             type="button"
             className="studio-popover-item studio-popover-check-item"
@@ -208,20 +205,18 @@ function SidebarFilterDropdown({
 
 export function StudioSidebar({
   posts,
-  selectedPostId,
   filter,
   onFilterChange,
   onNewEntry,
-  onSelectPost,
+  onOpenPost,
   onPreviewPost,
-  onEditInFocusMode,
   onRequestDeletePost,
   onLogout,
-}: StudioSidebarProps) {
+}: StudioArticlesPageProps) {
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [rowMenuId, setRowMenuId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number | null>(null);
-  const sidebarRef = useRef<HTMLElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const initial = window.setTimeout(() => setNowMs(Date.now()), 0);
@@ -236,8 +231,8 @@ export function StudioSidebar({
     if (!filterMenuOpen && !rowMenuId) return;
     const onPointerDown = (event: MouseEvent) => {
       if (
-        sidebarRef.current &&
-        !sidebarRef.current.contains(event.target as Node)
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
       ) {
         setFilterMenuOpen(false);
         setRowMenuId(null);
@@ -262,16 +257,24 @@ export function StudioSidebar({
   const visiblePosts = filter === "drafts" ? draftPosts : publishedPosts;
 
   return (
-    <aside
-      className="studio-sidebar"
-      aria-label="Articles list"
-      ref={sidebarRef}
-    >
-      <div className="studio-sidebar-header">
-        <h2 className="studio-sidebar-title">Articles</h2>
+    <div className="studio-articles-page" ref={containerRef}>
+      <header className="studio-topbar studio-articles-topbar">
+        <div className="studio-topbar-left">
+          <button
+            type="button"
+            className="studio-icon-btn studio-tooltip-btn"
+            onClick={onLogout}
+            aria-label="Sign out"
+            data-tooltip="Sign out"
+          >
+            <SignOutIcon size={16} />
+          </button>
+        </div>
 
-        <div className="studio-sidebar-controls">
-          <SidebarFilterDropdown
+        <h1 className="studio-sidebar-title studio-articles-heading">Articles</h1>
+
+        <div className="studio-topbar-right">
+          <ArticlesFilterDropdown
             filter={filter}
             draftCount={draftPosts.length}
             publishedCount={publishedPosts.length}
@@ -295,57 +298,44 @@ export function StudioSidebar({
             <span>Write</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      <ul className="studio-article-list">
-        {visiblePosts.length === 0 ? (
-          <li className="studio-empty-list">
-            {filter === "drafts"
-              ? "No drafts yet. Click Write to start one."
-              : "No published articles yet."}
-          </li>
-        ) : (
-          visiblePosts.map((post) => (
-            <SidebarArticleCard
-              key={post.id}
-              post={post}
-              isSelected={post.id === selectedPostId}
-              menuOpen={rowMenuId === post.id}
-              nowMs={nowMs}
-              onSelect={() => {
-                setRowMenuId(null);
-                if (post.id !== selectedPostId) onSelectPost(post);
-              }}
-              onToggleMenu={() => {
-                setFilterMenuOpen(false);
-                setRowMenuId((prev) => (prev === post.id ? null : post.id));
-              }}
-              onPreview={() => {
-                setRowMenuId(null);
-                onPreviewPost(post);
-              }}
-              onEditInFocusMode={() => {
-                setRowMenuId(null);
-                onEditInFocusMode(post);
-              }}
-              onRequestDelete={() => {
-                setRowMenuId(null);
-                onRequestDeletePost(post);
-              }}
-            />
-          ))
-        )}
-      </ul>
-
-      <div className="studio-sidebar-footer">
-        <button
-          type="button"
-          className="studio-text-btn studio-signout-btn"
-          onClick={onLogout}
-        >
-          Sign out
-        </button>
+      <div className="studio-articles-scroll">
+        <ul className="studio-article-list studio-article-list-centered">
+          {visiblePosts.length === 0 ? (
+            <li className="studio-empty-list">
+              {filter === "drafts"
+                ? "No drafts yet. Click Write to start one."
+                : "No published articles yet."}
+            </li>
+          ) : (
+            visiblePosts.map((post) => (
+              <ArticleCardRow
+                key={post.id}
+                post={post}
+                menuOpen={rowMenuId === post.id}
+                nowMs={nowMs}
+                onOpen={() => {
+                  setRowMenuId(null);
+                  onOpenPost(post);
+                }}
+                onToggleMenu={() => {
+                  setFilterMenuOpen(false);
+                  setRowMenuId((prev) => (prev === post.id ? null : post.id));
+                }}
+                onPreview={() => {
+                  setRowMenuId(null);
+                  onPreviewPost(post);
+                }}
+                onRequestDelete={() => {
+                  setRowMenuId(null);
+                  onRequestDeletePost(post);
+                }}
+              />
+            ))
+          )}
+        </ul>
       </div>
-    </aside>
+    </div>
   );
 }

@@ -58,34 +58,6 @@ export function RedoIcon({ size = 16 }: IconProps) {
   );
 }
 
-export function ExpandIcon({ size = 16 }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path
-        d="M9.5 2.5H13.5V6.5M13.5 2.5L9 7M6.5 13.5H2.5V9.5M2.5 13.5L7 9"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-export function CollapseIcon({ size = 16 }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path
-        d="M13.5 6.5H9.5V2.5M9.5 6.5L14 2M2.5 9.5H6.5V13.5M6.5 9.5L2 14"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function MoreHorizontalIcon({ size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -271,6 +243,41 @@ export function CodeIcon({ size = 16 }: IconProps) {
         d="M5.5 4.5L2 8L5.5 11.5M10.5 4.5L14 8L10.5 11.5"
         stroke="currentColor"
         strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SignOutIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M6 2.5H3.75C3.06 2.5 2.5 3.06 2.5 3.75V12.25C2.5 12.94 3.06 13.5 3.75 13.5H6"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10.5 5L13.5 8L10.5 11M13.5 8H6"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function TrashIcon({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2.75 4.25H13.25M6 2.5H10M4 4.25L4.6 12.35C4.66 13.02 5.21 13.5 5.88 13.5H10.12C10.79 13.5 11.34 13.02 11.4 12.35L12 4.25"
+        stroke="currentColor"
+        strokeWidth="1.35"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

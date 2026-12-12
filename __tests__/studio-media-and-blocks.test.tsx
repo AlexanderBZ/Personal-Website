@@ -146,6 +146,8 @@ describe("Studio blocks, modals, and media API", () => {
     expect(previewHtml).toContain("Only you can view this unpublished article.");
     expect(previewHtml).toContain(">Article<");
     expect(previewHtml).toContain(">Email<");
+    expect(previewHtml).toContain("11 December, 2026");
+    expect(previewHtml).toContain("Get new posts by email.");
   });
 
   it("enforces CSRF and auth on POST /api/studio/media and serves uploaded images via GET /api/media/[...path]", async () => {
