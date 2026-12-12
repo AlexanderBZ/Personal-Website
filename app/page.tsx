@@ -25,7 +25,11 @@ const homeJsonLd = serializeJsonLd({
         "@type": "Place",
         name: SITE_CONFIG.location,
       },
-      sameAs: [SITE_CONFIG.links.linkedin, SITE_CONFIG.links.x],
+      sameAs: [
+        SITE_CONFIG.links.linkedin,
+        SITE_CONFIG.links.github,
+        SITE_CONFIG.links.x,
+      ],
     },
     {
       "@type": "WebSite",
@@ -83,6 +87,15 @@ export default async function Home() {
             rel="noopener noreferrer"
           >
             LinkedIn
+          </a>
+          ,{" "}
+          <a
+            className="basic-link"
+            href={SITE_CONFIG.links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
           </a>
           ,{" "}
           <a
