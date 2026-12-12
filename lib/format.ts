@@ -1,9 +1,24 @@
 /**
- * A block of post content: a plain string renders as a paragraph, and
- * `{ heading }` starts a new section (shown with a divider and in the
- * table of contents).
+ * Optional cover image displayed at the top of a post and in previews.
  */
-export type PostBlock = string | { heading: string };
+export interface CoverImage {
+  url: string;
+  alt?: string;
+}
+
+/**
+ * A block of post content: a plain string renders as a paragraph, `{ heading }`
+ * starts a new section (or level-3 subheading), and typed objects represent
+ * quotes, lists, images, dividers, and code blocks.
+ */
+export type PostBlock =
+  | string
+  | { heading: string; level?: 2 | 3 }
+  | { type: "quote"; text: string }
+  | { type: "list"; style: "bullet" | "ordered"; items: string[] }
+  | { type: "image"; url: string; alt?: string; caption?: string }
+  | { type: "divider" }
+  | { type: "code"; code: string; language?: string };
 
 export type PostStatus = "draft" | "published";
 
@@ -17,6 +32,8 @@ export interface WritingPost {
   previousIds?: string[];
   /** Resend broadcast ID once emailed to subscribers, preventing duplicate sends. */
   broadcastId?: string;
+  coverImage?: CoverImage;
+  updatedAt?: string;
 }
 
 /** Returns true when a post should be visible on public routes (defaults to true for legacy posts). */
@@ -31,9 +48,26 @@ export interface PostSection {
   label: string;
 }
 
-type RenderedPostBlock =
+export type RenderedPostBlock =
   | { type: "paragraph"; key: string; text: string }
-  | { type: "heading"; key: string; id: string; heading: string };
+  | { type: "heading"; key: string; id: string; heading: string }
+  | { type: "subheading"; key: string; id: string; heading: string }
+  | { type: "quote"; key: string; text: string }
+  | {
+      type: "list";
+      key: string;
+      style: "bullet" | "ordered";
+      items: string[];
+    }
+  | {
+      type: "image";
+      key: string;
+      url: string;
+      alt?: string;
+      caption?: string;
+    }
+  | { type: "divider"; key: string }
+  | { type: "code"; key: string; code: string; language?: string };
 
 interface PostListItem {
   id: string;
@@ -44,6 +78,24 @@ interface PostListItem {
 }
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Validates that an image URL is either a same-origin relative path (starting
+ * with `/` but not protocol-relative `//`) or an `https://` URL.
+ */
+export function isSafeImageUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/")) {
+    return !trimmed.startsWith("//");
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 /** Turns a heading or title into a URL-friendly anchor/slug, e.g. "What's in it" -> "whats-in-it". */
 export function slugify(text: string): string {
@@ -59,9 +111,32 @@ export function slugify(text: string): string {
 /** Converts an array of `PostBlock` items into plain freewrite text (`## Heading` + paragraphs). */
 export function blocksToText(blocks: PostBlock[]): string {
   return blocks
-    .map((block) =>
-      typeof block === "string" ? block : `## ${block.heading}`,
-    )
+    .map((block) => {
+      if (typeof block === "string") return block;
+      if ("heading" in block) {
+        return block.level === 3
+          ? `### ${block.heading}`
+          : `## ${block.heading}`;
+      }
+      switch (block.type) {
+        case "quote":
+          return `> ${block.text}`;
+        case "list":
+          return block.items
+            .map((item, idx) =>
+              block.style === "ordered" ? `${idx + 1}. ${item}` : `- ${item}`,
+            )
+            .join("\n");
+        case "image":
+          return block.caption
+            ? `![${block.alt ?? ""}](${block.url})\n${block.caption}`
+            : `![${block.alt ?? ""}](${block.url})`;
+        case "divider":
+          return "---";
+        case "code":
+          return `\`\`\`${block.language ?? ""}\n${block.code}\n\`\`\``;
+      }
+    })
     .join("\n\n");
 }
 
@@ -85,6 +160,53 @@ export function textToBlocks(text: string): PostBlock[] {
     .filter((block) => (typeof block === "string" ? block.length > 0 : true));
 }
 
+/** Counts words across all text-bearing blocks in a post. */
+export function countPostWords(blocks: PostBlock[]): number {
+  const parts: string[] = [];
+  for (const block of blocks) {
+    if (typeof block === "string") {
+      parts.push(block);
+    } else if ("heading" in block) {
+      parts.push(block.heading);
+    } else if (block.type === "quote") {
+      parts.push(block.text);
+    } else if (block.type === "list") {
+      parts.push(...block.items);
+    } else if (block.type === "image" && block.caption) {
+      parts.push(block.caption);
+    } else if (block.type === "code") {
+      parts.push(block.code);
+    }
+  }
+  const combined = parts.join(" ").trim();
+  return combined ? combined.split(/\s+/).length : 0;
+}
+
+/** Extracts a short single-line excerpt from the first text block of a post. */
+export function getPostExcerpt(blocks: PostBlock[], maxLen = 120): string {
+  for (const block of blocks) {
+    let raw = "";
+    if (typeof block === "string") raw = block;
+    else if (block && typeof block === "object" && "type" in block) {
+      if (block.type === "quote") raw = block.text;
+      else if (block.type === "list" && block.items[0]) raw = block.items[0];
+    }
+    const clean = raw.trim().replace(/\s+/g, " ");
+    if (clean) {
+      return clean.length > maxLen
+        ? `${clean.slice(0, maxLen).trimEnd()}…`
+        : clean;
+    }
+  }
+  return "";
+}
+
+/** Formats an estimated reading time from word count (e.g. "1 min read"). */
+export function formatReadingTime(wordCount: number): string {
+  const mins = Math.max(1, Math.round(wordCount / 220));
+  return `${mins} min read`;
+}
+
 /**
  * Pre-computes unique section anchor IDs and renderable blocks for a post so that
  * duplicate headings never collide in DOM `id`s or React keys.
@@ -97,6 +219,13 @@ export function parsePostContent(content: PostBlock[]): {
   const blocks: RenderedPostBlock[] = [];
   const seenCounts = new Map<string, number>();
 
+  const nextUniqueId = (heading: string, index: number) => {
+    const baseId = slugify(heading) || `section-${index + 1}`;
+    const count = seenCounts.get(baseId) ?? 0;
+    seenCounts.set(baseId, count + 1);
+    return count === 0 ? baseId : `${baseId}-${count + 1}`;
+  };
+
   content.forEach((block, index) => {
     if (typeof block === "string") {
       blocks.push({
@@ -107,18 +236,60 @@ export function parsePostContent(content: PostBlock[]): {
       return;
     }
 
-    const baseId = slugify(block.heading) || `section-${index + 1}`;
-    const count = seenCounts.get(baseId) ?? 0;
-    seenCounts.set(baseId, count + 1);
-    const uniqueId = count === 0 ? baseId : `${baseId}-${count + 1}`;
+    if ("heading" in block) {
+      const uniqueId = nextUniqueId(block.heading, index);
+      if (block.level === 3) {
+        blocks.push({
+          type: "subheading",
+          key: `h3-${uniqueId}`,
+          id: uniqueId,
+          heading: block.heading,
+        });
+      } else {
+        sections.push({ id: uniqueId, label: block.heading });
+        blocks.push({
+          type: "heading",
+          key: `h-${uniqueId}`,
+          id: uniqueId,
+          heading: block.heading,
+        });
+      }
+      return;
+    }
 
-    sections.push({ id: uniqueId, label: block.heading });
-    blocks.push({
-      type: "heading",
-      key: `h-${uniqueId}`,
-      id: uniqueId,
-      heading: block.heading,
-    });
+    switch (block.type) {
+      case "quote":
+        blocks.push({ type: "quote", key: `q-${index}`, text: block.text });
+        break;
+      case "list":
+        blocks.push({
+          type: "list",
+          key: `l-${index}`,
+          style: block.style,
+          items: block.items,
+        });
+        break;
+      case "image":
+        blocks.push({
+          type: "image",
+          key: `img-${index}`,
+          url: block.url,
+          ...(block.alt ? { alt: block.alt } : {}),
+          ...(block.caption ? { caption: block.caption } : {}),
+        });
+        break;
+      case "divider":
+        blocks.push({ type: "divider", key: `div-${index}` });
+        break;
+      case "code":
+        blocks.push({
+          type: "code",
+          key: `code-${index}`,
+          code: block.code,
+          ...(block.language ? { language: block.language } : {}),
+        });
+        break;
+    }
   });
 
   return { sections, blocks };
@@ -178,6 +349,17 @@ export function formatPostDate(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
     year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Formats a short month/day date (e.g. "Dec 11") without timezone drift. */
+export function formatShortMonthDay(isoDate: string): string {
+  if (!isValidIsoDate(isoDate)) return isoDate;
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     timeZone: "UTC",

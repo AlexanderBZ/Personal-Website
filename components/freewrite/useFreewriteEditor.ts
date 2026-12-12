@@ -18,6 +18,7 @@ import {
   getSavingStatusLabel,
   requestDeletePost,
   requestSavePost,
+  requestUploadMedia,
 } from "./studioApi";
 import { useDraftFields } from "./useDraftFields";
 
@@ -25,7 +26,14 @@ interface UseFreewriteEditorOptions {
   initialAuthenticated: boolean;
   initialPosts: WritingPost[];
   initialAuthError?: string | null;
-  onFocusEditor: () => void;
+  onFocusTitle: () => void;
+}
+
+export interface SaveOverrides {
+  slug?: string;
+  date?: string;
+  summary?: string;
+  sendEmail?: boolean;
 }
 
 function useFreewriteAuth(
@@ -113,97 +121,121 @@ function useEditorWindowEffects(options: {
   }, [authenticated, onShortcutSave]);
 }
 
-function useAutoSaveEffect(options: {
-  enabled: boolean;
-  hasContent: boolean;
-  clearTimer: () => void;
-  scheduleTimer: (fn: () => void, ms: number) => void;
-  onAutoSave: () => void;
-}) {
-  const { enabled, hasContent, clearTimer, scheduleTimer, onAutoSave } =
-    options;
-
-  useEffect(() => {
-    if (!enabled || !hasContent) return;
-    clearTimer();
-    scheduleTimer(onAutoSave, 1500);
-    return clearTimer;
-  }, [clearTimer, enabled, hasContent, onAutoSave, scheduleTimer]);
+function buildSavePayload(
+  draft: ReturnType<typeof useDraftFields>,
+  status: PostStatus,
+  overrides?: SaveOverrides,
+) {
+  const effectiveTitle = draft.title.trim() || "Untitled";
+  const rawSlug = overrides?.slug ?? draft.slug;
+  const rawDate = overrides?.date ?? draft.date;
+  const rawSummary = overrides?.summary ?? draft.summary;
+  return {
+    originalId: draft.selectedPostId ?? undefined,
+    id: slugify(rawSlug.trim() || effectiveTitle),
+    title: effectiveTitle,
+    date: rawDate || getTodayIso(),
+    summary: rawSummary.trim(),
+    blocks: draft.blocks,
+    coverImage: draft.coverImage,
+    status,
+    ...(overrides?.sendEmail !== undefined
+      ? { sendEmail: overrides.sendEmail }
+      : {}),
+  };
 }
 
-function useDeletePostAction(options: {
+function useDeleteAndMediaActions(options: {
+  auth: ReturnType<typeof useFreewriteAuth>;
   draft: ReturnType<typeof useDraftFields>;
-  onUnauthorized: (message: string) => void;
   selectPost: (post: WritingPost) => void;
   startNewEntry: () => void;
 }) {
-  const { draft, onUnauthorized, selectPost, startNewEntry } = options;
+  const { auth, draft, selectPost, startNewEntry } = options;
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
-  return useCallback(
-    async (idToDelete: string) => {
-      if (
-        !window.confirm(
-          `Delete "${idToDelete}"? This will remove it from your website.`,
-        )
-      ) {
-        return;
-      }
-
+  const handleDeleteConfirmed = useCallback(
+    async (idToDelete: string): Promise<boolean> => {
+      setIsDeleting(true);
       try {
         const result = await requestDeletePost(idToDelete);
         if (result.kind === "unauthorized") {
-          onUnauthorized("Session expired. Please sign in again.");
-          return;
+          auth.setAuthenticated(false);
+          auth.setAuthError("Session expired. Please sign in again.");
+          return false;
         }
         if (result.kind === "error") {
+          draft.setSaveError(true);
           draft.setSaveStatus("Error deleting");
-          return;
+          return false;
         }
-
         captureClientEvent("post_deleted", { post_id: idToDelete });
         draft.setPosts(result.posts);
         if (draft.selectedPostId === idToDelete) {
           if (result.posts[0]) selectPost(result.posts[0]);
           else startNewEntry();
         }
+        return true;
       } catch (error) {
         captureClientException(error);
+        draft.setSaveError(true);
         draft.setSaveStatus("Error deleting");
+        return false;
+      } finally {
+        setIsDeleting(false);
       }
     },
-    [draft, onUnauthorized, selectPost, startNewEntry],
+    [auth, draft, selectPost, startNewEntry],
   );
-}
 
-function buildSavePayload(
-  draft: ReturnType<typeof useDraftFields>,
-  status: PostStatus,
-) {
-  const effectiveTitle = draft.title.trim() || "Untitled";
-  return {
-    originalId: draft.selectedPostId ?? undefined,
-    id: slugify(draft.slug.trim() || effectiveTitle),
-    title: effectiveTitle,
-    date: draft.date || getTodayIso(),
-    summary: draft.summary.trim(),
-    bodyText: draft.bodyText,
-    status,
-  };
+  const handleUploadImage = useCallback(
+    async (file: File): Promise<string | null> => {
+      setIsUploadingMedia(true);
+      try {
+        const result = await requestUploadMedia(file);
+        if (result.kind === "unauthorized") {
+          auth.setAuthenticated(false);
+          auth.setAuthError("Session expired. Please sign in again.");
+          return null;
+        }
+        if (result.kind === "error") {
+          draft.setSaveError(true);
+          draft.setSaveStatus(result.message);
+          return null;
+        }
+        return result.url;
+      } catch (error) {
+        captureClientException(error);
+        draft.setSaveError(true);
+        draft.setSaveStatus("Image upload failed");
+        return null;
+      } finally {
+        setIsUploadingMedia(false);
+      }
+    },
+    [auth, draft],
+  );
+
+  return { isDeleting, isUploadingMedia, handleDeleteConfirmed, handleUploadImage };
 }
 
 export function useFreewriteEditor({
   initialAuthenticated,
   initialPosts,
   initialAuthError = null,
-  onFocusEditor,
+  onFocusTitle,
 }: UseFreewriteEditorOptions) {
   const auth = useFreewriteAuth(initialAuthenticated, initialAuthError);
-  const draft = useDraftFields(initialPosts, onFocusEditor);
+  const draft = useDraftFields(initialPosts, onFocusTitle);
   const [isSaving, setIsSaving] = useState(false);
 
   const autoSaveTimeoutRef = useRef<number | null>(null);
   const isSavingRef = useRef(false);
-  const pendingSaveStatusRef = useRef<PostStatus | null>(null);
+  const pendingSaveRef = useRef<{
+    status: PostStatus;
+    overrides?: SaveOverrides;
+  } | null>(null);
 
   const clearAutoSaveTimer = useCallback(() => {
     if (autoSaveTimeoutRef.current !== null) {
@@ -212,16 +244,12 @@ export function useFreewriteEditor({
     }
   }, []);
 
-  const scheduleAutoSaveTimer = useCallback((fn: () => void, ms: number) => {
-    autoSaveTimeoutRef.current = window.setTimeout(fn, ms);
-  }, []);
-
   useEffect(() => clearAutoSaveTimer, [clearAutoSaveTimer]);
 
   const selectPost = useCallback(
     (post: WritingPost) => {
       clearAutoSaveTimer();
-      pendingSaveStatusRef.current = null;
+      pendingSaveRef.current = null;
       draft.selectPost(post);
     },
     [clearAutoSaveTimer, draft],
@@ -229,46 +257,51 @@ export function useFreewriteEditor({
 
   const startNewEntry = useCallback(() => {
     clearAutoSaveTimer();
-    pendingSaveStatusRef.current = null;
+    pendingSaveRef.current = null;
     draft.startNewEntry();
   }, [clearAutoSaveTimer, draft]);
 
   const handleSave = useCallback(
-    async (isAutoSave = false, targetStatus?: PostStatus) => {
+    async (
+      isAutoSave = false,
+      targetStatus?: PostStatus,
+      overrides?: SaveOverrides,
+    ): Promise<boolean> => {
       const effectiveStatus = targetStatus ?? draft.postStatus;
       if (isSavingRef.current) {
-        if (!isAutoSave) pendingSaveStatusRef.current = effectiveStatus;
-        return;
+        if (!isAutoSave) {
+          pendingSaveRef.current = { status: effectiveStatus, overrides };
+        }
+        return false;
       }
 
       isSavingRef.current = true;
       setIsSaving(true);
-      pendingSaveStatusRef.current = null;
+      pendingSaveRef.current = null;
       const wasPublished = draft.postStatus === "published";
+      draft.setSaveError(false);
       draft.setSaveStatus(getSavingStatusLabel(effectiveStatus, wasPublished));
 
       const { revision, entrySession } = draft.getVersionSnapshot();
 
       try {
         const result = await requestSavePost(
-          buildSavePayload(draft, effectiveStatus),
+          buildSavePayload(draft, effectiveStatus, overrides),
         );
-
         if (result.kind === "unauthorized") {
           auth.setAuthenticated(false);
           draft.setAutoSavePaused(true);
-          auth.setAuthError(
-            "Session expired. Sign in again to save your draft.",
-          );
+          draft.setSaveError(true);
+          auth.setAuthError("Session expired. Sign in again to save your draft.");
           draft.setSaveStatus("Session expired");
-          return;
+          return false;
         }
         if (result.kind === "error") {
           draft.setAutoSavePaused(true);
+          draft.setSaveError(true);
           draft.setSaveStatus(result.message);
-          return;
+          return false;
         }
-
         draft.applySavedPost(result.post, result.posts, {
           isAutoSave,
           isNewPost: !draft.selectedPostId,
@@ -276,10 +309,13 @@ export function useFreewriteEditor({
           savedRevision: revision,
           savedEntrySession: entrySession,
         });
+        return true;
       } catch (error) {
         captureClientException(error);
         draft.setAutoSavePaused(true);
+        draft.setSaveError(true);
         draft.setSaveStatus("Error saving");
+        return false;
       } finally {
         isSavingRef.current = false;
         setIsSaving(false);
@@ -289,61 +325,54 @@ export function useFreewriteEditor({
   );
 
   useEffect(() => {
-    if (!auth.authenticated || isSaving || !pendingSaveStatusRef.current) return;
-    const nextStatus = pendingSaveStatusRef.current;
-    pendingSaveStatusRef.current = null;
-    void handleSave(false, nextStatus);
+    if (!auth.authenticated || isSaving || !pendingSaveRef.current) return;
+    const queued = pendingSaveRef.current;
+    pendingSaveRef.current = null;
+    void handleSave(false, queued.status, queued.overrides);
   }, [auth.authenticated, handleSave, isSaving]);
 
-  useAutoSaveEffect({
-    enabled:
-      auth.authenticated &&
-      draft.isDirty &&
-      !isSaving &&
-      !draft.autoSavePaused &&
-      draft.postStatus === "draft",
-    hasContent: Boolean(
-      draft.selectedPostId ||
-        draft.title.trim() ||
-        draft.bodyText.trim() ||
-        draft.summary.trim(),
-    ),
-    clearTimer: clearAutoSaveTimer,
-    scheduleTimer: scheduleAutoSaveTimer,
-    onAutoSave: useCallback(() => void handleSave(true), [handleSave]),
-  });
+  const autoSaveEnabled =
+    auth.authenticated &&
+    draft.isDirty &&
+    !isSaving &&
+    !draft.autoSavePaused &&
+    draft.postStatus === "draft" &&
+    Boolean(draft.selectedPostId || draft.hasContent);
+
+  useEffect(() => {
+    if (!autoSaveEnabled) return;
+    clearAutoSaveTimer();
+    autoSaveTimeoutRef.current = window.setTimeout(() => {
+      void handleSave(true);
+    }, 1500);
+    return clearAutoSaveTimer;
+  }, [autoSaveEnabled, clearAutoSaveTimer, handleSave]);
 
   useEditorWindowEffects({
     authenticated: auth.authenticated,
     isDirty: draft.isDirty,
-    onShortcutSave: useCallback(() => void handleSave(), [handleSave]),
+    onShortcutSave: useCallback(() => {
+      void handleSave();
+    }, [handleSave]),
   });
 
-  const handleUnauthorized = useCallback(
-    (message: string) => {
-      auth.setAuthenticated(false);
-      auth.setAuthError(message);
-    },
-    [auth],
-  );
-
-  const handleDelete = useDeletePostAction({
+  const mediaAndDelete = useDeleteAndMediaActions({
+    auth,
     draft,
-    onUnauthorized: handleUnauthorized,
     selectPost,
     startNewEntry,
   });
 
   const handleLogout = useCallback(async () => {
-    if (!draft.confirmDiscardChanges()) return;
     clearAutoSaveTimer();
     draft.bumpSession();
-    pendingSaveStatusRef.current = null;
+    pendingSaveRef.current = null;
     await auth.signOut();
   }, [auth, clearAutoSaveTimer, draft]);
 
   return {
     ...draft,
+    ...mediaAndDelete,
     authenticated: auth.authenticated,
     authError: auth.authError,
     authLoading: auth.authLoading,
@@ -351,7 +380,6 @@ export function useFreewriteEditor({
     selectPost,
     startNewEntry,
     handleSave,
-    handleDelete,
     handleGitHubLogin: auth.handleGitHubLogin,
     handleLogout,
   };

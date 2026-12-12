@@ -18,6 +18,12 @@
     "ds:check": "node scripts/ds/cli.ts check"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "@tiptap/extension-image": "3.35.2",
+    "@tiptap/extension-placeholder": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
     "@vercel/blob": "^2.9.0",
     "better-auth": "^1.7.27",
     "botid": "^1.5.14",

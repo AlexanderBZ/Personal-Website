@@ -258,13 +258,13 @@ describe("UI Components", () => {
       );
 
       expect(html).toContain(">Publish<");
-      expect(html).not.toContain("Save draft");
-      expect(html).toContain("Post details");
-      expect(html).toContain("0 words");
-      expect(html).toContain("History (0)");
-      expect(html).toContain("New Entry");
+      expect(html).toContain("disabled");
+      expect(html).not.toContain("0 words");
+      expect(html).toContain(">Articles<");
+      expect(html).toContain(">Write<");
+      expect(html).toContain(">Preview<");
+      expect(html).toContain("Add a cover");
       expect(html).toContain("Sign out");
-      expect(html).not.toContain("View live ↗");
     });
 
     it("renders writing studio preloaded with the latest post when authenticated", () => {
@@ -288,17 +288,13 @@ describe("UI Components", () => {
 
       expect(html).toContain(">Update<");
       expect(html).not.toContain(">Publish<");
-      expect(html).not.toContain("Save changes");
-      expect(html).not.toContain("Unpublish");
-      expect(html).toContain('href="/writing/first-essay"');
-      expect(html).toContain("View live ↗");
-      expect(html).toContain('value="First Essay"');
-      expect(html).toContain("## Intro\n\nOne two three four five words.");
-      expect(html).toContain("8 words");
-      expect(html).toContain("History (1)");
+      expect(html).toContain('<span class="studio-status-badge">Published</span>');
+      expect(html).toContain("First Essay");
+      expect(html).toContain("7 words");
+      expect(html).toContain(">Published<");
     });
 
-    it("renders draft badge, Publish as the only save action, and hides live link when preloaded post is a draft", () => {
+    it("renders draft status, Publish action, and word count when preloaded post is a draft", () => {
       const html = renderToStaticMarkup(
         <FreewriteAdmin
           initialAuthenticated={true}
@@ -317,10 +313,9 @@ describe("UI Components", () => {
 
       expect(html).toContain(">Publish<");
       expect(html).not.toContain("Save draft");
-      expect(html).not.toContain("Save changes");
-      expect(html).toContain('<span class="freewrite-badge">Draft</span>');
-      expect(html).not.toContain("View live ↗");
-      expect(html).not.toContain("Unpublish");
+      expect(html).toContain('<span class="studio-status-badge">Draft</span>');
+      expect(html).toContain("3 words");
+      expect(html).toContain("Draft Essay");
     });
   });
 });

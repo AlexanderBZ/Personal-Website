@@ -76,9 +76,10 @@ describe("Admin page server component", () => {
     expect(mockGetAllAdminPosts).toHaveBeenCalledTimes(1);
     expect(html).toContain(">Publish<");
     expect(html).not.toContain("Save draft");
-    expect(html).toContain('<span class="freewrite-badge">Draft</span>');
-    expect(html).toContain('value="Admin Page Post"');
-    expect(html).toContain("History (1)");
+    expect(html).toContain('<span class="studio-status-badge">Draft</span>');
+    expect(html).toContain("Admin Page Post");
+    expect(html).toContain(">Articles<");
+    expect(html).toContain(">Preview<");
     expect(html).not.toContain("Continue with GitHub");
   });
 
