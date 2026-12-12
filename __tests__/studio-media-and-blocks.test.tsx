@@ -95,8 +95,9 @@ describe("Studio blocks, modals, and media API", () => {
     expect(html).toContain("section-heading");
     expect(html).toContain("post-subheading");
     expect(html).toContain("post-quote");
-    expect(html).toContain("<ul");
-    expect(html).toContain("<ol");
+    expect(html).toContain('<ul class="post-body-list"');
+    expect(html).toContain('<ol class="post-body-list post-body-list-ordered"');
+    expect(html).not.toContain('class="post-list');
     expect(html).toContain("post-figcaption");
     expect(html).toContain("post-code");
     expect(html).toContain("post-divider");

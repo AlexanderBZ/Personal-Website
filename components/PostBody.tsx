@@ -55,8 +55,8 @@ export default function PostBody({ blocks, coverImage }: PostBodyProps) {
                 key={block.key}
                 className={
                   block.style === "ordered"
-                    ? "post-list post-list-ordered"
-                    : "post-list"
+                    ? "post-body-list post-body-list-ordered"
+                    : "post-body-list"
                 }
               >
                 {block.items.map((item, idx) => (
