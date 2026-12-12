@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import PageLayout from "@/components/PageLayout";
+import PostBody from "@/components/PostBody";
 import SubscribeForm from "@/components/SubscribeForm";
 import {
   formatLongDate,
@@ -103,18 +104,7 @@ export default async function WritingPostPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: postJsonLd }}
       />
-      {blocks.map((block) =>
-        block.type === "paragraph" ? (
-          <p key={block.key}>{block.text}</p>
-        ) : (
-          <div key={block.key} className="section-heading">
-            <hr />
-            <h2 id={block.id}>
-              <span>{block.heading}</span>
-            </h2>
-          </div>
-        ),
-      )}
+      <PostBody blocks={blocks} coverImage={post.coverImage} />
     </PageLayout>
   );
 }

@@ -2,15 +2,16 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
-  blocksToText,
+  countPostWords,
+  type CoverImage,
   getTodayIso,
+  type PostBlock,
   type PostStatus,
   slugify,
   type WritingPost,
 } from "@/lib/format";
 import { captureClientEvent } from "@/lib/posthog-client";
-import { PLACEHOLDERS } from "./constants";
-import { countWords, getSavedStatusLabel } from "./studioApi";
+import { getSavedStatusLabel } from "./studioApi";
 
 interface DraftValues {
   selectedPostId: string | null;
@@ -18,8 +19,10 @@ interface DraftValues {
   slug: string;
   date: string;
   summary: string;
-  bodyText: string;
+  blocks: PostBlock[];
+  coverImage: CoverImage | null;
   postStatus: PostStatus;
+  broadcastId?: string;
 }
 
 function createDraftFromPost(post?: WritingPost): DraftValues {
@@ -30,8 +33,10 @@ function createDraftFromPost(post?: WritingPost): DraftValues {
       slug: "",
       date: getTodayIso(),
       summary: "",
-      bodyText: "",
+      blocks: [],
+      coverImage: null,
       postStatus: "draft",
+      broadcastId: undefined,
     };
   }
   return {
@@ -40,63 +45,106 @@ function createDraftFromPost(post?: WritingPost): DraftValues {
     slug: post.id,
     date: post.date,
     summary: post.summary,
-    bodyText: blocksToText(post.content),
+    blocks: post.content,
+    coverImage: post.coverImage ?? null,
     postStatus: post.status ?? "published",
+    broadcastId: post.broadcastId,
+  };
+}
+
+function mergeSavedPostIntoDraft(
+  prev: DraftValues,
+  saved: WritingPost,
+  savedStatus: PostStatus,
+  syncFields: boolean,
+): DraftValues {
+  if (!syncFields) {
+    return {
+      ...prev,
+      selectedPostId: saved.id,
+      postStatus: savedStatus,
+      broadcastId: saved.broadcastId,
+    };
+  }
+  return {
+    ...prev,
+    selectedPostId: saved.id,
+    postStatus: savedStatus,
+    title: saved.title,
+    slug: saved.id,
+    date: saved.date,
+    summary: saved.summary,
+    coverImage: saved.coverImage ?? null,
+    broadcastId: saved.broadcastId,
+  };
+}
+
+function applyTitleChange(prev: DraftValues, nextTitle: string): DraftValues {
+  const shouldSyncSlug =
+    prev.postStatus === "draft" &&
+    (prev.slug === "" || prev.slug === slugify(prev.title));
+  return {
+    ...prev,
+    title: nextTitle,
+    slug: shouldSyncSlug ? slugify(nextTitle) : prev.slug,
   };
 }
 
 export function useDraftFields(
   initialPosts: WritingPost[],
-  onFocusEditor: () => void,
+  onFocusTitle: () => void,
 ) {
   const [posts, setPosts] = useState<WritingPost[]>(initialPosts);
   const [values, setValues] = useState<DraftValues>(() =>
     createDraftFromPost(initialPosts[0]),
   );
-  const [saveStatus, setSaveStatus] = useState<string | null>(null);
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const [saveStatus, setSaveStatus] = useState<string | null>(
+    initialPosts[0] ? "Saved" : null,
+  );
+  const [saveError, setSaveError] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [autoSavePaused, setAutoSavePaused] = useState(false);
+  const [editorResetKey, setEditorResetKey] = useState(0);
 
   const revisionRef = useRef(0);
   const entrySessionRef = useRef(0);
-  const wordCount = useMemo(
-    () => countWords(values.bodyText),
-    [values.bodyText],
+  const wordCount = useMemo(() => countPostWords(values.blocks), [values.blocks]);
+  const hasContent = Boolean(
+    values.title.trim() ||
+      values.blocks.length > 0 ||
+      values.coverImage ||
+      values.summary.trim(),
   );
 
   const markDirty = useCallback(() => {
     revisionRef.current += 1;
     setIsDirty(true);
     setAutoSavePaused(false);
+    setSaveError(false);
     setSaveStatus("Unsaved");
   }, []);
 
-  const confirmDiscardChanges = useCallback((): boolean => {
-    if (!isDirty) return true;
-    return window.confirm("You have unsaved changes. Discard them?");
-  }, [isDirty]);
-
-  const selectPost = useCallback((post: WritingPost) => {
+  const resetDraft = useCallback((next: DraftValues, status: string | null) => {
     entrySessionRef.current += 1;
     revisionRef.current += 1;
-    setValues(createDraftFromPost(post));
+    setValues(next);
+    setEditorResetKey((k) => k + 1);
     setIsDirty(false);
     setAutoSavePaused(false);
-    setSaveStatus(null);
+    setSaveError(false);
+    setSaveStatus(status);
   }, []);
 
+  const selectPost = useCallback(
+    (post: WritingPost) => resetDraft(createDraftFromPost(post), "Saved"),
+    [resetDraft],
+  );
+
   const startNewEntry = useCallback(() => {
-    entrySessionRef.current += 1;
-    revisionRef.current += 1;
-    setValues(createDraftFromPost());
-    setPlaceholderIndex((prev) => (prev + 1) % PLACEHOLDERS.length);
-    setIsDirty(false);
-    setAutoSavePaused(false);
-    setSaveStatus(null);
+    resetDraft(createDraftFromPost(), null);
     captureClientEvent("new_post_started");
-    window.requestAnimationFrame(onFocusEditor);
-  }, [onFocusEditor]);
+    window.requestAnimationFrame(onFocusTitle);
+  }, [onFocusTitle, resetDraft]);
 
   const applySavedPost = useCallback(
     (
@@ -112,7 +160,6 @@ export function useDraftFields(
     ) => {
       const savedStatus: PostStatus = saved.status ?? "published";
       setPosts(nextPosts);
-
       if (!meta.isAutoSave || savedStatus === "published") {
         captureClientEvent("post_saved", {
           post_id: saved.id,
@@ -121,28 +168,17 @@ export function useDraftFields(
           word_count: wordCount,
         });
       }
-
       if (entrySessionRef.current !== meta.savedEntrySession) return;
-
       setAutoSavePaused(false);
-      if (revisionRef.current === meta.savedRevision) {
-        setValues((prev) => ({
-          ...prev,
-          selectedPostId: saved.id,
-          postStatus: savedStatus,
-          title: saved.title,
-          slug: saved.id,
-          date: saved.date,
-          summary: saved.summary,
-        }));
+      setSaveError(false);
+      const isLatestRevision = revisionRef.current === meta.savedRevision;
+      setValues((prev) =>
+        mergeSavedPostIntoDraft(prev, saved, savedStatus, isLatestRevision),
+      );
+      if (isLatestRevision) {
         setIsDirty(false);
         setSaveStatus(getSavedStatusLabel(savedStatus, meta.wasPublished));
       } else {
-        setValues((prev) => ({
-          ...prev,
-          selectedPostId: saved.id,
-          postStatus: savedStatus,
-        }));
         setSaveStatus("Unsaved");
       }
     },
@@ -151,27 +187,34 @@ export function useDraftFields(
 
   const updateTitle = useCallback(
     (nextTitle: string) => {
-      setValues((prev) => {
-        const shouldSyncSlug =
-          prev.postStatus === "draft" &&
-          (prev.slug === "" || prev.slug === slugify(prev.title));
-        return {
-          ...prev,
-          title: nextTitle,
-          slug: shouldSyncSlug ? slugify(nextTitle) : prev.slug,
-        };
-      });
+      setValues((prev) => applyTitleChange(prev, nextTitle));
       markDirty();
     },
     [markDirty],
   );
 
-  const updateField = useCallback(
-    (field: "slug" | "date" | "summary" | "bodyText", value: string) => {
-      setValues((prev) => ({ ...prev, [field]: value }));
+  const updateBlocks = useCallback(
+    (nextBlocks: PostBlock[]) => {
+      setValues((prev) => ({ ...prev, blocks: nextBlocks }));
       markDirty();
     },
     [markDirty],
+  );
+
+  const updateCoverImage = useCallback(
+    (nextCover: CoverImage | null) => {
+      setValues((prev) => ({ ...prev, coverImage: nextCover }));
+      markDirty();
+    },
+    [markDirty],
+  );
+
+  const bumpSession = useCallback(() => {
+    entrySessionRef.current += 1;
+  }, []);
+  const getVersionSnapshot = useCallback(
+    () => ({ revision: revisionRef.current, entrySession: entrySessionRef.current }),
+    [],
   );
 
   return {
@@ -180,26 +223,21 @@ export function useDraftFields(
     setPosts,
     saveStatus,
     setSaveStatus,
+    saveError,
+    setSaveError,
     isDirty,
     autoSavePaused,
     setAutoSavePaused,
-    placeholder: PLACEHOLDERS[placeholderIndex],
+    editorResetKey,
     wordCount,
-    confirmDiscardChanges,
+    hasContent,
     selectPost,
     startNewEntry,
     applySavedPost,
     updateTitle,
-    updateField,
-    bumpSession: useCallback(() => {
-      entrySessionRef.current += 1;
-    }, []),
-    getVersionSnapshot: useCallback(
-      () => ({
-        revision: revisionRef.current,
-        entrySession: entrySessionRef.current,
-      }),
-      [],
-    ),
+    updateBlocks,
+    updateCoverImage,
+    bumpSession,
+    getVersionSnapshot,
   };
 }

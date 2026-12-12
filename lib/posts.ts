@@ -5,6 +5,7 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import {
   isPostPublished,
+  isSafeImageUrl,
   type PostBlock,
   type WritingPost,
 } from "@/lib/format";
@@ -19,6 +20,8 @@ export {
   slugify,
   textToBlocks,
   toPostListItems,
+  type CoverImage,
+  type PostBlock,
   type PostStatus,
   type WritingPost,
 } from "@/lib/format";
@@ -64,36 +67,94 @@ function shouldUseVercelBlob(): boolean {
   );
 }
 
-function isValidPostBlock(block: unknown): block is PostBlock {
+export function isValidCoverImage(
+  value: unknown,
+): value is { url: string; alt?: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.url === "string" &&
+    isSafeImageUrl(candidate.url) &&
+    (candidate.alt === undefined || typeof candidate.alt === "string")
+  );
+}
+
+function isValidListBlock(candidate: Record<string, unknown>): boolean {
+  return (
+    (candidate.style === "bullet" || candidate.style === "ordered") &&
+    Array.isArray(candidate.items) &&
+    candidate.items.every((item) => typeof item === "string")
+  );
+}
+
+function isValidImageBlock(candidate: Record<string, unknown>): boolean {
+  return (
+    typeof candidate.url === "string" &&
+    isSafeImageUrl(candidate.url) &&
+    (candidate.alt === undefined || typeof candidate.alt === "string") &&
+    (candidate.caption === undefined || typeof candidate.caption === "string")
+  );
+}
+
+export function isValidPostBlock(block: unknown): block is PostBlock {
   if (typeof block === "string") return true;
-  if (
-    typeof block === "object" &&
-    block !== null &&
-    "heading" in block &&
-    typeof (block as { heading: unknown }).heading === "string"
-  ) {
-    return true;
+  if (typeof block !== "object" || block === null || Array.isArray(block)) {
+    return false;
+  }
+  const candidate = block as Record<string, unknown>;
+  if ("heading" in candidate) {
+    return (
+      typeof candidate.heading === "string" &&
+      (candidate.level === undefined ||
+        candidate.level === 2 ||
+        candidate.level === 3)
+    );
+  }
+  if (candidate.type === "quote") return typeof candidate.text === "string";
+  if (candidate.type === "list") return isValidListBlock(candidate);
+  if (candidate.type === "image") return isValidImageBlock(candidate);
+  if (candidate.type === "divider") return true;
+  if (candidate.type === "code") {
+    return (
+      typeof candidate.code === "string" &&
+      (candidate.language === undefined ||
+        typeof candidate.language === "string")
+    );
   }
   return false;
 }
 
-function isValidWritingPost(item: unknown): item is WritingPost {
-  if (typeof item !== "object" || item === null) return false;
-  const candidate = item as Record<string, unknown>;
-  const hasValidStatus =
+function hasValidOptionalPostFields(
+  candidate: Record<string, unknown>,
+): boolean {
+  const statusOk =
     candidate.status === undefined ||
     candidate.status === "draft" ||
     candidate.status === "published";
-  const hasValidPreviousIds =
+  const prevOk =
     candidate.previousIds === undefined ||
     (Array.isArray(candidate.previousIds) &&
       candidate.previousIds.every(
         (prev) => typeof prev === "string" && prev.length > 0,
       ));
-  const hasValidBroadcastId =
+  const broadcastOk =
     candidate.broadcastId === undefined ||
     (typeof candidate.broadcastId === "string" &&
       candidate.broadcastId.length > 0);
+  const coverOk =
+    candidate.coverImage === undefined ||
+    isValidCoverImage(candidate.coverImage);
+  const updatedOk =
+    candidate.updatedAt === undefined ||
+    typeof candidate.updatedAt === "string";
+  return statusOk && prevOk && broadcastOk && coverOk && updatedOk;
+}
+
+function isValidWritingPost(item: unknown): item is WritingPost {
+  if (typeof item !== "object" || item === null) return false;
+  const candidate = item as Record<string, unknown>;
   return (
     typeof candidate.id === "string" &&
     candidate.id.length > 0 &&
@@ -102,9 +163,7 @@ function isValidWritingPost(item: unknown): item is WritingPost {
     typeof candidate.summary === "string" &&
     Array.isArray(candidate.content) &&
     candidate.content.every(isValidPostBlock) &&
-    hasValidStatus &&
-    hasValidPreviousIds &&
-    hasValidBroadcastId
+    hasValidOptionalPostFields(candidate)
   );
 }
 
