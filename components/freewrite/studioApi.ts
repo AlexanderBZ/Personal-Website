@@ -1,6 +1,6 @@
 "use client";
 
-import type { PostStatus, WritingPost } from "@/lib/format";
+import type { CoverImage, PostBlock, PostStatus, WritingPost } from "@/lib/format";
 import { getPostHogCorrelationHeaders as getPostHogHeaders } from "@/lib/posthog-client";
 
 export interface SavePostPayload {
@@ -9,8 +9,10 @@ export interface SavePostPayload {
   title: string;
   date: string;
   summary: string;
-  bodyText: string;
+  blocks: PostBlock[];
+  coverImage?: CoverImage | null;
   status: PostStatus;
+  sendEmail?: boolean;
 }
 
 export type SaveRequestResult =
@@ -23,24 +25,24 @@ export type DeleteRequestResult =
   | { kind: "unauthorized" }
   | { kind: "error" };
 
-export function countWords(text: string): number {
-  const trimmed = text.trim();
-  return trimmed ? trimmed.split(/\s+/).length : 0;
-}
+export type UploadMediaResult =
+  | { kind: "ok"; url: string; path: string }
+  | { kind: "unauthorized" }
+  | { kind: "error"; message: string };
 
 export function getSavingStatusLabel(
   effectiveStatus: PostStatus,
   wasPublished: boolean,
 ): string {
-  if (effectiveStatus === "draft") return "Saving draft...";
-  return wasPublished ? "Updating..." : "Publishing...";
+  if (effectiveStatus === "draft") return "Saving…";
+  return wasPublished ? "Updating…" : "Publishing…";
 }
 
 export function getSavedStatusLabel(
   savedStatus: PostStatus,
   wasPublished: boolean,
 ): string {
-  if (savedStatus === "draft") return "Draft saved";
+  if (savedStatus === "draft") return "Saved";
   return wasPublished ? "Updated" : "Published";
 }
 
@@ -90,4 +92,27 @@ export async function requestDeletePost(
 
   const data = (await response.json()) as { posts: WritingPost[] };
   return { kind: "ok", posts: data.posts };
+}
+
+export async function requestUploadMedia(file: File): Promise<UploadMediaResult> {
+  const form = new FormData();
+  form.append("file", file);
+
+  const response = await fetch("/api/studio/media", {
+    method: "POST",
+    headers: getPostHogHeaders(),
+    body: form,
+  });
+
+  if (response.status === 401) {
+    return { kind: "unauthorized" };
+  }
+
+  if (!response.ok) {
+    const err = (await response.json().catch(() => ({}))) as { error?: string };
+    return { kind: "error", message: err.error || "Image upload failed" };
+  }
+
+  const data = (await response.json()) as { url: string; path: string };
+  return { kind: "ok", url: data.url, path: data.path };
 }

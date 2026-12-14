@@ -29,6 +29,7 @@ npm-debug.log*
 # vercel
 .vercel
 .local-blob/
+.local-media/
 
 # typescript
 *.tsbuildinfo

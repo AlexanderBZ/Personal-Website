@@ -1,17 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { WritingPost } from "@/lib/format";
-import {
-  FONT_FAMILIES,
-  FONT_ORDER,
-  FONT_SIZES,
-  type FontChoice,
-} from "./freewrite/constants";
-import { FreewriteBottomBar, FreewriteTopBar } from "./freewrite/FreewriteBars";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { isPostPublished, isSafeImageUrl, type WritingPost } from "@/lib/format";
+import { SITE_CONFIG } from "@/lib/site";
 import { FreewriteLoginGate } from "./freewrite/FreewriteLoginGate";
-import { FreewriteMetaDrawer } from "./freewrite/FreewriteMetaDrawer";
-import { FreewriteSidebar } from "./freewrite/FreewriteSidebar";
+import {
+  StudioBlockEditor,
+  type StudioBlockEditorHandle,
+} from "./freewrite/StudioBlockEditor";
+import { CloseIcon, CoverImageIcon } from "./freewrite/StudioIcons";
+import {
+  DeleteConfirmModal,
+  DiscardChangesModal,
+  PreviewOverlay,
+  type PublishConfirmOptions,
+  PublishModal,
+} from "./freewrite/StudioModals";
+import {
+  type SidebarFilter,
+  StudioSidebar,
+} from "./freewrite/StudioSidebar";
+import { StudioTopBar } from "./freewrite/StudioTopBar";
 import { useFreewriteEditor } from "./freewrite/useFreewriteEditor";
 
 interface FreewriteAdminProps {
@@ -20,32 +29,234 @@ interface FreewriteAdminProps {
   initialAuthError?: string | null;
 }
 
-function useTypingChrome() {
-  const [isTyping, setIsTyping] = useState(false);
-  const typingTimeoutRef = useRef<number | null>(null);
+function StudioCoverSection({
+  coverImage,
+  isUploading,
+  onPickCover,
+  onRemoveCover,
+}: {
+  coverImage: { url: string; alt?: string } | null;
+  isUploading: boolean;
+  onPickCover: () => void;
+  onRemoveCover: () => void;
+}) {
+  if (!coverImage || !isSafeImageUrl(coverImage.url)) {
+    return (
+      <div className="studio-cover-empty">
+        <button
+          type="button"
+          className="studio-add-cover-btn"
+          onClick={onPickCover}
+          disabled={isUploading}
+        >
+          <CoverImageIcon size={15} />
+          <span>{isUploading ? "Uploading…" : "Add a cover"}</span>
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="studio-cover-wrap">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={coverImage.url}
+        alt={coverImage.alt ?? ""}
+        className="studio-cover-image"
+      />
+      <div className="studio-media-overlay">
+        <button
+          type="button"
+          className="studio-media-pill"
+          onClick={onPickCover}
+          disabled={isUploading}
+        >
+          {isUploading ? "Uploading…" : "Edit"}
+        </button>
+        <button
+          type="button"
+          className="studio-media-close"
+          onClick={onRemoveCover}
+          aria-label="Remove cover image"
+        >
+          <CloseIcon size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
-  useEffect(() => {
-    const handleMouseMove = () => setIsTyping(false);
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      if (typingTimeoutRef.current !== null) {
-        window.clearTimeout(typingTimeoutRef.current);
-      }
+function resolvePreviewData(
+  previewTarget: WritingPost | "current" | null,
+  editor: ReturnType<typeof useFreewriteEditor>,
+) {
+  if (!previewTarget) return null;
+  if (previewTarget === "current") {
+    return {
+      title: editor.title,
+      date: editor.date,
+      summary: editor.summary,
+      status: editor.postStatus,
+      blocks: editor.blocks,
+      coverImage: editor.coverImage,
     };
-  }, []);
+  }
+  return {
+    title: previewTarget.title,
+    date: previewTarget.date,
+    summary: previewTarget.summary,
+    status: previewTarget.status ?? ("published" as const),
+    blocks: previewTarget.content,
+    coverImage: previewTarget.coverImage ?? null,
+  };
+}
 
-  const markTyping = useCallback(() => {
-    setIsTyping(true);
-    if (typingTimeoutRef.current !== null) {
-      window.clearTimeout(typingTimeoutRef.current);
+function StudioOverlays({
+  editor,
+  showPublishModal,
+  previewTarget,
+  deleteTarget,
+  hasPendingDiscard,
+  onClosePublish,
+  onConfirmPublish,
+  onClosePreview,
+  onCancelDelete,
+  onConfirmDelete,
+  onCancelDiscard,
+  onConfirmDiscard,
+}: {
+  editor: ReturnType<typeof useFreewriteEditor>;
+  showPublishModal: boolean;
+  previewTarget: WritingPost | "current" | null;
+  deleteTarget: { id: string; title: string } | null;
+  hasPendingDiscard: boolean;
+  onClosePublish: () => void;
+  onConfirmPublish: (options: PublishConfirmOptions) => void;
+  onClosePreview: () => void;
+  onCancelDelete: () => void;
+  onConfirmDelete: () => void;
+  onCancelDiscard: () => void;
+  onConfirmDiscard: () => void;
+}) {
+  const activePreview = resolvePreviewData(previewTarget, editor);
+  return (
+    <>
+      {showPublishModal ? (
+        <PublishModal
+          title={editor.title}
+          slug={editor.slug}
+          date={editor.date}
+          summary={editor.summary}
+          blocks={editor.blocks}
+          coverImage={editor.coverImage}
+          postStatus={editor.postStatus}
+          alreadyBroadcast={Boolean(editor.broadcastId)}
+          isSaving={editor.isSaving}
+          errorMessage={editor.saveError ? editor.saveStatus : null}
+          onClose={onClosePublish}
+          onConfirm={onConfirmPublish}
+        />
+      ) : null}
+      {activePreview ? (
+        <PreviewOverlay
+          title={activePreview.title}
+          date={activePreview.date}
+          summary={activePreview.summary}
+          status={activePreview.status}
+          blocks={activePreview.blocks}
+          coverImage={activePreview.coverImage}
+          onClose={onClosePreview}
+        />
+      ) : null}
+      {deleteTarget ? (
+        <DeleteConfirmModal
+          articleTitle={deleteTarget.title}
+          isDeleting={editor.isDeleting}
+          onCancel={onCancelDelete}
+          onConfirm={onConfirmDelete}
+        />
+      ) : null}
+      {hasPendingDiscard ? (
+        <DiscardChangesModal
+          onCancel={onCancelDiscard}
+          onDiscard={onConfirmDiscard}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function StudioCanvas({
+  editor,
+  titleRef,
+  blockEditorRef,
+  coverInputRef,
+  onHistoryChange,
+}: {
+  editor: ReturnType<typeof useFreewriteEditor>;
+  titleRef: React.RefObject<HTMLTextAreaElement | null>;
+  blockEditorRef: React.RefObject<StudioBlockEditorHandle | null>;
+  coverInputRef: React.RefObject<HTMLInputElement | null>;
+  onHistoryChange: (state: { canUndo: boolean; canRedo: boolean }) => void;
+}) {
+  const handleCoverUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const url = await editor.handleUploadImage(file);
+    if (url) {
+      editor.updateCoverImage({
+        url,
+        alt: editor.title.trim() || file.name.replace(/\.[^.]+$/, ""),
+      });
     }
-    typingTimeoutRef.current = window.setTimeout(() => {
-      setIsTyping(false);
-    }, 2500);
-  }, []);
+  };
 
-  return { isTyping, markTyping };
+  return (
+    <div className="studio-canvas-scroll">
+      <div className="studio-canvas">
+        <input
+          ref={coverInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+          className="sr-only"
+          onChange={(e) => void handleCoverUpload(e)}
+        />
+        <StudioCoverSection
+          coverImage={editor.coverImage}
+          isUploading={editor.isUploadingMedia}
+          onPickCover={() => coverInputRef.current?.click()}
+          onRemoveCover={() => editor.updateCoverImage(null)}
+        />
+        <textarea
+          ref={titleRef}
+          rows={1}
+          value={editor.title}
+          onChange={(e) => editor.updateTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              blockEditorRef.current?.focus();
+            }
+          }}
+          placeholder="Add a title"
+          aria-label="Post title"
+          className="studio-title-input"
+        />
+        <p className="studio-byline">{SITE_CONFIG.name}</p>
+        <StudioBlockEditor
+          ref={blockEditorRef}
+          initialBlocks={editor.blocks}
+          resetKey={editor.editorResetKey}
+          isUploadingMedia={editor.isUploadingMedia}
+          onChangeBlocks={editor.updateBlocks}
+          onHistoryChange={onHistoryChange}
+          onUploadImage={editor.handleUploadImage}
+        />
+      </div>
+    </div>
+  );
 }
 
 export default function FreewriteAdmin({
@@ -53,33 +264,46 @@ export default function FreewriteAdmin({
   initialPosts,
   initialAuthError = null,
 }: FreewriteAdminProps) {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const focusEditor = useCallback(() => {
-    textareaRef.current?.focus();
-  }, []);
+  const titleRef = useRef<HTMLTextAreaElement | null>(null);
+  const blockEditorRef = useRef<StudioBlockEditorHandle | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
+  const focusTitle = useCallback(() => titleRef.current?.focus(), []);
 
   const editor = useFreewriteEditor({
     initialAuthenticated,
     initialPosts,
     initialAuthError,
-    onFocusEditor: focusEditor,
+    onFocusTitle: focusTitle,
   });
-  const { isTyping, markTyping } = useTypingChrome();
 
-  const [font, setFont] = useState<FontChoice>("sans");
-  const [fontSizeIndex, setFontSizeIndex] = useState(1);
-  const [showSidebar, setShowSidebar] = useState(false);
-  const [showMetaDrawer, setShowMetaDrawer] = useState(false);
+  const [view, setView] = useState<"list" | "editor">("list");
+  const [sidebarFilter, setSidebarFilter] = useState<SidebarFilter>(() =>
+    initialPosts[0] && isPostPublished(initialPosts[0]) ? "published" : "drafts",
+  );
+  const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false });
+  const [showPublishModal, setShowPublishModal] = useState(false);
+  const [previewTarget, setPreviewTarget] = useState<WritingPost | "current" | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
-  const cycleFont = () => {
-    setFont(
-      (prev) => FONT_ORDER[(FONT_ORDER.indexOf(prev) + 1) % FONT_ORDER.length],
-    );
-  };
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el || view !== "editor") return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [editor.title, view]);
 
-  const cycleFontSize = () => {
-    setFontSizeIndex((prev) => (prev + 1) % FONT_SIZES.length);
-  };
+  const runWithDirtyGuard = useCallback(
+    (action: () => void) => {
+      if (!editor.isDirty) return action();
+      if (editor.postStatus === "draft" && editor.hasContent) {
+        void editor.handleSave(true).then(() => action());
+        return;
+      }
+      setPendingAction(() => action);
+    },
+    [editor],
+  );
 
   if (!editor.authenticated) {
     return (
@@ -91,93 +315,95 @@ export default function FreewriteAdmin({
     );
   }
 
-  const currentFontSize = FONT_SIZES[fontSizeIndex];
-
   return (
-    <div className="freewrite-studio" data-typing={isTyping}>
-      <FreewriteTopBar
-        showMetaDrawer={showMetaDrawer}
-        postStatus={editor.postStatus}
-        selectedPostId={editor.selectedPostId}
-        saveStatus={editor.saveStatus}
-        isSaving={editor.isSaving}
-        onToggleMetaDrawer={() => setShowMetaDrawer((prev) => !prev)}
-        onPublishOrUpdate={() => void editor.handleSave(false, "published")}
-      />
-
-      {showMetaDrawer ? (
-        <FreewriteMetaDrawer
-          title={editor.title}
-          slug={editor.slug}
-          date={editor.date}
-          summary={editor.summary}
-          onSlugChange={(value) => editor.updateField("slug", value)}
-          onDateChange={(value) => editor.updateField("date", value)}
-          onSummaryChange={(value) => editor.updateField("summary", value)}
+    <div className="studio-shell">
+      {view === "list" ? (
+        <StudioSidebar
+          posts={editor.posts}
+          filter={sidebarFilter}
+          onFilterChange={setSidebarFilter}
+          onNewEntry={() => {
+            setSidebarFilter("drafts");
+            editor.startNewEntry();
+            setView("editor");
+          }}
+          onOpenPost={(post) => {
+            editor.selectPost(post);
+            setView("editor");
+          }}
+          onPreviewPost={(post) => setPreviewTarget(post)}
+          onRequestDeletePost={(post) =>
+            setDeleteTarget({ id: post.id, title: post.title || "Untitled" })
+          }
+          onLogout={() => void editor.handleLogout()}
         />
-      ) : null}
-
-      <div className="freewrite-main">
-        <div
-          className="freewrite-canvas"
-          style={{ fontFamily: FONT_FAMILIES[font] }}
-        >
-          <input
-            type="text"
-            value={editor.title}
-            onChange={(e) => {
-              editor.updateTitle(e.target.value);
-              markTyping();
+      ) : (
+        <div className="studio-workspace">
+          <StudioTopBar
+            postStatus={editor.postStatus}
+            selectedPostId={editor.selectedPostId}
+            wordCount={editor.wordCount}
+            saveStatus={editor.saveStatus}
+            saveError={editor.saveError}
+            isSaving={editor.isSaving}
+            canPublish={editor.hasContent}
+            canUndo={historyState.canUndo}
+            canRedo={historyState.canRedo}
+            onBack={() => runWithDirtyGuard(() => setView("list"))}
+            onUndo={() => blockEditorRef.current?.undo()}
+            onRedo={() => blockEditorRef.current?.redo()}
+            onPreview={() => setPreviewTarget("current")}
+            onOpenPublish={() => setShowPublishModal(true)}
+            onRetrySave={() => void editor.handleSave(false)}
+            onOpenDelete={() => {
+              if (editor.selectedPostId) {
+                setDeleteTarget({ id: editor.selectedPostId, title: editor.title.trim() || "Untitled" });
+              }
             }}
-            placeholder="Title..."
-            aria-label="Post title"
-            className="freewrite-title-input"
           />
-
-          <textarea
-            ref={textareaRef}
-            value={editor.bodyText}
-            onChange={(e) => {
-              editor.updateField("bodyText", e.target.value);
-              markTyping();
-            }}
-            placeholder={editor.placeholder}
-            aria-label="Post content"
-            className="freewrite-textarea"
-            style={{
-              fontSize: `${currentFontSize}px`,
-              lineHeight: 1.65,
-            }}
+          <StudioCanvas
+            editor={editor}
+            titleRef={titleRef}
+            blockEditorRef={blockEditorRef}
+            coverInputRef={coverInputRef}
+            onHistoryChange={setHistoryState}
           />
         </div>
+      )}
 
-        {showSidebar ? (
-          <FreewriteSidebar
-            posts={editor.posts}
-            selectedPostId={editor.selectedPostId}
-            onNewEntry={() => {
-              if (editor.confirmDiscardChanges()) editor.startNewEntry();
-            }}
-            onSelectPost={(post) => {
-              if (editor.confirmDiscardChanges()) editor.selectPost(post);
-            }}
-            onDeletePost={(id) => void editor.handleDelete(id)}
-          />
-        ) : null}
-      </div>
-
-      <FreewriteBottomBar
-        fontSize={currentFontSize}
-        font={font}
-        wordCount={editor.wordCount}
-        postCount={editor.posts.length}
-        onCycleFontSize={cycleFontSize}
-        onCycleFont={cycleFont}
-        onNewEntry={() => {
-          if (editor.confirmDiscardChanges()) editor.startNewEntry();
+      <StudioOverlays
+        editor={editor}
+        showPublishModal={showPublishModal}
+        previewTarget={previewTarget}
+        deleteTarget={deleteTarget}
+        hasPendingDiscard={pendingAction !== null}
+        onClosePublish={() => setShowPublishModal(false)}
+        onConfirmPublish={(options) => {
+          void editor.handleSave(false, "published", options).then((ok) => {
+            if (ok) {
+              setShowPublishModal(false);
+              setSidebarFilter("published");
+            }
+          });
         }}
-        onToggleSidebar={() => setShowSidebar((prev) => !prev)}
-        onLogout={() => void editor.handleLogout()}
+        onClosePreview={() => setPreviewTarget(null)}
+        onCancelDelete={() => setDeleteTarget(null)}
+        onConfirmDelete={() => {
+          if (!deleteTarget) return;
+          const deletedSelected = deleteTarget.id === editor.selectedPostId;
+          void editor.handleDeleteConfirmed(deleteTarget.id).then((ok) => {
+            if (ok) {
+              setDeleteTarget(null);
+              if (deletedSelected) setView("list");
+            }
+          });
+        }}
+        onCancelDiscard={() => setPendingAction(null)}
+        onConfirmDiscard={() => {
+          const action = pendingAction;
+          setPendingAction(null);
+          action?.();
+        }}
       />
     </div>
   );

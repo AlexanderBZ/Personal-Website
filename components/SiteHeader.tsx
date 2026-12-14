@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import PostBackLink from "@/components/PostBackLink";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getPreviousPath } from "@/lib/navigation";
@@ -22,7 +22,6 @@ export default function SiteHeader({
   backLabel = "Index",
   isPost = false,
 }: SiteHeaderProps) {
-  const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
@@ -42,12 +41,12 @@ export default function SiteHeader({
         return;
       }
       const cameFromHome = backHref !== "/" && getPreviousPath(pathname) === "/";
-      router.push(cameFromHome ? "/" : backHref);
+      window.location.assign(cameFromHome ? "/" : backHref);
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isPost, backHref, pathname, router]);
+  }, [isPost, backHref, pathname]);
 
   return (
     <header className="site-header">

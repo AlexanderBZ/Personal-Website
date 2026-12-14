@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import PageLayout from "@/components/PageLayout";
 import PostActions from "@/components/PostActions";
+import PostBody from "@/components/PostBody";
 import SubscribeForm from "@/components/SubscribeForm";
 import {
   formatPostDate,
@@ -117,22 +118,7 @@ export default async function WritingPostPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: postJsonLd }}
       />
-      {blocks.map((block) =>
-        block.type === "paragraph" ? (
-          <p key={block.key}>{block.text}</p>
-        ) : (
-          <h2 key={block.key} id={block.id} className="section-heading">
-            <a
-              className="heading-anchor"
-              href={`#${block.id}`}
-              aria-label={`Link to ${block.heading}`}
-            >
-              #
-            </a>
-            {block.heading}
-          </h2>
-        ),
-      )}
+      <PostBody blocks={blocks} coverImage={post.coverImage} />
     </PageLayout>
   );
 }

@@ -2,6 +2,7 @@ import { Resend } from "resend";
 import {
   EMAIL_REGEX,
   formatPostDate,
+  isSafeImageUrl,
   type PostBlock,
   type WritingPost,
 } from "@/lib/format";
@@ -272,15 +273,75 @@ function renderPostEmailContent(post: WritingPost): {
   const ctaPrompt =
     "Have a thought, question, or disagreement? Just hit reply. I’d love to hear from you.";
 
-  const htmlBlocks = post.content.map((block: PostBlock) =>
-    typeof block === "string"
-      ? `<p style="margin:0 0 20px;">${escapeHtml(block)}</p>`
-      : `<h2 style="margin:32px 0 12px;font-size:20px;font-weight:600;line-height:26px;letter-spacing:-0.015em;color:#111111;">${escapeHtml(block.heading)}</h2>`,
-  );
+  const coverHtml =
+    post.coverImage?.url && isSafeImageUrl(post.coverImage.url)
+      ? `<p style="margin:0 0 24px;"><img src="${escapeHtml(
+          post.coverImage.url.startsWith("/")
+            ? `${SITE_CONFIG.url}${post.coverImage.url}`
+            : post.coverImage.url,
+        )}" alt="${escapeHtml(post.coverImage.alt || post.title)}" style="display:block;width:100%;height:auto;border-radius:8px;" /></p>`
+      : "";
 
-  const textBlocks = post.content.map((block: PostBlock) =>
-    typeof block === "string" ? block : `\n${block.heading}\n`,
-  );
+  const htmlBlocks = post.content.map((block: PostBlock) => {
+    if (typeof block === "string") {
+      return `<p style="margin:0 0 20px;">${escapeHtml(block)}</p>`;
+    }
+    if ("heading" in block) {
+      if (block.level === 3) {
+        return `<h3 style="margin:24px 0 10px;font-size:17px;font-weight:600;line-height:24px;color:#111111;">${escapeHtml(block.heading)}</h3>`;
+      }
+      return `<h2 style="margin:32px 0 12px;font-size:20px;font-weight:600;line-height:26px;letter-spacing:-0.015em;color:#111111;">${escapeHtml(block.heading)}</h2>`;
+    }
+    switch (block.type) {
+      case "quote":
+        return `<blockquote style="margin:0 0 20px;padding:4px 0 4px 16px;border-left:2px solid #d9d9d9;color:#555555;font-style:italic;">${escapeHtml(block.text)}</blockquote>`;
+      case "list": {
+        const tag = block.style === "ordered" ? "ol" : "ul";
+        const items = block.items
+          .map(
+            (item) =>
+              `<li style="margin:0 0 8px;">${escapeHtml(item)}</li>`,
+          )
+          .join("");
+        return `<${tag} style="margin:0 0 20px;padding-left:22px;">${items}</${tag}>`;
+      }
+      case "image": {
+        if (!isSafeImageUrl(block.url)) return "";
+        const src = block.url.startsWith("/")
+          ? `${SITE_CONFIG.url}${block.url}`
+          : block.url;
+        const caption = block.caption
+          ? `<p style="margin:8px 0 0;font-size:13px;color:#777777;text-align:center;">${escapeHtml(block.caption)}</p>`
+          : "";
+        return `<div style="margin:0 0 24px;"><img src="${escapeHtml(src)}" alt="${escapeHtml(block.alt ?? "")}" style="display:block;width:100%;height:auto;border-radius:8px;" />${caption}</div>`;
+      }
+      case "divider":
+        return `<hr style="margin:28px 0;border:0;border-top:1px solid #ebebeb;" />`;
+      case "code":
+        return `<pre style="margin:0 0 20px;padding:14px 16px;background-color:#f6f6f5;border-radius:6px;font-size:13px;line-height:20px;overflow-x:auto;"><code>${escapeHtml(block.code)}</code></pre>`;
+    }
+  });
+
+  const textBlocks = post.content.map((block: PostBlock) => {
+    if (typeof block === "string") return block;
+    if ("heading" in block) return `\n${block.heading}\n`;
+    switch (block.type) {
+      case "quote":
+        return `> ${block.text}`;
+      case "list":
+        return block.items
+          .map((item, idx) =>
+            block.style === "ordered" ? `${idx + 1}. ${item}` : `- ${item}`,
+          )
+          .join("\n");
+      case "image":
+        return block.caption ? `[Image: ${block.caption}]` : "[Image]";
+      case "divider":
+        return "---";
+      case "code":
+        return `\`\`\`\n${block.code}\n\`\`\``;
+    }
+  });
 
   const html = renderEmailLayout({
     preheader: summary || undefined,
@@ -288,7 +349,7 @@ function renderPostEmailContent(post: WritingPost): {
     title: post.title,
     subtitle: summary || undefined,
     byline: `${escapeHtml(SITE_CONFIG.name)} &nbsp;&middot;&nbsp; ${escapeHtml(formattedDate)}`,
-    bodyHtml: htmlBlocks.join(""),
+    bodyHtml: `${coverHtml}${htmlBlocks.join("")}`,
     ctaPrompt,
     ctaButton: { href: postUrl, label: `Read on ${SITE_CONFIG.displayHost}` },
     includeUnsubscribe: true,
