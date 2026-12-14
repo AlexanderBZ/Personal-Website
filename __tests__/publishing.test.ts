@@ -633,6 +633,24 @@ describe("Publishing and local blob storage", () => {
       });
       expect(postMeta.title).toBe("Shipping & Iterating <Fast>");
       expect(postMeta.description).toBe(`Notes on "local" & 'fast' publishing.`);
+      expect(postMeta.openGraph?.images).toEqual([
+        {
+          url: "/writing/shipping-local-first/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: "Shipping & Iterating <Fast>",
+          type: "image/png",
+        },
+      ]);
+      expect(postMeta.twitter?.images).toEqual([
+        {
+          url: "/writing/shipping-local-first/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: "Shipping & Iterating <Fast>",
+          type: "image/png",
+        },
+      ]);
 
       const postHtml = renderToStaticMarkup(
         await WritingPostPage({
