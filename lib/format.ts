@@ -124,12 +124,23 @@ export function parsePostContent(content: PostBlock[]): {
   return { sections, blocks };
 }
 
+/** Estimates reading time in minutes (minimum 1) at 220 words per minute. */
+export function getReadingMinutes(content: PostBlock[]): number {
+  const words = content
+    .map((block) => (typeof block === "string" ? block : block.heading))
+    .join(" ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return Math.max(1, Math.round(words / 220));
+}
+
 /** Maps `WritingPost[]` into items for `<SectionList />`. */
 export function toPostListItems(posts: WritingPost[]): PostListItem[] {
   return posts.map((post) => ({
     id: post.id,
     title: post.title,
-    meta: formatNumericDate(post.date),
+    meta: formatPostDate(post.date),
     dateTime: post.date,
     href: `/writing/${post.id}`,
   }));

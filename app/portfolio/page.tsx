@@ -17,10 +17,14 @@ export default function PortfolioPage() {
   return (
     <PageLayout
       title="Portfolio"
+      meta={
+        <p className="page-subtitle">
+          Founders and teams I&rsquo;ve backed early.
+        </p>
+      }
       after={<SectionList title="Angel Investments" items={investmentItems} />}
     >
       {investments.length === 0 ? <p>No investments listed yet.</p> : null}
     </PageLayout>
   );
 }
-

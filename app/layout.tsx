@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Geist } from "next/font/google";
 import NavigationTracker from "@/components/NavigationTracker";
 import { SITE_CONFIG } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({
+const geist = Geist({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600"],
+  variable: "--font-geist",
   display: "swap",
 });
 
@@ -48,13 +49,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={inter.variable}
+      className={geist.variable}
       data-scroll-behavior="smooth"
+      suppressHydrationWarning
     >
       <body className="min-h-screen">
         <NavigationTracker />
         <div className="site-container">
-          <main>{children}</main>
+          <main id="top">{children}</main>
         </div>
       </body>
     </html>

@@ -18,7 +18,7 @@ export const SITE_CONFIG = {
   url: SITE_URL,
   displayHost: SITE_URL.replace(/^https?:\/\/(www\.)?/, ""),
   description:
-    "Builder. Angel Investor. Optimist. Helping founders go from -1 to 0 with ideas, beta testing, customer intros, and occasional angel checks.",
+    "Builder. Angel Investor. Optimist. Helping founders go from -1 to 0 with product, UX, customer intros, and occasional angel checks.",
   location: "San Francisco",
   timeZone: "America/Los_Angeles",
   themeColor: "#fdfdfc",
@@ -26,6 +26,7 @@ export const SITE_CONFIG = {
   contactPrompts: CONTACT_PROMPTS,
   links: {
     linkedin: "https://www.linkedin.com/in/alexander-zwerner/",
+    github: "https://github.com/AlexanderBZ",
     x: "https://x.com/hey_zwerner",
     email: EMAIL_ADDRESS,
     mailto: `mailto:${EMAIL_ADDRESS}?subject=${encodeURIComponent(

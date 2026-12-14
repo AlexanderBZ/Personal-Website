@@ -12,6 +12,7 @@ import {
 export {
   formatLongDate,
   formatPostDate,
+  getReadingMinutes,
   getTodayIso,
   isPostPublished,
   isValidIsoDate,

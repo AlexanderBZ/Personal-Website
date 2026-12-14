@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import PageLayout from "@/components/PageLayout";
 import SectionList from "@/components/SectionList";
-import SiteFooter from "@/components/SiteFooter";
 import { getAllPosts, toPostListItems } from "@/lib/posts";
 import { createPageMetadata } from "@/lib/site";
 
@@ -19,12 +18,12 @@ export default async function WritingPage() {
   return (
     <PageLayout
       title="Writing"
-      after={
-        <>
-          <SectionList title="All posts" items={postItems} />
-          <SiteFooter />
-        </>
+      meta={
+        <p className="page-subtitle">
+          Notes on technology, markets, and building.
+        </p>
       }
+      after={<SectionList title="All posts" items={postItems} />}
     >
       {posts.length === 0 ? <p>No posts yet.</p> : null}
     </PageLayout>

@@ -13,9 +13,6 @@ Automatically rendered by `PageLayout`. Only use directly if building a custom l
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `backHref` | `string` | No | Where the back button goes, defaults to "/" |
-| `backLabel` | `string` | No | Text next to the back arrow, defaults to "Index" |
-| `title` | `string` | No | Post title, shown at the top of the table of contents once scrolled. |
 | `items` | `PostSection[]` | No | Section headings for the table of contents. Hidden when empty. |
 
 ## Do

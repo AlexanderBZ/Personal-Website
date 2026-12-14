@@ -42,7 +42,7 @@ export interface TokenMeta {
   /** CSS custom property name, e.g. `--body-color`. */
   name: string;
   /** Token category for grouping in docs and CLI output. */
-  category: "color" | "typography";
+  category: "color" | "typography" | "other";
   /** Human/agent-readable description of when to use this token. */
   usage: string;
 }
@@ -92,51 +92,67 @@ export const CHECK_CONFIG = {
 export const TOKEN_METADATA: Record<string, Omit<TokenMeta, "name">> = {
   "--font-fallback": {
     category: "typography",
-    usage: "System UI fallback font stack used behind Inter.",
+    usage: "System UI fallback font stack used behind Geist.",
   },
   "--font-primary": {
     category: "typography",
-    usage: "Primary sans-serif font stack (Inter via next/font + fallback).",
-  },
-  "--body-color": {
-    category: "color",
-    usage: "Primary text and heading ink color on light ground.",
-  },
-  "--body-color-hover": {
-    category: "color",
-    usage: "Hover ink color for subtle navigation controls (back link, TOC title).",
+    usage: "Primary sans-serif font stack (Geist via next/font + fallback).",
   },
   "--body-bg": {
     category: "color",
-    usage: "Page background surface color (warm off-white paper).",
+    usage: "Page background surface color (warm off-white paper in light, warm charcoal in dark).",
+  },
+  "--bg-elev": {
+    category: "color",
+    usage: "Elevated surface color for cards, inputs, and prompt drawers.",
+  },
+  "--body-color": {
+    category: "color",
+    usage: "Primary text and heading ink color.",
+  },
+  "--body-color-hover": {
+    category: "color",
+    usage: "Hover ink color for subtle navigation controls (back link, interactive labels).",
   },
   "--muted": {
     category: "color",
     usage: "Secondary metadata, timestamps, subtle labels, and inactive links.",
   },
+  "--muted-subtle": {
+    category: "color",
+    usage: "Tertiary/quiet ink color for placeholders, anchor hashes, and subtle hints.",
+  },
   "--hairline": {
     category: "color",
-    usage: "1px horizontal dividers between list rows and section headings.",
+    usage: "1px horizontal dividers between list rows, borders, and sticky header.",
   },
   "--divider-color": {
     category: "color",
-    usage: "Short 50px editorial divider rule above footer and end-of-post subscribe blocks.",
+    usage: "Short 50px editorial divider rule above the home page footer.",
   },
   "--underline": {
     category: "color",
-    usage: "Default hairline underline for `.basic-link` and hovered input bottom borders.",
+    usage: "Default hairline underline for `.basic-link` and inline triggers.",
   },
   "--underline-hover": {
     category: "color",
     usage: "Darkened underline color on hover or expanded trigger state.",
   },
+  "--hover": {
+    category: "color",
+    usage: "Subtle surface tint on button/icon hover states.",
+  },
   "--input-border": {
     category: "color",
-    usage: "Default bottom border for minimal underline form inputs.",
+    usage: "Default border for underline and card form inputs.",
   },
   "--selection-bg": {
     category: "color",
     usage: "Text selection highlight background.",
+  },
+  "--selection-fg": {
+    category: "color",
+    usage: "Text selection highlight foreground ink.",
   },
   "--focus-color": {
     category: "color",
@@ -149,6 +165,42 @@ export const TOKEN_METADATA: Record<string, Omit<TokenMeta, "name">> = {
   "--accent-bridge": {
     category: "color",
     usage: "International Orange brand accent for the Golden Gate Bridge icon in `LocalTime`.",
+  },
+  "--text-xs": {
+    category: "typography",
+    usage: "12px micro label size (TOC labels, tooltips, uppercase micro labels).",
+  },
+  "--text-sm": {
+    category: "typography",
+    usage: "13px metadata size (dates, reading time, footer, TOC links, row meta).",
+  },
+  "--text-ui": {
+    category: "typography",
+    usage: "14px UI control size (back links, buttons, form inputs, prompt drawer).",
+  },
+  "--text-base": {
+    category: "typography",
+    usage: "15px base reading prose and list row title size.",
+  },
+  "--text-h2": {
+    category: "typography",
+    usage: "17px essay section heading (`h2.section-heading`) size.",
+  },
+  "--text-h1": {
+    category: "typography",
+    usage: "24px index subpage heading (`Writing`, `Portfolio`) size.",
+  },
+  "--text-title": {
+    category: "typography",
+    usage: "28px essay title (`h1` on `/writing/[id]`) size.",
+  },
+  "--ease": {
+    category: "other",
+    usage: "Standard easing curve for micro-interactions (hover, focus, theme toggle).",
+  },
+  "--w": {
+    category: "other",
+    usage: "600px unified reading column max-width across all public pages.",
   },
 };
 
@@ -354,6 +406,86 @@ export function TocExample() {
 
 export function TimeBadge() {
   return <LocalTime />;
+}`,
+  },
+  {
+    name: "ThemeToggle",
+    sourcePath: "components/ThemeToggle.tsx",
+    importPath: "@/components/ThemeToggle",
+    summary:
+      "Half-circle light/dark theme toggle persisted to `localStorage` (`az-theme`).",
+    usage:
+      "Rendered in the home `.top-row` and inside `SiteHeader` on all subpages.",
+    dos: [
+      "Use `ThemeToggle` whenever a page needs theme switching.",
+    ],
+    donts: [
+      "Do not duplicate theme toggle state or `localStorage` keys outside `ThemeToggle`.",
+    ],
+    example: `import ThemeToggle from "@/components/ThemeToggle";
+
+export function TopBarActions() {
+  return <ThemeToggle />;
+}`,
+  },
+  {
+    name: "SiteHeader",
+    sourcePath: "components/SiteHeader.tsx",
+    importPath: "@/components/SiteHeader",
+    summary:
+      "Sticky frosted 60px top bar for subpages with `PostBackLink`, `ThemeToggle`, and post reading progress.",
+    usage:
+      "Rendered automatically by `PageLayout`. On post pages (`isPost`), adds a 2px reading progress bar, scroll-revealed post title, copy-link button, and `Esc` back shortcut.",
+    dos: [
+      "Use `PageLayout` props (`backHref`, `backLabel`, `isPost`, `title`) instead of rendering `SiteHeader` manually.",
+    ],
+    donts: [
+      "Do not render `SiteHeader` on the homepage (`/`), which uses `.top-row`.",
+    ],
+    example: `import SiteHeader from "@/components/SiteHeader";
+
+export function SubpageHeader() {
+  return <SiteHeader backHref="/" backLabel="Index" />;
+}`,
+  },
+  {
+    name: "EmailPrompt",
+    sourcePath: "components/EmailPrompt.tsx",
+    importPath: "@/components/EmailPrompt",
+    summary:
+      "Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with an expanding 3-question drawer.",
+    usage:
+      "Rendered inside the homepage intro article (`app/page.tsx`).",
+    dos: [
+      "Keep external links using `SITE_CONFIG.links` with `rel=\"noopener noreferrer\"`.",
+    ],
+    donts: [
+      "Do not add `(copy)` clutter next to the `email` trigger.",
+    ],
+    example: `import EmailPrompt from "@/components/EmailPrompt";
+
+export function IntroContact() {
+  return <EmailPrompt />;
+}`,
+  },
+  {
+    name: "PostActions",
+    sourcePath: "components/PostActions.tsx",
+    importPath: "@/components/PostActions",
+    summary:
+      "End-of-post `Share on X` and `Copy link` pill buttons with toast confirmation.",
+    usage:
+      "Rendered inside `PageLayout`'s `after` prop on `/writing/[id]` above `<SubscribeForm variant=\"block\" />`.",
+    dos: [
+      "Pass the essay `title` prop so the X share intent pre-fills the essay title and `@hey_zwerner`.",
+    ],
+    donts: [
+      "Do not render `PostActions` on index or portfolio pages.",
+    ],
+    example: `import PostActions from "@/components/PostActions";
+
+export function EndOfPost() {
+  return <PostActions title="Labs Don't Eat Everything" />;
 }`,
   },
 ];

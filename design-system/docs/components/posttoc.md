@@ -13,7 +13,6 @@ Rendered automatically by `PostAside` / `PageLayout` when `tocItems` is non-empt
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `title` | `string` | No | Post title, shown at the top of the table of contents once scrolled. |
 | `items` | `PostSection[]` | Yes | Section headings for the table of contents. |
 
 ## Do

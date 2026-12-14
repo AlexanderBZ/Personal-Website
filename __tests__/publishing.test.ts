@@ -33,6 +33,7 @@ vi.mock("next/navigation", () => ({
   notFound: () => mockNotFound(),
   permanentRedirect: (url: string) => mockPermanentRedirect(url),
   usePathname: () => null,
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock("@vercel/blob", () => ({
@@ -616,7 +617,7 @@ describe("Publishing and local blob storage", () => {
       const homeHtml = renderToStaticMarkup(await Home());
       expect(homeHtml).toContain('href="/writing/shipping-local-first"');
       expect(homeHtml).toContain("Shipping &amp; Iterating &lt;Fast&gt;");
-      expect(homeHtml).toContain('<time dateTime="2026-11-11">11/11/2026</time>');
+      expect(homeHtml).toContain('<time dateTime="2026-11-11">Nov 11, 2026</time>');
 
       // 2. Writing index lists the post instead of the empty message
       const writingHtml = renderToStaticMarkup(await WritingPage());
@@ -639,9 +640,10 @@ describe("Publishing and local blob storage", () => {
         }),
       );
       expect(postHtml).toContain("<h1>Shipping &amp; Iterating &lt;Fast&gt;</h1>");
-      expect(postHtml).toContain("11 November, 2026");
+      expect(postHtml).toContain("Nov 11, 2026");
       expect(postHtml).toContain("Opening paragraph for the essay.");
-      expect(postHtml).toContain('<h2 id="first-principles"><span>First Principles</span></h2>');
+      expect(postHtml).toContain('<h2 id="first-principles" class="section-heading">');
+      expect(postHtml).toContain("First Principles</h2>");
       expect(postHtml).toContain('href="#first-principles"');
 
       const ogResponse = await PostOpenGraphImage({

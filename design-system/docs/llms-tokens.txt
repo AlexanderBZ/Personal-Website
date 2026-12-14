@@ -6,21 +6,34 @@
 
 | Token | Category | Value | Usage |
 | --- | --- | --- | --- |
-| `--font-fallback` | typography | `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | System UI fallback font stack used behind Inter. |
-| `--font-primary` | typography | `var(--font-inter), var(--font-fallback)` | Primary sans-serif font stack (Inter via next/font + fallback). |
-| `--body-color` | color | `#111` | Primary text and heading ink color on light ground. |
-| `--body-color-hover` | color | `rgba(17, 17, 17, 0.85)` | Hover ink color for subtle navigation controls (back link, TOC title). |
-| `--body-bg` | color | `#fdfdfc` | Page background surface color (warm off-white paper). |
-| `--muted` | color | `rgba(0, 0, 0, 0.4)` | Secondary metadata, timestamps, subtle labels, and inactive links. |
-| `--hairline` | color | `#f2f2f2` | 1px horizontal dividers between list rows and section headings. |
-| `--divider-color` | color | `#ededed` | Short 50px editorial divider rule above footer and end-of-post subscribe blocks. |
-| `--underline` | color | `#d9d9d9` | Default hairline underline for `.basic-link` and hovered input bottom borders. |
-| `--underline-hover` | color | `#666` | Darkened underline color on hover or expanded trigger state. |
-| `--input-border` | color | `#e5e5e5` | Default bottom border for minimal underline form inputs. |
-| `--selection-bg` | color | `#ededed` | Text selection highlight background. |
-| `--focus-color` | color | `rgba(0, 122, 255, 0.5)` | Accessible `:focus-visible` outline and input focus ring color. |
+| `--font-fallback` | typography | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | System UI fallback font stack used behind Geist. |
+| `--font-primary` | typography | `var(--font-geist), var(--font-fallback)` | Primary sans-serif font stack (Geist via next/font + fallback). |
+| `--body-bg` | color | `#fdfdfc` | Page background surface color (warm off-white paper in light, warm charcoal in dark). |
+| `--bg-elev` | color | `#ffffff` | Elevated surface color for cards, inputs, and prompt drawers. |
+| `--body-color` | color | `#161514` | Primary text and heading ink color. |
+| `--body-color-hover` | color | `rgba(22, 21, 20, 0.85)` | Hover ink color for subtle navigation controls (back link, interactive labels). |
+| `--muted` | color | `#6b6865` | Secondary metadata, timestamps, subtle labels, and inactive links. |
+| `--muted-subtle` | color | `#9e9a95` | Tertiary/quiet ink color for placeholders, anchor hashes, and subtle hints. |
+| `--hairline` | color | `rgba(22, 21, 20, 0.09)` | 1px horizontal dividers between list rows, borders, and sticky header. |
+| `--divider-color` | color | `rgba(22, 21, 20, 0.09)` | Short 50px editorial divider rule above the home page footer. |
+| `--underline` | color | `rgba(22, 21, 20, 0.22)` | Default hairline underline for `.basic-link` and inline triggers. |
+| `--underline-hover` | color | `rgba(22, 21, 20, 0.85)` | Darkened underline color on hover or expanded trigger state. |
+| `--hover` | color | `rgba(22, 21, 20, 0.04)` | Subtle surface tint on button/icon hover states. |
+| `--input-border` | color | `rgba(22, 21, 20, 0.22)` | Default border for underline and card form inputs. |
+| `--selection-bg` | color | `#161514` | Text selection highlight background. |
+| `--selection-fg` | color | `#fdfdfc` | Text selection highlight foreground ink. |
+| `--focus-color` | color | `rgba(22, 21, 20, 0.22)` | Accessible `:focus-visible` outline and input focus ring color. |
 | `--error-color` | color | `#b91c1c` | Validation error text, invalid input borders, and destructive hover states. |
-| `--accent-bridge` | color | `#c0362c` | International Orange brand accent for the Golden Gate Bridge icon in `LocalTime`. |
+| `--accent-bridge` | color | `#c84b31` | International Orange brand accent for the Golden Gate Bridge icon in `LocalTime`. |
+| `--text-xs` | typography | `12px` | 12px micro label size (TOC labels, tooltips, uppercase micro labels). |
+| `--text-sm` | typography | `13px` | 13px metadata size (dates, reading time, footer, TOC links, row meta). |
+| `--text-ui` | typography | `14px` | 14px UI control size (back links, buttons, form inputs, prompt drawer). |
+| `--text-base` | typography | `15px` | 15px base reading prose and list row title size. |
+| `--text-h2` | typography | `17px` | 17px essay section heading (`h2.section-heading`) size. |
+| `--text-h1` | typography | `24px` | 24px index subpage heading (`Writing`, `Portfolio`) size. |
+| `--text-title` | typography | `28px` | 28px essay title (`h1` on `/writing/[id]`) size. |
+| `--ease` | other | `cubic-bezier(0.22, 1, 0.36, 1)` | Standard easing curve for micro-interactions (hover, focus, theme toggle). |
+| `--w` | other | `600px` | 600px unified reading column max-width across all public pages. |
 
 ## CSS Primitives
 

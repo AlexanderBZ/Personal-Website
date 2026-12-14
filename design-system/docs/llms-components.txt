@@ -18,13 +18,14 @@ Wrap every public subpage (everything except `/` and `/studio`) in `PageLayout`.
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `title` | `string` | Yes | — |
-| `meta` | `ReactNode` | No | Optional subtitle/date element rendered inside the `<header>` below `<h1>`. |
-| `tocTitle` | `string` | No | Optional Table of Contents heading title (typically `title` for long-form posts). |
+| `preTitle` | `ReactNode` | No | Optional element rendered above `<h1>` (e.g. date on post pages). |
+| `meta` | `ReactNode` | No | Optional subtitle or byline element rendered inside `<header>` below `<h1>`. |
 | `tocItems` | `PostSection[]` | No | Optional Table of Contents section items for the left aside. |
 | `backHref` | `string` | No | Custom back link destination (defaults to `"/"`). |
 | `backLabel` | `string` | No | Custom back link label (defaults to `"Index"`). |
-| `children` | `ReactNode` | No | Article body content rendered inside `<article className="article">`. |
-| `after` | `ReactNode` | No | Additional sections rendered below `<article>` (e.g., `<SectionList />`). |
+| `isPost` | `boolean` | No | Enables blog-post typography, reading progress bar, and header title reveal. |
+| `children` | `ReactNode` | No | Article body content rendered inside `<article>`. |
+| `after` | `ReactNode` | No | Additional sections rendered below `<article>` (e.g., `<SectionList />`, `<SubscribeForm />`). |
 
 ## Do
 
@@ -212,9 +213,6 @@ Automatically rendered by `PageLayout`. Only use directly if building a custom l
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `backHref` | `string` | No | Where the back button goes, defaults to "/" |
-| `backLabel` | `string` | No | Text next to the back arrow, defaults to "Index" |
-| `title` | `string` | No | Post title, shown at the top of the table of contents once scrolled. |
 | `items` | `PostSection[]` | No | Section headings for the table of contents. Hidden when empty. |
 
 ## Do
@@ -290,7 +288,6 @@ Rendered automatically by `PostAside` / `PageLayout` when `tocItems` is non-empt
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `title` | `string` | No | Post title, shown at the top of the table of contents once scrolled. |
 | `items` | `PostSection[]` | Yes | Section headings for the table of contents. |
 
 ## Do
@@ -348,6 +345,152 @@ import LocalTime from "@/components/LocalTime";
 
 export function TimeBadge() {
   return <LocalTime />;
+}
+```
+
+---
+
+# ThemeToggle
+
+> Half-circle light/dark theme toggle persisted to `localStorage` (`az-theme`).
+
+- **Import**: `import ThemeToggle from "@/components/ThemeToggle";`
+- **Source**: `components/ThemeToggle.tsx`
+
+## Usage
+
+Rendered in the home `.top-row` and inside `SiteHeader` on all subpages.
+
+## Props
+
+This component takes no props.
+
+## Do
+
+- Use `ThemeToggle` whenever a page needs theme switching.
+
+## Don't
+
+- Do not duplicate theme toggle state or `localStorage` keys outside `ThemeToggle`.
+
+## Example
+
+```tsx
+import ThemeToggle from "@/components/ThemeToggle";
+
+export function TopBarActions() {
+  return <ThemeToggle />;
+}
+```
+
+---
+
+# SiteHeader
+
+> Sticky frosted 60px top bar for subpages with `PostBackLink`, `ThemeToggle`, and post reading progress.
+
+- **Import**: `import SiteHeader from "@/components/SiteHeader";`
+- **Source**: `components/SiteHeader.tsx`
+
+## Usage
+
+Rendered automatically by `PageLayout`. On post pages (`isPost`), adds a 2px reading progress bar, scroll-revealed post title, copy-link button, and `Esc` back shortcut.
+
+## Props
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `backHref` | `string` | No | — |
+| `backLabel` | `string` | No | — |
+| `isPost` | `boolean` | No | Enables the copy-link icon button and `Esc` back shortcut on post pages. |
+
+## Do
+
+- Use `PageLayout` props (`backHref`, `backLabel`, `isPost`, `title`) instead of rendering `SiteHeader` manually.
+
+## Don't
+
+- Do not render `SiteHeader` on the homepage (`/`), which uses `.top-row`.
+
+## Example
+
+```tsx
+import SiteHeader from "@/components/SiteHeader";
+
+export function SubpageHeader() {
+  return <SiteHeader backHref="/" backLabel="Index" />;
+}
+```
+
+---
+
+# EmailPrompt
+
+> Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with an expanding 3-question drawer.
+
+- **Import**: `import EmailPrompt from "@/components/EmailPrompt";`
+- **Source**: `components/EmailPrompt.tsx`
+
+## Usage
+
+Rendered inside the homepage intro article (`app/page.tsx`).
+
+## Props
+
+This component takes no props.
+
+## Do
+
+- Keep external links using `SITE_CONFIG.links` with `rel="noopener noreferrer"`.
+
+## Don't
+
+- Do not add `(copy)` clutter next to the `email` trigger.
+
+## Example
+
+```tsx
+import EmailPrompt from "@/components/EmailPrompt";
+
+export function IntroContact() {
+  return <EmailPrompt />;
+}
+```
+
+---
+
+# PostActions
+
+> End-of-post `Share on X` and `Copy link` pill buttons with toast confirmation.
+
+- **Import**: `import PostActions from "@/components/PostActions";`
+- **Source**: `components/PostActions.tsx`
+
+## Usage
+
+Rendered inside `PageLayout`'s `after` prop on `/writing/[id]` above `<SubscribeForm variant="block" />`.
+
+## Props
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | Yes | — |
+
+## Do
+
+- Pass the essay `title` prop so the X share intent pre-fills the essay title and `@hey_zwerner`.
+
+## Don't
+
+- Do not render `PostActions` on index or portfolio pages.
+
+## Example
+
+```tsx
+import PostActions from "@/components/PostActions";
+
+export function EndOfPost() {
+  return <PostActions title="Labs Don't Eat Everything" />;
 }
 ```
 
