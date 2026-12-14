@@ -6,6 +6,7 @@ import type { PostStatus } from "@/lib/format";
 import {
   ArrowLeftIcon,
   MoreHorizontalIcon,
+  PrinterIcon,
   RedoIcon,
   TrashIcon,
   UndoIcon,
@@ -25,6 +26,7 @@ interface StudioTopBarProps {
   onUndo: () => void;
   onRedo: () => void;
   onPreview: () => void;
+  onPrint: () => void;
   onOpenPublish: () => void;
   onRetrySave: () => void;
   onOpenDelete: () => void;
@@ -33,10 +35,12 @@ interface StudioTopBarProps {
 function TopBarOverflowMenu({
   postStatus,
   selectedPostId,
+  onPrint,
   onOpenDelete,
 }: {
   postStatus: PostStatus;
   selectedPostId: string | null;
+  onPrint: () => void;
   onOpenDelete: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -60,8 +64,6 @@ function TopBarOverflowMenu({
     };
   }, [menuOpen]);
 
-  if (!selectedPostId) return null;
-
   return (
     <div className="studio-popover-anchor" ref={menuRef}>
       <button
@@ -78,33 +80,47 @@ function TopBarOverflowMenu({
 
       {menuOpen ? (
         <div className="studio-popover studio-popover-right" role="menu">
-          {postStatus === "published" ? (
-            <>
-              <Link
-                href={`/writing/${selectedPostId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="studio-popover-item"
-                role="menuitem"
-                onClick={() => setMenuOpen(false)}
-              >
-                View live ↗
-              </Link>
-              <div className="studio-popover-divider" />
-            </>
+          {selectedPostId && postStatus === "published" ? (
+            <Link
+              href={`/writing/${selectedPostId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="studio-popover-item"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+            >
+              View live ↗
+            </Link>
           ) : null}
           <button
             type="button"
-            className="studio-popover-item is-danger"
+            className="studio-popover-item"
             role="menuitem"
             onClick={() => {
               setMenuOpen(false);
-              onOpenDelete();
+              onPrint();
             }}
           >
-            <TrashIcon size={15} />
-            <span>Delete Article</span>
+            <PrinterIcon size={15} />
+            <span>Print Article</span>
           </button>
+          {selectedPostId ? (
+            <>
+              <div className="studio-popover-divider" />
+              <button
+                type="button"
+                className="studio-popover-item is-danger"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenDelete();
+                }}
+              >
+                <TrashIcon size={15} />
+                <span>Delete Article</span>
+              </button>
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -125,6 +141,7 @@ export function StudioTopBar({
   onUndo,
   onRedo,
   onPreview,
+  onPrint,
   onOpenPublish,
   onRetrySave,
   onOpenDelete,
@@ -222,6 +239,7 @@ export function StudioTopBar({
         <TopBarOverflowMenu
           postStatus={postStatus}
           selectedPostId={selectedPostId}
+          onPrint={onPrint}
           onOpenDelete={onOpenDelete}
         />
       </div>
