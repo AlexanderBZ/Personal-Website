@@ -5,18 +5,19 @@ import type { PostSection } from "@/lib/format";
 import { captureClientEvent } from "@/lib/posthog-client";
 
 interface PostTocProps {
-  /** Post title, shown at the top of the table of contents once scrolled. */
-  title?: string;
   /** Section headings for the table of contents. */
   items: PostSection[];
 }
 
 /**
- * Sticky table of contents for writing pages that highlights the section in view.
+ * Sticky table of contents for writing pages that highlights the section in view,
+ * defaulting to the first heading on load and snapping to the final heading at the
+ * bottom of the page.
  */
-export default function PostToc({ title, items }: PostTocProps) {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [scrolled, setScrolled] = useState(false);
+export default function PostToc({ items }: PostTocProps) {
+  const [activeId, setActiveId] = useState<string | null>(
+    () => items[0]?.id ?? null,
+  );
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -25,14 +26,20 @@ export default function PostToc({ title, items }: PostTocProps) {
 
     const updateScrollState = () => {
       frameId = null;
-      setScrolled(window.scrollY > 80);
 
-      // Active section = the last heading that has scrolled past the top third.
-      const threshold = window.innerHeight / 3;
-      let current: string | null = null;
+      const atBottom =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 24;
+
+      if (atBottom) {
+        setActiveId(items[items.length - 1]?.id ?? null);
+        return;
+      }
+
+      let current: string = items[0].id;
       for (const { id } of items) {
         const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= threshold) current = id;
+        if (el && el.getBoundingClientRect().top < 140) current = id;
       }
       setActiveId(current);
     };
@@ -45,8 +52,10 @@ export default function PostToc({ title, items }: PostTocProps) {
 
     updateScrollState();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       if (frameId !== null) {
         window.cancelAnimationFrame(frameId);
       }
@@ -56,22 +65,8 @@ export default function PostToc({ title, items }: PostTocProps) {
   if (items.length === 0) return null;
 
   return (
-    <nav
-      className="post-toc"
-      aria-label="Table of contents"
-      data-scrolled={scrolled}
-    >
-      {title ? (
-        <button
-          type="button"
-          className="post-toc-title"
-          data-active={activeId === null}
-          tabIndex={scrolled ? 0 : -1}
-          onClick={() => window.scrollTo({ top: 0 })}
-        >
-          {title}
-        </button>
-      ) : null}
+    <nav className="post-toc" aria-label="Table of contents">
+      <div className="post-toc-label">On this page</div>
       <ul>
         {items.map((item) => (
           <li key={item.id} data-active={activeId === item.id}>

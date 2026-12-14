@@ -360,9 +360,9 @@ export function PreviewOverlay({
             }}
           >
             <PageLayout
+              isPost
               title={displayTitle}
               meta={<time dateTime={date}>{formatLongDate(date)}</time>}
-              tocTitle={displayTitle}
               tocItems={sections}
               backHref="/writing"
               backLabel="Writing"

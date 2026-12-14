@@ -4,6 +4,7 @@ import {
   formatLongDate,
   formatNumericDate,
   formatPostDate,
+  getReadingMinutes,
   getTodayIso,
   isPostPublished,
   isValidIsoDate,
@@ -127,11 +128,12 @@ describe("lib/format", () => {
         {
           id: "hello-again",
           title: "Hello Again",
-          meta: "04/05/2026",
+          meta: "Apr 5, 2026",
           dateTime: "2026-04-05",
           href: "/writing/hello-again",
         },
       ]);
+      expect(getReadingMinutes(posts[0].content)).toBe(1);
     });
   });
 

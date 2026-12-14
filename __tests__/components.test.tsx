@@ -5,6 +5,7 @@ const mockUsePathname = vi.fn<() => string | null>(() => null);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockUsePathname(),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 import ErrorPage from "@/app/error";
@@ -135,9 +136,10 @@ describe("UI Components", () => {
     it("renders page layout with back link, table of contents, and body content", () => {
       const html = renderToStaticMarkup(
         <PageLayout
+          isPost
+          preTitle={<time dateTime="2026-11-11">Nov 11, 2026</time>}
           title="Sample Essay"
-          meta={<time dateTime="2026-11-11">11 November, 2026</time>}
-          tocTitle="Sample Essay"
+          meta={<span className="article-read-time">Alexander Zwerner · 1 min read</span>}
           tocItems={[{ id: "part-1", label: "Part 1" }]}
         >
           <p>Essay body paragraph.</p>
@@ -208,20 +210,16 @@ describe("UI Components", () => {
       expect(fromHomeHtml).toContain("Index");
     });
 
-    it("renders PostAside without TOC when items are empty and with TOC when provided", () => {
+    it("renders PostAside as empty when items are empty and with TOC when provided", () => {
       const withoutToc = renderToStaticMarkup(<PostAside />);
-      expect(withoutToc).toContain('href="/"');
-      expect(withoutToc).not.toContain('aria-label="Table of contents"');
+      expect(withoutToc).toBe("");
 
       const withToc = renderToStaticMarkup(
-        <PostAside
-          title="My Essay"
-          items={[{ id: "intro", label: "Intro" }]}
-        />,
+        <PostAside items={[{ id: "intro", label: "Intro" }]} />,
       );
       expect(withToc).toContain('aria-label="Table of contents"');
       expect(withToc).toContain('href="#intro"');
-      expect(withToc).toContain("My Essay");
+      expect(withToc).toContain("On this page");
     });
 
     it("renders NavigationTracker as null", () => {

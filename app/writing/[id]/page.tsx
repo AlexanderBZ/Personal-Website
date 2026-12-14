@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import PageLayout from "@/components/PageLayout";
+import PostActions from "@/components/PostActions";
 import PostBody from "@/components/PostBody";
 import SubscribeForm from "@/components/SubscribeForm";
 import {
-  formatLongDate,
+  formatPostDate,
   getAllPosts,
   getPostById,
   getPostRedirectByPreviousId,
+  getReadingMinutes,
   parsePostContent,
 } from "@/lib/posts";
 import {
@@ -64,6 +66,7 @@ export default async function WritingPostPage({
   }
 
   const { sections, blocks } = parsePostContent(post.content);
+  const readingMinutes = getReadingMinutes(post.content);
   const postUrl = getPostUrl(post.id);
   const postJsonLd = serializeJsonLd({
     "@context": "https://schema.org",
@@ -92,13 +95,24 @@ export default async function WritingPostPage({
 
   return (
     <PageLayout
+      isPost
       title={post.title}
-      meta={<time dateTime={post.date}>{formatLongDate(post.date)}</time>}
-      tocTitle={post.title}
+      meta={
+        <span className="article-read-time">
+          {SITE_CONFIG.name} ·{" "}
+          <time dateTime={post.date}>{formatPostDate(post.date)}</time> ·{" "}
+          {readingMinutes} min read
+        </span>
+      }
       tocItems={sections}
       backHref="/writing"
       backLabel="Writing"
-      after={<SubscribeForm variant="block" />}
+      after={
+        <>
+          <PostActions title={post.title} />
+          <SubscribeForm variant="block" />
+        </>
+      }
     >
       <script
         type="application/ld+json"

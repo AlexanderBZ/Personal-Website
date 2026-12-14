@@ -14,13 +14,14 @@ Wrap every public subpage (everything except `/` and `/studio`) in `PageLayout`.
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `title` | `string` | Yes | — |
-| `meta` | `ReactNode` | No | Optional subtitle/date element rendered inside the `<header>` below `<h1>`. |
-| `tocTitle` | `string` | No | Optional Table of Contents heading title (typically `title` for long-form posts). |
+| `preTitle` | `ReactNode` | No | Optional element rendered above `<h1>` (e.g. date on post pages). |
+| `meta` | `ReactNode` | No | Optional subtitle or byline element rendered inside `<header>` below `<h1>`. |
 | `tocItems` | `PostSection[]` | No | Optional Table of Contents section items for the left aside. |
 | `backHref` | `string` | No | Custom back link destination (defaults to `"/"`). |
 | `backLabel` | `string` | No | Custom back link label (defaults to `"Index"`). |
-| `children` | `ReactNode` | No | Article body content rendered inside `<article className="article">`. |
-| `after` | `ReactNode` | No | Additional sections rendered below `<article>` (e.g., `<SectionList />`). |
+| `isPost` | `boolean` | No | Enables blog-post typography, reading progress bar, and header title reveal. |
+| `children` | `ReactNode` | No | Article body content rendered inside `<article>`. |
+| `after` | `ReactNode` | No | Additional sections rendered below `<article>` (e.g., `<SectionList />`, `<SubscribeForm />`). |
 
 ## Do
 

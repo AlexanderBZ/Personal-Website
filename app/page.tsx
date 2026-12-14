@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+import EmailPrompt from "@/components/EmailPrompt";
 import SectionList from "@/components/SectionList";
 import SiteFooter from "@/components/SiteFooter";
+import ThemeToggle from "@/components/ThemeToggle";
 import { formatPostDate, getAllPosts, toPostListItems } from "@/lib/posts";
 import { serializeJsonLd, SITE_CONFIG } from "@/lib/site";
 
@@ -51,16 +52,17 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: homeJsonLd }}
       />
-      <article className="article">
+      <div className="top-row">
+        <a
+          href="#top"
+          className="site-mark"
+          aria-label={SITE_CONFIG.name}
+        />
+        <ThemeToggle />
+      </div>
+
+      <article className="article article-home">
         <header>
-          <Image
-            className="site-logo"
-            src="/logo.svg"
-            alt=""
-            width={24}
-            height={24}
-            priority
-          />
           <h1>{SITE_CONFIG.name}</h1>
           {lastUpdated ? (
             <span className="article-meta">
@@ -69,49 +71,17 @@ export default async function Home() {
             </span>
           ) : null}
         </header>
-        <p>Builder. Angel Investor. Optimist.</p>
         <p>
-          Helping founders go from -1 to 0. Ideas, beta testing, customer intros
-          (+ occasional angel check). See my{" "}
+          Builder. Angel Investor. Optimist. Helping founders go from -1 to 0.
+        </p>
+        <p>
+          Product, UX, customer intros (+ occasional angel check). See my{" "}
           <Link className="basic-link" href="/portfolio">
             portfolio
           </Link>
           .
         </p>
-        <p>
-          Want to chat or looking for help? You can find me on{" "}
-          <a
-            className="basic-link"
-            href={SITE_CONFIG.links.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            LinkedIn
-          </a>
-          ,{" "}
-          <a
-            className="basic-link"
-            href={SITE_CONFIG.links.github}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
-          </a>
-          ,{" "}
-          <a
-            className="basic-link"
-            href={SITE_CONFIG.links.x}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            X
-          </a>
-          , or{" "}
-          <a className="basic-link" href={SITE_CONFIG.links.mailto}>
-            email
-          </a>
-          .
-        </p>
+        <EmailPrompt />
       </article>
 
       <SectionList title="Writing" titleHref="/writing" items={postItems} />

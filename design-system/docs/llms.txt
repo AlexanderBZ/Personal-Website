@@ -17,12 +17,16 @@
 - [PostBackLink](components/postbacklink.md): Context-aware back link that adapts to `← Index` when the visitor navigated client-side from `/`.
 - [PostToc](components/posttoc.md): Scroll-tracking sticky table of contents for long-form writing pages.
 - [LocalTime](components/localtime.md): Client-rendered San Francisco local time with the Golden Gate Bridge SVG mark.
+- [ThemeToggle](components/themetoggle.md): Half-circle light/dark theme toggle persisted to `localStorage` (`az-theme`).
+- [SiteHeader](components/siteheader.md): Sticky frosted 60px top bar for subpages with `PostBackLink`, `ThemeToggle`, and post reading progress.
+- [EmailPrompt](components/emailprompt.md): Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with an expanding 3-question drawer.
+- [PostActions](components/postactions.md): End-of-post `Share on X` and `Copy link` pill buttons with toast confirmation.
 
 ## Exports
 
 This is the complete list of public UI components and primitives in this design system.
 
-- Components: `PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostToc`, `LocalTime`
+- Components: `PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostToc`, `LocalTime`, `ThemeToggle`, `SiteHeader`, `EmailPrompt`, `PostActions`
 - Types: `SectionListItem`
 - CSS primitives: `.basic-link`, `.section-heading`, `.article`, `.site-container`
 

@@ -29,12 +29,16 @@ export default function PostBody({ blocks, coverImage }: PostBodyProps) {
             return <p key={block.key}>{block.text}</p>;
           case "heading":
             return (
-              <div key={block.key} className="section-heading">
-                <hr />
-                <h2 id={block.id}>
-                  <span>{block.heading}</span>
-                </h2>
-              </div>
+              <h2 key={block.key} id={block.id} className="section-heading">
+                <a
+                  className="heading-anchor"
+                  href={`#${block.id}`}
+                  aria-label={`Link to ${block.heading}`}
+                >
+                  #
+                </a>
+                {block.heading}
+              </h2>
             );
           case "subheading":
             return (
