@@ -36,3 +36,26 @@ test("/studio shows GitHub sign-in gate when unauthenticated", async ({
     page.getByRole("button", { name: "Continue with GitHub" }),
   ).toBeVisible();
 });
+
+test("the homepage subscribe link reveals the blog signup card", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator('.local-time[data-ready="true"]')).toBeVisible();
+  const trigger = page.getByRole("button", { name: "Subscribe by Email" });
+  const card = page.locator(".subscribe-block");
+  const email = card.getByRole("textbox", { name: "Email address" });
+
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(card).toHaveCount(0);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    card.getByText("Get new posts by email.", { exact: false }),
+  ).toBeVisible();
+  await expect(email).toHaveAttribute("placeholder", "you@email.com");
+  await expect(email).toBeFocused();
+  await email.press("Escape");
+  await expect(card).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});

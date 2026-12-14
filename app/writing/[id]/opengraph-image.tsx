@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
-import { formatLongDate, getPostById } from "@/lib/posts";
+import { getPostById } from "@/lib/posts";
 import { SITE_CONFIG } from "@/lib/site";
 
 export const alt = SITE_CONFIG.name;
@@ -12,6 +12,10 @@ export const size = {
 };
 export const contentType = "image/png";
 
+const SQUARE_SIZE = 40;
+const SQUARE_GAP = 8;
+const ACCENT_COLOR = "#C42C1F";
+
 // Satori (next/og) supports TTF/OTF/WOFF but not WOFF2, so fonts are bundled locally as TTF.
 function loadFont(fileName: string): Promise<Buffer | null> {
   return readFile(join(process.cwd(), "assets", "fonts", fileName)).catch(
@@ -19,18 +23,24 @@ function loadFont(fileName: string): Promise<Buffer | null> {
   );
 }
 
-const interRegularPromise = loadFont("Inter-Regular.ttf");
-const interSemiBoldPromise = loadFont("Inter-SemiBold.ttf");
+const ebGaramondRegularPromise = loadFont("EBGaramond-Regular.ttf");
+
+function getTitleFontSize(title: string): number {
+  const length = title.trim().length;
+  if (length <= 18) return 148;
+  if (length <= 28) return 100;
+  if (length <= 48) return 84;
+  return 70;
+}
 
 export default async function PostOpenGraphImage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ id }, interRegular, interSemiBold] = await Promise.all([
+  const [{ id }, ebGaramondRegular] = await Promise.all([
     params,
-    interRegularPromise,
-    interSemiBoldPromise,
+    ebGaramondRegularPromise,
   ]);
   const post = await getPostById(id);
   if (!post) {
@@ -38,16 +48,22 @@ export default async function PostOpenGraphImage({
   }
 
   const title = post.title;
-  const summary = post.summary;
-  const formattedDate = post.date ? formatLongDate(post.date) : "";
-  const fonts = [
-    ...(interRegular
-      ? [{ name: "Inter", data: interRegular, style: "normal" as const, weight: 400 as const }]
-      : []),
-    ...(interSemiBold
-      ? [{ name: "Inter", data: interSemiBold, style: "normal" as const, weight: 600 as const }]
-      : []),
-  ];
+  const fontSize = getTitleFontSize(title);
+  // EB Garamond's cap-top sits ~19% below the em-box top at lineHeight 1.05,
+  // so offsetting the mark aligns the bottom-left square cleanly with the cap top.
+  const markOffsetLeft = -(SQUARE_SIZE + SQUARE_GAP + 4);
+  const markOffsetTop = Math.round(fontSize * 0.19) - (SQUARE_SIZE + SQUARE_GAP);
+
+  const fonts = ebGaramondRegular
+    ? [
+        {
+          name: "EB Garamond",
+          data: ebGaramondRegular,
+          style: "normal" as const,
+          weight: 400 as const,
+        },
+      ]
+    : [];
 
   return new ImageResponse(
     (
@@ -56,70 +72,70 @@ export default async function PostOpenGraphImage({
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#fdfdfc",
-          color: "#111111",
-          padding: "80px 96px",
-          fontFamily: fonts.length > 0 ? "Inter, sans-serif" : "system-ui, -apple-system, sans-serif",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#000000",
+          color: "#ffffff",
+          padding: "80px 96px 80px 144px",
+          fontFamily:
+            fonts.length > 0 ? '"EB Garamond", Georgia, serif' : "Georgia, serif",
         }}
       >
         <div
           style={{
+            position: "relative",
             display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            fontSize: 26,
-            color: "rgba(0, 0, 0, 0.45)",
-          }}
-        >
-          <span>{SITE_CONFIG.name}</span>
-          {formattedDate ? <span>{formattedDate}</span> : null}
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "24px",
-            maxWidth: "960px",
+            maxWidth: "920px",
           }}
         >
           <div
             style={{
-              fontSize: 64,
-              fontWeight: 600,
-              lineHeight: 1.15,
-              letterSpacing: "-0.025em",
-              color: "#111111",
+              position: "absolute",
+              left: markOffsetLeft,
+              top: markOffsetTop,
+              display: "flex",
+              flexDirection: "column",
+              gap: SQUARE_GAP,
+            }}
+          >
+            <div style={{ display: "flex", gap: SQUARE_GAP }}>
+              <div
+                style={{
+                  width: SQUARE_SIZE,
+                  height: SQUARE_SIZE,
+                  backgroundColor: ACCENT_COLOR,
+                }}
+              />
+              <div
+                style={{
+                  width: SQUARE_SIZE,
+                  height: SQUARE_SIZE,
+                  backgroundColor: ACCENT_COLOR,
+                }}
+              />
+            </div>
+            <div style={{ display: "flex" }}>
+              <div
+                style={{
+                  width: SQUARE_SIZE,
+                  height: SQUARE_SIZE,
+                  backgroundColor: ACCENT_COLOR,
+                }}
+              />
+            </div>
+          </div>
+
+          <div
+            style={{
+              fontSize,
+              fontWeight: 400,
+              lineHeight: 1.05,
+              letterSpacing: "-0.01em",
+              color: "#ffffff",
             }}
           >
             {title}
           </div>
-          {summary ? (
-            <div
-              style={{
-                fontSize: 30,
-                lineHeight: 1.4,
-                color: "rgba(0, 0, 0, 0.55)",
-              }}
-            >
-              {summary}
-            </div>
-          ) : null}
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            fontSize: 22,
-            color: "rgba(0, 0, 0, 0.4)",
-            borderTop: "1px solid #f2f2f2",
-            paddingTop: "28px",
-          }}
-        >
-          <span>{SITE_CONFIG.displayHost}</span>
         </div>
       </div>
     ),

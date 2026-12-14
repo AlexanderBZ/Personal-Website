@@ -15,7 +15,9 @@ import PortfolioPage, {
   metadata as portfolioMetadata,
 } from "@/app/portfolio/page";
 import { metadata as studioMetadata } from "@/app/studio/page";
+import EmailPrompt from "@/components/EmailPrompt";
 import FreewriteAdmin from "@/components/FreewriteAdmin";
+import { PreviewOverlay } from "@/components/freewrite/StudioModals";
 import NavigationTracker from "@/components/NavigationTracker";
 import PageLayout from "@/components/PageLayout";
 import PostAside from "@/components/PostAside";
@@ -149,6 +151,34 @@ describe("UI Components", () => {
       expect(html).toContain("<h1>Sample Essay</h1>");
       expect(html).toContain('href="#part-1"');
       expect(html).toContain("<p>Essay body paragraph.</p>");
+    });
+
+    it("renders EmailPrompt with a direct mailto link and no dropdown drawer", () => {
+      const html = renderToStaticMarkup(<EmailPrompt />);
+      expect(html).toContain('href="mailto:alexander@alexanderzwerner.com?subject=');
+      expect(html).toContain(">email</a>");
+      expect(html).not.toContain("aria-expanded");
+      expect(html).not.toContain("prompt-wrap");
+    });
+
+    it("renders Studio PreviewOverlay article view matching WritingPostPage", () => {
+      const html = renderToStaticMarkup(
+        <PreviewOverlay
+          title="Sample Draft"
+          date="2026-11-11"
+          summary="Short summary"
+          status="draft"
+          blocks={[{ heading: "Intro" }, "First paragraph body."]}
+          coverImage={null}
+          onClose={() => {}}
+        />,
+      );
+      expect(html).toContain("<h1>Sample Draft</h1>");
+      expect(html).toContain('class="article-read-time"');
+      expect(html).toContain("Alexander Zwerner");
+      expect(html).toContain("1 min read");
+      expect(html).toContain("Share on X");
+      expect(html).toContain("Get new posts by email.");
     });
 
     it("renders NotFound page", () => {

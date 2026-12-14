@@ -308,7 +308,7 @@ export function FooterExample() {
     summary:
       "Newsletter signup UI backed by `POST /api/subscribe` (Resend + BotID) in `block` or `inline` variants.",
     usage:
-      "Use `variant=\"block\"` at the end of long-form posts or dedicated newsletter pages. Use `variant=\"inline\"` for a quiet expanding trigger link (as in `SiteFooter`).",
+      "Use `variant=\"block\"` at the end of long-form posts or dedicated newsletter pages. Use `variant=\"inline\"` to reveal that same card from a quiet trigger link (as in `SiteFooter`).",
     dos: [
       "Use `variant=\"block\"` in `PageLayout`'s `after` prop on writing/essay pages.",
       "Use `variant=\"inline\"` with a short `label` when embedding in a compact footer or metadata row.",
@@ -433,14 +433,15 @@ export function SubpageHeader() {
     sourcePath: "components/EmailPrompt.tsx",
     importPath: "@/components/EmailPrompt",
     summary:
-      "Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with an expanding 3-question drawer.",
+      "Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with a direct `mailto:` link.",
     usage:
       "Rendered inside the homepage intro article (`app/page.tsx`).",
     dos: [
       "Keep external links using `SITE_CONFIG.links` with `rel=\"noopener noreferrer\"`.",
+      "Keep the `email` link pointing directly to `SITE_CONFIG.links.mailto`.",
     ],
     donts: [
-      "Do not add `(copy)` clutter next to the `email` trigger.",
+      "Do not add `(copy)` clutter or an intermediate dropdown next to the `email` link.",
     ],
     example: `import EmailPrompt from "@/components/EmailPrompt";
 

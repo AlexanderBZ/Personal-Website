@@ -11,7 +11,6 @@ import {
 } from "@/lib/format";
 
 export {
-  formatLongDate,
   formatPostDate,
   getReadingMinutes,
   getTodayIso,
