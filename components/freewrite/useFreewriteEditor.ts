@@ -136,7 +136,7 @@ function buildSavePayload(
     title: effectiveTitle,
     date: rawDate || getTodayIso(),
     summary: rawSummary.trim(),
-    blocks: draft.blocks,
+    contentDoc: draft.contentDoc,
     coverImage: draft.coverImage,
     status,
     ...(overrides?.sendEmail !== undefined

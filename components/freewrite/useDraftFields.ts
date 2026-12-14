@@ -2,15 +2,20 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
-  countPostWords,
   type CoverImage,
   getTodayIso,
-  type PostBlock,
   type PostStatus,
   slugify,
   type WritingPost,
 } from "@/lib/format";
 import { captureClientEvent } from "@/lib/posthog-client";
+import {
+  countTiptapWords,
+  EMPTY_TIPTAP_DOC,
+  getPostTiptapDoc,
+  hasTiptapContent,
+  type TiptapDoc,
+} from "@/lib/tiptap-doc";
 import { getSavedStatusLabel } from "./studioApi";
 
 interface DraftValues {
@@ -19,7 +24,7 @@ interface DraftValues {
   slug: string;
   date: string;
   summary: string;
-  blocks: PostBlock[];
+  contentDoc: TiptapDoc;
   coverImage: CoverImage | null;
   postStatus: PostStatus;
   broadcastId?: string;
@@ -33,7 +38,7 @@ function createDraftFromPost(post?: WritingPost): DraftValues {
       slug: "",
       date: getTodayIso(),
       summary: "",
-      blocks: [],
+      contentDoc: EMPTY_TIPTAP_DOC,
       coverImage: null,
       postStatus: "draft",
       broadcastId: undefined,
@@ -45,7 +50,7 @@ function createDraftFromPost(post?: WritingPost): DraftValues {
     slug: post.id,
     date: post.date,
     summary: post.summary,
-    blocks: post.content,
+    contentDoc: getPostTiptapDoc(post),
     coverImage: post.coverImage ?? null,
     postStatus: post.status ?? "published",
     broadcastId: post.broadcastId,
@@ -108,10 +113,13 @@ export function useDraftFields(
 
   const revisionRef = useRef(0);
   const entrySessionRef = useRef(0);
-  const wordCount = useMemo(() => countPostWords(values.blocks), [values.blocks]);
+  const wordCount = useMemo(
+    () => countTiptapWords(values.contentDoc),
+    [values.contentDoc],
+  );
   const hasContent = Boolean(
     values.title.trim() ||
-      values.blocks.length > 0 ||
+      hasTiptapContent(values.contentDoc) ||
       values.coverImage ||
       values.summary.trim(),
   );
@@ -193,9 +201,9 @@ export function useDraftFields(
     [markDirty],
   );
 
-  const updateBlocks = useCallback(
-    (nextBlocks: PostBlock[]) => {
-      setValues((prev) => ({ ...prev, blocks: nextBlocks }));
+  const updateContentDoc = useCallback(
+    (nextDoc: TiptapDoc) => {
+      setValues((prev) => ({ ...prev, contentDoc: nextDoc }));
       markDirty();
     },
     [markDirty],
@@ -235,7 +243,7 @@ export function useDraftFields(
     startNewEntry,
     applySavedPost,
     updateTitle,
-    updateBlocks,
+    updateContentDoc,
     updateCoverImage,
     bumpSession,
     getVersionSnapshot,

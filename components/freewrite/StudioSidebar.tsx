@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   formatShortMonthDay,
-  getPostExcerpt,
   isPostPublished,
   isSafeImageUrl,
   type WritingPost,
 } from "@/lib/format";
+import { getPostTiptapDoc, getTiptapExcerpt } from "@/lib/tiptap-doc";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -67,7 +67,7 @@ function ArticleCardRow({
   onPreview: () => void;
   onRequestDelete: () => void;
 }) {
-  const excerpt = getPostExcerpt(post.content, 110);
+  const excerpt = getTiptapExcerpt(getPostTiptapDoc(post), 110);
 
   return (
     <li className="studio-article-card">

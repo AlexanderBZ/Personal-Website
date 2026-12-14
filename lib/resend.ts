@@ -3,10 +3,15 @@ import {
   EMAIL_REGEX,
   formatPostDate,
   isSafeImageUrl,
-  type PostBlock,
   type WritingPost,
 } from "@/lib/format";
+import { isSafeLinkUrl } from "@/lib/inline-format";
 import { getPostUrl, SITE_CONFIG } from "@/lib/site";
+import {
+  getPostTiptapDoc,
+  type TiptapMark,
+  type TiptapNode,
+} from "@/lib/tiptap-doc";
 
 const MAX_EMAIL_LENGTH = 320;
 
@@ -32,6 +37,210 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function getEmailPlainText(node: TiptapNode): string {
+  if (node.type === "text" && typeof node.text === "string") return node.text;
+  if (node.type === "hardBreak") return "\n";
+  if (!Array.isArray(node.content)) return "";
+  return node.content.map(getEmailPlainText).join("");
+}
+
+function wrapEmailMark(html: string, mark: TiptapMark): string {
+  switch (mark.type) {
+    case "bold":
+      return `<strong>${html}</strong>`;
+    case "italic":
+      return `<em>${html}</em>`;
+    case "underline":
+      return `<u>${html}</u>`;
+    case "strike":
+      return `<s>${html}</s>`;
+    case "code":
+      return `<code style="padding:1px 4px;background-color:#f6f6f5;border-radius:4px;font-size:14px;">${html}</code>`;
+    case "link": {
+      const rawHref =
+        typeof mark.attrs?.href === "string" ? mark.attrs.href.trim() : "";
+      if (!isSafeLinkUrl(rawHref)) return html;
+      const href = rawHref.startsWith("/")
+        ? `${SITE_CONFIG.url}${rawHref}`
+        : rawHref;
+      return `<a href="${escapeHtml(href)}" style="color:#111111;text-decoration:underline;text-decoration-color:#d9d9d9;text-underline-offset:3px;">${html}</a>`;
+    }
+    default:
+      return html;
+  }
+}
+
+function renderEmailTiptapInline(nodes: TiptapNode[] | undefined): string {
+  if (!Array.isArray(nodes)) return "";
+  return nodes
+    .map((node) => {
+      if (node.type === "hardBreak") return "<br />";
+      if (node.type !== "text" || typeof node.text !== "string") return "";
+      let html = escapeHtml(node.text);
+      const marks = node.marks ?? [];
+      for (let m = marks.length - 1; m >= 0; m--) {
+        html = wrapEmailMark(html, marks[m]);
+      }
+      return html;
+    })
+    .join("");
+}
+
+function renderEmailTiptapListItem(item: TiptapNode): string {
+  const children = item.content ?? [];
+  const inner = children
+    .map((child, idx) => {
+      if (child.type === "paragraph") {
+        const inline = renderEmailTiptapInline(child.content);
+        return idx === 0 && children.length <= 2
+          ? inline
+          : `<p style="margin:0 0 8px;">${inline}</p>`;
+      }
+      return renderEmailTiptapBlock(child);
+    })
+    .join("");
+  return `<li style="margin:0 0 8px;">${inner}</li>`;
+}
+
+function renderEmailTiptapImage(node: TiptapNode): string {
+  const rawSrc = typeof node.attrs?.src === "string" ? node.attrs.src.trim() : "";
+  if (!isSafeImageUrl(rawSrc)) return "";
+  const src = rawSrc.startsWith("/") ? `${SITE_CONFIG.url}${rawSrc}` : rawSrc;
+  const alt = typeof node.attrs?.alt === "string" ? node.attrs.alt : "";
+  const rawCaption =
+    typeof node.attrs?.caption === "string" ? node.attrs.caption.trim() : "";
+  const caption = rawCaption
+    ? `<p style="margin:8px 0 0;font-size:13px;color:#777777;text-align:center;">${escapeHtml(rawCaption)}</p>`
+    : "";
+  return `<div style="margin:0 0 24px;"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" style="display:block;width:100%;height:auto;border-radius:8px;" />${caption}</div>`;
+}
+
+function renderEmailTiptapHeading(node: TiptapNode): string {
+  const inner = renderEmailTiptapInline(node.content);
+  if (!inner) return "";
+  if (node.attrs?.level === 3) {
+    return `<h3 style="margin:24px 0 10px;font-size:17px;font-weight:600;line-height:24px;color:#111111;">${inner}</h3>`;
+  }
+  return `<h2 style="margin:32px 0 12px;font-size:20px;font-weight:600;line-height:26px;letter-spacing:-0.015em;color:#111111;">${inner}</h2>`;
+}
+
+function renderEmailTiptapList(node: TiptapNode): string {
+  const items = (node.content ?? []).map(renderEmailTiptapListItem).join("");
+  if (!items) return "";
+  if (node.type === "bulletList") {
+    return `<ul style="margin:0 0 20px;padding-left:22px;">${items}</ul>`;
+  }
+  const startAttr =
+    typeof node.attrs?.start === "number" &&
+    Number.isInteger(node.attrs.start) &&
+    node.attrs.start > 1
+      ? ` start="${node.attrs.start}"`
+      : "";
+  return `<ol${startAttr} style="margin:0 0 20px;padding-left:22px;">${items}</ol>`;
+}
+
+function renderEmailTiptapBlock(node: TiptapNode): string {
+  switch (node.type) {
+    case "paragraph": {
+      const inner = renderEmailTiptapInline(node.content);
+      return inner ? `<p style="margin:0 0 20px;">${inner}</p>` : "";
+    }
+    case "heading":
+      return renderEmailTiptapHeading(node);
+    case "blockquote": {
+      const inner = (node.content ?? []).map(renderEmailTiptapBlock).join("");
+      return inner
+        ? `<blockquote style="margin:0 0 20px;padding:4px 0 4px 16px;border-left:2px solid #d9d9d9;color:#555555;font-style:italic;">${inner}</blockquote>`
+        : "";
+    }
+    case "bulletList":
+    case "orderedList":
+      return renderEmailTiptapList(node);
+    case "image":
+      return renderEmailTiptapImage(node);
+    case "horizontalRule":
+      return `<hr style="margin:28px 0;border:0;border-top:1px solid #ebebeb;" />`;
+    case "codeBlock": {
+      const code = getEmailPlainText(node);
+      return code.trim()
+        ? `<pre style="margin:0 0 20px;padding:14px 16px;background-color:#f6f6f5;border-radius:6px;font-size:13px;line-height:20px;overflow-x:auto;"><code>${escapeHtml(code)}</code></pre>`
+        : "";
+    }
+    default:
+      return "";
+  }
+}
+
+function renderEmailTiptapListText(
+  node: TiptapNode,
+  depth = 0,
+): string {
+  const indent = "  ".repeat(depth);
+  const start =
+    node.type === "orderedList" &&
+    typeof node.attrs?.start === "number" &&
+    Number.isInteger(node.attrs.start) &&
+    node.attrs.start > 1
+      ? node.attrs.start
+      : 1;
+  return (node.content ?? [])
+    .map((item, idx) => {
+      const prefix =
+        node.type === "orderedList" ? `${indent}${start + idx}. ` : `${indent}- `;
+      const lines: string[] = [];
+      for (const child of item.content ?? []) {
+        if (child.type === "bulletList" || child.type === "orderedList") {
+          lines.push(renderEmailTiptapListText(child, depth + 1));
+        } else {
+          const text = getEmailPlainText(child).trim();
+          if (text) lines.push(lines.length === 0 ? `${prefix}${text}` : `${indent}  ${text}`);
+        }
+      }
+      return lines.join("\n");
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
+function renderEmailTiptapBlockText(node: TiptapNode): string {
+  switch (node.type) {
+    case "paragraph":
+      return getEmailPlainText(node).trim();
+    case "heading": {
+      const text = getEmailPlainText(node).trim();
+      return text ? `\n${text}\n` : "";
+    }
+    case "blockquote": {
+      const inner = (node.content ?? [])
+        .map(renderEmailTiptapBlockText)
+        .filter(Boolean)
+        .join("\n");
+      return inner
+        ? inner
+            .split("\n")
+            .map((line) => `> ${line}`)
+            .join("\n")
+        : "";
+    }
+    case "bulletList":
+    case "orderedList":
+      return renderEmailTiptapListText(node, 0);
+    case "image": {
+      const caption =
+        typeof node.attrs?.caption === "string" ? node.attrs.caption.trim() : "";
+      return caption ? `[Image: ${caption}]` : "[Image]";
+    }
+    case "horizontalRule":
+      return "---";
+    case "codeBlock": {
+      const code = getEmailPlainText(node);
+      return code.trim() ? `\`\`\`\n${code}\n\`\`\`` : "";
+    }
+    default:
+      return "";
+  }
 }
 
 function renderEmailLayout({
@@ -282,66 +491,11 @@ function renderPostEmailContent(post: WritingPost): {
         )}" alt="${escapeHtml(post.coverImage.alt || post.title)}" style="display:block;width:100%;height:auto;border-radius:8px;" /></p>`
       : "";
 
-  const htmlBlocks = post.content.map((block: PostBlock) => {
-    if (typeof block === "string") {
-      return `<p style="margin:0 0 20px;">${escapeHtml(block)}</p>`;
-    }
-    if ("heading" in block) {
-      if (block.level === 3) {
-        return `<h3 style="margin:24px 0 10px;font-size:17px;font-weight:600;line-height:24px;color:#111111;">${escapeHtml(block.heading)}</h3>`;
-      }
-      return `<h2 style="margin:32px 0 12px;font-size:20px;font-weight:600;line-height:26px;letter-spacing:-0.015em;color:#111111;">${escapeHtml(block.heading)}</h2>`;
-    }
-    switch (block.type) {
-      case "quote":
-        return `<blockquote style="margin:0 0 20px;padding:4px 0 4px 16px;border-left:2px solid #d9d9d9;color:#555555;font-style:italic;">${escapeHtml(block.text)}</blockquote>`;
-      case "list": {
-        const tag = block.style === "ordered" ? "ol" : "ul";
-        const items = block.items
-          .map(
-            (item) =>
-              `<li style="margin:0 0 8px;">${escapeHtml(item)}</li>`,
-          )
-          .join("");
-        return `<${tag} style="margin:0 0 20px;padding-left:22px;">${items}</${tag}>`;
-      }
-      case "image": {
-        if (!isSafeImageUrl(block.url)) return "";
-        const src = block.url.startsWith("/")
-          ? `${SITE_CONFIG.url}${block.url}`
-          : block.url;
-        const caption = block.caption
-          ? `<p style="margin:8px 0 0;font-size:13px;color:#777777;text-align:center;">${escapeHtml(block.caption)}</p>`
-          : "";
-        return `<div style="margin:0 0 24px;"><img src="${escapeHtml(src)}" alt="${escapeHtml(block.alt ?? "")}" style="display:block;width:100%;height:auto;border-radius:8px;" />${caption}</div>`;
-      }
-      case "divider":
-        return `<hr style="margin:28px 0;border:0;border-top:1px solid #ebebeb;" />`;
-      case "code":
-        return `<pre style="margin:0 0 20px;padding:14px 16px;background-color:#f6f6f5;border-radius:6px;font-size:13px;line-height:20px;overflow-x:auto;"><code>${escapeHtml(block.code)}</code></pre>`;
-    }
-  });
-
-  const textBlocks = post.content.map((block: PostBlock) => {
-    if (typeof block === "string") return block;
-    if ("heading" in block) return `\n${block.heading}\n`;
-    switch (block.type) {
-      case "quote":
-        return `> ${block.text}`;
-      case "list":
-        return block.items
-          .map((item, idx) =>
-            block.style === "ordered" ? `${idx + 1}. ${item}` : `- ${item}`,
-          )
-          .join("\n");
-      case "image":
-        return block.caption ? `[Image: ${block.caption}]` : "[Image]";
-      case "divider":
-        return "---";
-      case "code":
-        return `\`\`\`\n${block.code}\n\`\`\``;
-    }
-  });
+  const doc = getPostTiptapDoc(post);
+  const htmlBlocks = (doc.content ?? []).map(renderEmailTiptapBlock).filter(Boolean);
+  const textBlocks = (doc.content ?? [])
+    .map(renderEmailTiptapBlockText)
+    .filter(Boolean);
 
   const html = renderEmailLayout({
     preheader: summary || undefined,

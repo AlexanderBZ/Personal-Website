@@ -2,6 +2,7 @@
 
 import type { CoverImage, PostBlock, PostStatus, WritingPost } from "@/lib/format";
 import { getPostHogCorrelationHeaders as getPostHogHeaders } from "@/lib/posthog-client";
+import type { TiptapDoc } from "@/lib/tiptap-doc";
 
 export interface SavePostPayload {
   originalId?: string;
@@ -9,7 +10,8 @@ export interface SavePostPayload {
   title: string;
   date: string;
   summary: string;
-  blocks: PostBlock[];
+  contentDoc?: TiptapDoc;
+  blocks?: PostBlock[];
   coverImage?: CoverImage | null;
   status: PostStatus;
   sendEmail?: boolean;

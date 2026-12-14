@@ -9,15 +9,14 @@ import {
   type PostBlock,
   type WritingPost,
 } from "@/lib/format";
+import { isValidTiptapDoc } from "@/lib/tiptap-doc";
 
 export {
   formatLongDate,
   formatPostDate,
-  getReadingMinutes,
   getTodayIso,
   isPostPublished,
   isValidIsoDate,
-  parsePostContent,
   slugify,
   textToBlocks,
   toPostListItems,
@@ -127,6 +126,23 @@ export function isValidPostBlock(block: unknown): block is PostBlock {
   return false;
 }
 
+function hasValidDerivedContentFields(
+  candidate: Record<string, unknown>,
+): boolean {
+  const contentDocOk =
+    candidate.contentDoc === undefined ||
+    isValidTiptapDoc(candidate.contentDoc);
+  const contentTextOk =
+    candidate.contentText === undefined ||
+    typeof candidate.contentText === "string";
+  const wordCountOk =
+    candidate.wordCount === undefined ||
+    (typeof candidate.wordCount === "number" &&
+      Number.isInteger(candidate.wordCount) &&
+      candidate.wordCount >= 0);
+  return contentDocOk && contentTextOk && wordCountOk;
+}
+
 function hasValidOptionalPostFields(
   candidate: Record<string, unknown>,
 ): boolean {
@@ -150,7 +166,14 @@ function hasValidOptionalPostFields(
   const updatedOk =
     candidate.updatedAt === undefined ||
     typeof candidate.updatedAt === "string";
-  return statusOk && prevOk && broadcastOk && coverOk && updatedOk;
+  return (
+    statusOk &&
+    prevOk &&
+    broadcastOk &&
+    coverOk &&
+    updatedOk &&
+    hasValidDerivedContentFields(candidate)
+  );
 }
 
 function isValidWritingPost(item: unknown): item is WritingPost {

@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { isPostPublished, isSafeImageUrl, type WritingPost } from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
+import { getPostTiptapDoc } from "@/lib/tiptap-doc";
 import { FreewriteLoginGate } from "./freewrite/FreewriteLoginGate";
 import {
   StudioBlockEditor,
@@ -96,7 +97,7 @@ function resolvePreviewData(
       date: editor.date,
       summary: editor.summary,
       status: editor.postStatus,
-      blocks: editor.blocks,
+      contentDoc: editor.contentDoc,
       coverImage: editor.coverImage,
     };
   }
@@ -105,7 +106,7 @@ function resolvePreviewData(
     date: previewTarget.date,
     summary: previewTarget.summary,
     status: previewTarget.status ?? ("published" as const),
-    blocks: previewTarget.content,
+    contentDoc: getPostTiptapDoc(previewTarget),
     coverImage: previewTarget.coverImage ?? null,
   };
 }
@@ -146,7 +147,7 @@ function StudioOverlays({
           slug={editor.slug}
           date={editor.date}
           summary={editor.summary}
-          blocks={editor.blocks}
+          contentDoc={editor.contentDoc}
           coverImage={editor.coverImage}
           postStatus={editor.postStatus}
           alreadyBroadcast={Boolean(editor.broadcastId)}
@@ -162,7 +163,7 @@ function StudioOverlays({
           date={activePreview.date}
           summary={activePreview.summary}
           status={activePreview.status}
-          blocks={activePreview.blocks}
+          contentDoc={activePreview.contentDoc}
           coverImage={activePreview.coverImage}
           onClose={onClosePreview}
         />
@@ -247,10 +248,10 @@ function StudioCanvas({
         <p className="studio-byline">{SITE_CONFIG.name}</p>
         <StudioBlockEditor
           ref={blockEditorRef}
-          initialBlocks={editor.blocks}
+          initialDoc={editor.contentDoc}
           resetKey={editor.editorResetKey}
           isUploadingMedia={editor.isUploadingMedia}
-          onChangeBlocks={editor.updateBlocks}
+          onChangeDoc={editor.updateContentDoc}
           onHistoryChange={onHistoryChange}
           onUploadImage={editor.handleUploadImage}
         />
