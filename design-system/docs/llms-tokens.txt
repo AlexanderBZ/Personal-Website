@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | `--font-fallback` | typography | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | System UI fallback font stack used behind Geist. |
 | `--font-primary` | typography | `var(--font-geist), var(--font-fallback)` | Primary sans-serif font stack (Geist via next/font + fallback). |
-| `--body-bg` | color | `#fdfdfc` | Page background surface color (warm off-white paper in light, warm charcoal in dark). |
+| `--body-bg` | color | `#fdfdfc` | Page background surface color (warm off-white paper). |
 | `--bg-elev` | color | `#ffffff` | Elevated surface color for cards, inputs, and prompt drawers. |
 | `--body-color` | color | `#161514` | Primary text and heading ink color. |
 | `--body-color-hover` | color | `rgba(22, 21, 20, 0.85)` | Hover ink color for subtle navigation controls (back link, interactive labels). |
@@ -32,7 +32,7 @@
 | `--text-h2` | typography | `17px` | 17px essay section heading (`h2.section-heading`) size. |
 | `--text-h1` | typography | `24px` | 24px index subpage heading (`Writing`, `Portfolio`) size. |
 | `--text-title` | typography | `28px` | 28px essay title (`h1` on `/writing/[id]`) size. |
-| `--ease` | other | `cubic-bezier(0.22, 1, 0.36, 1)` | Standard easing curve for micro-interactions (hover, focus, theme toggle). |
+| `--ease` | other | `cubic-bezier(0.22, 1, 0.36, 1)` | Standard easing curve for micro-interactions (hover, focus). |
 | `--w` | other | `600px` | 600px unified reading column max-width across all public pages. |
 
 ## CSS Primitives

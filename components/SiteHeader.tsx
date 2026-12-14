@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import PostBackLink from "@/components/PostBackLink";
-import ThemeToggle from "@/components/ThemeToggle";
 import { getPreviousPath } from "@/lib/navigation";
 
 interface SiteHeaderProps {
@@ -52,9 +51,6 @@ export default function SiteHeader({
     <header className="site-header">
       <div className="site-header-inner">
         <PostBackLink href={backHref} label={backLabel} />
-        <div className="site-header-actions">
-          <ThemeToggle />
-        </div>
       </div>
     </header>
   );

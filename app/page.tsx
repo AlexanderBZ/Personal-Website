@@ -3,7 +3,6 @@ import Link from "next/link";
 import EmailPrompt from "@/components/EmailPrompt";
 import SectionList from "@/components/SectionList";
 import SiteFooter from "@/components/SiteFooter";
-import ThemeToggle from "@/components/ThemeToggle";
 import { formatPostDate, getAllPosts, toPostListItems } from "@/lib/posts";
 import { serializeJsonLd, SITE_CONFIG } from "@/lib/site";
 
@@ -58,7 +57,6 @@ export default async function Home() {
           className="site-mark"
           aria-label={SITE_CONFIG.name}
         />
-        <ThemeToggle />
       </div>
 
       <article className="article article-home">
