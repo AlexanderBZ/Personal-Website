@@ -15,7 +15,7 @@ Rendered automatically by `PageLayout`. On post pages (`isPost`), adds a 2px rea
 | --- | --- | --- | --- |
 | `backHref` | `string` | No | — |
 | `backLabel` | `string` | No | — |
-| `isPost` | `boolean` | No | Enables the copy-link icon button and `Esc` back shortcut on post pages. |
+| `isPost` | `boolean` | No | Enables the `Esc` keyboard shortcut back to the parent index on post pages. |
 
 ## Do
 
