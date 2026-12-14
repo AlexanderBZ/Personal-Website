@@ -166,13 +166,13 @@ export function FooterExample() {
 
 ## Usage
 
-Use `variant="block"` at the end of long-form posts or dedicated newsletter pages. Use `variant="inline"` for a quiet expanding trigger link (as in `SiteFooter`).
+Use `variant="block"` at the end of long-form posts or dedicated newsletter pages. Use `variant="inline"` to reveal that same card from a quiet trigger link (as in `SiteFooter`).
 
 ## Props
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `variant` | `"block" \| "inline"` | No | `block`: end-of-post prompt with a visible email field. `inline`: a quiet text link that reveals a short note + email field below it. |
+| `variant` | `"block" \| "inline"` | No | `block`: end-of-post prompt with a visible email field. `inline`: a quiet text link that reveals the same signup card. |
 | `label` | `string` | No | Text for the inline trigger link. |
 | `className` | `string` | No | — |
 
