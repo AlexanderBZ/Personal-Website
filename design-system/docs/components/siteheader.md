@@ -1,6 +1,6 @@
 # SiteHeader
 
-> Sticky frosted 60px top bar for subpages with `PostBackLink`, `ThemeToggle`, and post reading progress.
+> Top bar for subpages with `PostBackLink` and `Esc` back shortcut on post pages.
 
 - **Import**: `import SiteHeader from "@/components/SiteHeader";`
 - **Source**: `components/SiteHeader.tsx`

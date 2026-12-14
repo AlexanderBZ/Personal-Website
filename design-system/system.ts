@@ -100,7 +100,7 @@ export const TOKEN_METADATA: Record<string, Omit<TokenMeta, "name">> = {
   },
   "--body-bg": {
     category: "color",
-    usage: "Page background surface color (warm off-white paper in light, warm charcoal in dark).",
+    usage: "Page background surface color (warm off-white paper).",
   },
   "--bg-elev": {
     category: "color",
@@ -196,7 +196,7 @@ export const TOKEN_METADATA: Record<string, Omit<TokenMeta, "name">> = {
   },
   "--ease": {
     category: "other",
-    usage: "Standard easing curve for micro-interactions (hover, focus, theme toggle).",
+    usage: "Standard easing curve for micro-interactions (hover, focus).",
   },
   "--w": {
     category: "other",
@@ -409,31 +409,11 @@ export function TimeBadge() {
 }`,
   },
   {
-    name: "ThemeToggle",
-    sourcePath: "components/ThemeToggle.tsx",
-    importPath: "@/components/ThemeToggle",
-    summary:
-      "Half-circle light/dark theme toggle persisted to `localStorage` (`az-theme`).",
-    usage:
-      "Rendered in the home `.top-row` and inside `SiteHeader` on all subpages.",
-    dos: [
-      "Use `ThemeToggle` whenever a page needs theme switching.",
-    ],
-    donts: [
-      "Do not duplicate theme toggle state or `localStorage` keys outside `ThemeToggle`.",
-    ],
-    example: `import ThemeToggle from "@/components/ThemeToggle";
-
-export function TopBarActions() {
-  return <ThemeToggle />;
-}`,
-  },
-  {
     name: "SiteHeader",
     sourcePath: "components/SiteHeader.tsx",
     importPath: "@/components/SiteHeader",
     summary:
-      "Sticky frosted 60px top bar for subpages with `PostBackLink`, `ThemeToggle`, and post reading progress.",
+      "Top bar for subpages with `PostBackLink` and `Esc` back shortcut on post pages.",
     usage:
       "Rendered automatically by `PageLayout`. On post pages (`isPost`), adds a 2px reading progress bar, scroll-revealed post title, copy-link button, and `Esc` back shortcut.",
     dos: [

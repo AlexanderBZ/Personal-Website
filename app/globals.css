@@ -36,50 +36,6 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --body-bg: #111110;
-    --bg-elev: #181816;
-    --body-color: #efeeeb;
-    --body-color-hover: rgba(239, 238, 235, 0.9);
-    --muted: #94918c;
-    --muted-subtle: #5f5d59;
-    --hairline: rgba(239, 238, 235, 0.09);
-    --divider-color: rgba(239, 238, 235, 0.09);
-    --underline: rgba(239, 238, 235, 0.22);
-    --underline-hover: rgba(239, 238, 235, 0.9);
-    --hover: rgba(239, 238, 235, 0.05);
-    --input-border: rgba(239, 238, 235, 0.22);
-    --selection-bg: #efeeeb;
-    --selection-fg: #111110;
-    --focus-color: rgba(239, 238, 235, 0.26);
-    --error-color: #f87171;
-    --accent-bridge: #e06348;
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme="dark"] {
-  --body-bg: #111110;
-  --bg-elev: #181816;
-  --body-color: #efeeeb;
-  --body-color-hover: rgba(239, 238, 235, 0.9);
-  --muted: #94918c;
-  --muted-subtle: #5f5d59;
-  --hairline: rgba(239, 238, 235, 0.09);
-  --divider-color: rgba(239, 238, 235, 0.09);
-  --underline: rgba(239, 238, 235, 0.22);
-  --underline-hover: rgba(239, 238, 235, 0.9);
-  --hover: rgba(239, 238, 235, 0.05);
-  --input-border: rgba(239, 238, 235, 0.22);
-  --selection-bg: #efeeeb;
-  --selection-fg: #111110;
-  --focus-color: rgba(239, 238, 235, 0.26);
-  --error-color: #f87171;
-  --accent-bridge: #e06348;
-  color-scheme: dark;
-}
-
 ::selection {
   color: var(--selection-fg);
   background: var(--selection-bg);
@@ -124,12 +80,6 @@ body {
   padding: 32px 24px 56px;
 }
 
-@media screen and (max-width: 520px) {
-  .site-container {
-    padding: 16px 20px 48px;
-  }
-}
-
 /* Top rows & Sticky subpage header (60px height + 8px gap across all pages) */
 .top-row {
   height: 60px;
@@ -163,83 +113,6 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-
-.site-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-/* Icon buttons + hover tooltips */
-.icon-btn {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 8px;
-  color: var(--muted);
-  transition: color 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.2s var(--ease);
-}
-
-.icon-btn:hover {
-  color: var(--body-color);
-  background: var(--hover);
-}
-
-.icon-btn:active {
-  transform: scale(0.94);
-}
-
-.icon-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.icon-btn .swap {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  transition: opacity 0.2s var(--ease), transform 0.25s var(--ease);
-}
-
-.icon-btn .swap.b {
-  opacity: 0;
-  transform: scale(0.6);
-}
-
-.icon-btn[data-done="true"] .swap.a {
-  opacity: 0;
-  transform: scale(0.6);
-}
-
-.icon-btn[data-done="true"] .swap.b {
-  opacity: 1;
-  transform: none;
-}
-
-.tip {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  transform: translate(-50%, -2px);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--body-color);
-  color: var(--body-bg);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s var(--ease), transform 0.15s var(--ease);
-}
-
-.icon-btn:hover .tip {
-  opacity: 1;
-  transform: translate(-50%, 0);
-  transition-delay: 0.35s;
 }
 
 /* Underlined inline link */
@@ -453,11 +326,6 @@ body {
 .post-back svg {
   width: 14px;
   height: 14px;
-  transition: transform 0.25s var(--ease);
-}
-
-.post-back:hover svg {
-  transform: translateX(-2px);
 }
 
 /* Writing post left-margin TOC (vertical hairline rail) */
@@ -894,6 +762,43 @@ h2.section-heading .heading-anchor:hover {
 .site-toast[data-show="true"] {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+@media screen and (max-width: 768px) {
+  .site-container {
+    padding: 32px 24px 40px;
+  }
+  .top-row {
+    height: auto;
+    margin-bottom: 40px;
+  }
+  .site-header {
+    margin-bottom: 0;
+  }
+  .site-header-inner {
+    height: auto;
+    padding-bottom: 32px;
+  }
+  .article > header,
+  .article-post > header {
+    gap: 4px;
+    margin-bottom: 24px;
+  }
+  .article > p,
+  .article-post > p {
+    margin-top: 16px;
+    text-wrap: wrap;
+  }
+  .article > header + p,
+  .article-post > header + p {
+    margin-top: 0;
+  }
+  .post-list {
+    padding: 40px 0 0;
+  }
+  .site-footer {
+    margin-top: 40px;
+  }
 }
 
 @media screen and (max-width: 560px) {
