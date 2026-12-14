@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blocksToTiptapDoc,
   tiptapDocToBlocks,
-} from "@/components/freewrite/tiptapCodec";
+} from "@/components/studio/tiptapCodec";
 import {
   DeleteConfirmModal,
   PreviewOverlay,
   PublishModal,
-} from "@/components/freewrite/StudioModals";
-import { StudioTopBar } from "@/components/freewrite/StudioTopBar";
+} from "@/components/studio/StudioModals";
+import { StudioTopBar } from "@/components/studio/StudioTopBar";
 import PostBody from "@/components/PostBody";
 import {
   countPostWords,

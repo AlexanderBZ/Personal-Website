@@ -16,8 +16,8 @@ import PortfolioPage, {
 } from "@/app/portfolio/page";
 import { metadata as studioMetadata } from "@/app/studio/page";
 import EmailPrompt from "@/components/EmailPrompt";
-import FreewriteAdmin from "@/components/FreewriteAdmin";
-import { PreviewOverlay } from "@/components/freewrite/StudioModals";
+import StudioAdmin from "@/components/StudioAdmin";
+import { PreviewOverlay } from "@/components/studio/StudioModals";
 import NavigationTracker from "@/components/NavigationTracker";
 import PageLayout from "@/components/PageLayout";
 import PostAside from "@/components/PostAside";
@@ -257,9 +257,9 @@ describe("UI Components", () => {
     });
   });
 
-  describe("FreewriteAdmin and /studio page", () => {
+  describe("StudioAdmin and /studio page", () => {
     it("exports noindex/nofollow metadata on /studio", () => {
-      expect(studioMetadata.title).toBe("Freewrite Studio");
+      expect(studioMetadata.title).toBe("Studio");
       expect(studioMetadata.robots).toEqual({
         index: false,
         follow: false,
@@ -268,10 +268,10 @@ describe("UI Components", () => {
 
     it("renders GitHub login gate when unauthenticated", () => {
       const html = renderToStaticMarkup(
-        <FreewriteAdmin initialAuthenticated={false} initialPosts={[]} />,
+        <StudioAdmin initialAuthenticated={false} initialPosts={[]} />,
       );
 
-      expect(html).toContain("<h1>freewrite</h1>");
+      expect(html).toContain("<h1>Studio</h1>");
       expect(html).toContain(
         "Sign in with an authorized GitHub account to open the writing studio.",
       );
@@ -282,7 +282,7 @@ describe("UI Components", () => {
 
     it("renders the main Articles page when authenticated with no existing posts", () => {
       const html = renderToStaticMarkup(
-        <FreewriteAdmin initialAuthenticated={true} initialPosts={[]} />,
+        <StudioAdmin initialAuthenticated={true} initialPosts={[]} />,
       );
 
       expect(html).toContain(">Articles<");
@@ -295,7 +295,7 @@ describe("UI Components", () => {
 
     it("renders published articles on the main Articles page when the latest post is published", () => {
       const html = renderToStaticMarkup(
-        <FreewriteAdmin
+        <StudioAdmin
           initialAuthenticated={true}
           initialPosts={[
             {
@@ -321,7 +321,7 @@ describe("UI Components", () => {
 
     it("renders drafts on the main Articles page when the latest post is a draft", () => {
       const html = renderToStaticMarkup(
-        <FreewriteAdmin
+        <StudioAdmin
           initialAuthenticated={true}
           initialPosts={[
             {

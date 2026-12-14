@@ -81,8 +81,8 @@ export const CHECK_CONFIG = {
     "app/sitemap.ts",
     "app/global-error.tsx",
     "opengraph-image.tsx",
-    "components/FreewriteAdmin.tsx",
-    "components/freewrite/",
+    "components/StudioAdmin.tsx",
+    "components/studio/",
     "components/NavigationTracker.tsx",
   ],
   /** Files allowed to contain a brand SVG hex stroke (empty — all colors use tokens). */

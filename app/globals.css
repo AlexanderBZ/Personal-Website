@@ -731,14 +731,14 @@ h2.section-heading .heading-anchor:hover {
   }
 }
 
-/* Freewrite Studio (/studio) */
-.freewrite-login {
+/* Studio (/studio) */
+.studio-login {
   min-height: 60vh;
   display: flex;
   align-items: center;
 }
 
-.freewrite-login-form {
+.studio-login-form {
   width: 100%;
   max-width: 22rem;
   display: flex;
@@ -746,32 +746,31 @@ h2.section-heading .heading-anchor:hover {
   gap: 0.875rem;
 }
 
-.freewrite-login-header {
+.studio-login-header {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
   margin-bottom: 0.25rem;
 }
 
-.freewrite-login-header h1 {
+.studio-login-header h1 {
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--body-color);
   margin-top: 0.75rem;
 }
 
-.freewrite-login-header p {
+.studio-login-header p {
   font-size: 0.8125rem;
   color: var(--muted);
 }
 
-.freewrite-error {
+.studio-login-error {
   font-size: 0.8125rem;
   color: var(--error-color);
 }
 
-.freewrite-primary-btn,
-.freewrite-save-btn {
+.studio-login-btn {
   align-self: flex-start;
   padding: 0.375rem 0.75rem;
   font-size: 0.8125rem;
@@ -782,8 +781,7 @@ h2.section-heading .heading-anchor:hover {
   transition: opacity 0.15s ease;
 }
 
-.freewrite-primary-btn:hover,
-.freewrite-save-btn:hover {
+.studio-login-btn:hover {
   opacity: 0.85;
 }
 

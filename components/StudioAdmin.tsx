@@ -11,27 +11,27 @@ import {
 import { SITE_CONFIG } from "@/lib/site";
 import { getPostTiptapDoc, type TiptapDoc } from "@/lib/tiptap-doc";
 import PostBody from "./PostBody";
-import { FreewriteLoginGate } from "./freewrite/FreewriteLoginGate";
+import { StudioLoginGate } from "./studio/StudioLoginGate";
 import {
   StudioBlockEditor,
   type StudioBlockEditorHandle,
-} from "./freewrite/StudioBlockEditor";
-import { CloseIcon, CoverImageIcon } from "./freewrite/StudioIcons";
+} from "./studio/StudioBlockEditor";
+import { CloseIcon, CoverImageIcon } from "./studio/StudioIcons";
 import {
   DeleteConfirmModal,
   DiscardChangesModal,
   PreviewOverlay,
   type PublishConfirmOptions,
   PublishModal,
-} from "./freewrite/StudioModals";
+} from "./studio/StudioModals";
 import {
   type SidebarFilter,
   StudioSidebar,
-} from "./freewrite/StudioSidebar";
-import { StudioTopBar } from "./freewrite/StudioTopBar";
-import { useFreewriteEditor } from "./freewrite/useFreewriteEditor";
+} from "./studio/StudioSidebar";
+import { StudioTopBar } from "./studio/StudioTopBar";
+import { useStudioEditor } from "./studio/useStudioEditor";
 
-interface FreewriteAdminProps {
+interface StudioAdminProps {
   initialAuthenticated: boolean;
   initialPosts: WritingPost[];
   initialAuthError?: string | null;
@@ -95,7 +95,7 @@ function StudioCoverSection({
 
 function resolvePreviewData(
   previewTarget: WritingPost | "current" | null,
-  editor: ReturnType<typeof useFreewriteEditor>,
+  editor: ReturnType<typeof useStudioEditor>,
 ) {
   if (!previewTarget) return null;
   if (previewTarget === "current") {
@@ -132,7 +132,7 @@ function StudioOverlays({
   onCancelDiscard,
   onConfirmDiscard,
 }: {
-  editor: ReturnType<typeof useFreewriteEditor>;
+  editor: ReturnType<typeof useStudioEditor>;
   showPublishModal: boolean;
   previewTarget: WritingPost | "current" | null;
   deleteTarget: { id: string; title: string } | null;
@@ -200,7 +200,7 @@ function StudioCanvas({
   coverInputRef,
   onHistoryChange,
 }: {
-  editor: ReturnType<typeof useFreewriteEditor>;
+  editor: ReturnType<typeof useStudioEditor>;
   titleRef: React.RefObject<HTMLTextAreaElement | null>;
   blockEditorRef: React.RefObject<StudioBlockEditorHandle | null>;
   coverInputRef: React.RefObject<HTMLInputElement | null>;
@@ -308,17 +308,17 @@ function StudioPrintArticle({
   );
 }
 
-export default function FreewriteAdmin({
+export default function StudioAdmin({
   initialAuthenticated,
   initialPosts,
   initialAuthError = null,
-}: FreewriteAdminProps) {
+}: StudioAdminProps) {
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const blockEditorRef = useRef<StudioBlockEditorHandle | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const focusTitle = useCallback(() => titleRef.current?.focus(), []);
 
-  const editor = useFreewriteEditor({
+  const editor = useStudioEditor({
     initialAuthenticated,
     initialPosts,
     initialAuthError,
@@ -356,7 +356,7 @@ export default function FreewriteAdmin({
 
   if (!editor.authenticated) {
     return (
-      <FreewriteLoginGate
+      <StudioLoginGate
         authError={editor.authError}
         authLoading={editor.authLoading}
         onLogin={() => void editor.handleGitHubLogin()}

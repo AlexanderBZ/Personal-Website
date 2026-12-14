@@ -30,7 +30,7 @@ Read the skill for your task before starting UI work:
 ## Where things live
 
 - `app/`: routes, Better Auth (`app/api/auth/[...all]/route.ts`), studio API (`app/api/studio/posts/route.ts`), subscribe API (`app/api/subscribe/route.ts`), PostHog proxy (`app/ingest/[...path]/route.ts`), `app/llms.txt/route.ts`.
-- `components/`: public DS (`PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostToc`, `LocalTime`), studio (`FreewriteAdmin` + `freewrite/`), `NavigationTracker`.
+- `components/`: public DS (`PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostToc`, `LocalTime`), studio (`StudioAdmin` + `studio/`), `NavigationTracker`.
 - `lib/`: `posts.ts`, `auth.ts` / `auth-client.ts`, `resend.ts`, `format.ts`, `site.ts`, `portfolio.ts`, `navigation.ts`, `posthog-*.ts`.
 - `design-system/` + `scripts/ds/`: DS single source of truth, generated docs (`design-system/docs/llms.txt`), and CLI/checker.
 - `__tests__/`, `e2e/`, `next.config.js` (static CSP), `proxy.ts` (nonce CSP for `/studio`), `instrumentation-client.ts` (BotID + PostHog), `assets/fonts/` (TTF for `next/og`).

@@ -117,7 +117,7 @@ export function slugify(text: string): string {
   );
 }
 
-/** Converts an array of `PostBlock` items into plain freewrite text (`## Heading` + paragraphs). */
+/** Converts an array of `PostBlock` items into plain text (`## Heading` + paragraphs). */
 export function blocksToText(blocks: PostBlock[]): string {
   return blocks
     .map((block) => {
@@ -149,7 +149,7 @@ export function blocksToText(blocks: PostBlock[]): string {
     .join("\n\n");
 }
 
-/** Parses freewrite plain text (blocks separated by blank lines, `## Heading` for sections) into `PostBlock[]`. */
+/** Parses plain text (blocks separated by blank lines, `## Heading` for sections) into `PostBlock[]`. */
 export function textToBlocks(text: string): PostBlock[] {
   return text
     .split(/\n\s*\n/)

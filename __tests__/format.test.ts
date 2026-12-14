@@ -37,7 +37,7 @@ describe("lib/format", () => {
   });
 
   describe("blocksToText and textToBlocks", () => {
-    it("converts PostBlock arrays to freewrite text and back", () => {
+    it("converts PostBlock arrays to plain text and back", () => {
       const blocks = [
         "First paragraph of the essay.",
         { heading: "Section One" },

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import FreewriteAdmin from "@/components/FreewriteAdmin";
+import StudioAdmin from "@/components/StudioAdmin";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { getAllAdminPosts } from "@/lib/posts";
 
 export const metadata: Metadata = {
-  title: "Freewrite Studio",
+  title: "Studio",
   robots: {
     index: false,
     follow: false,
@@ -38,7 +38,7 @@ export default async function StudioPage({
     : null;
 
   return (
-    <FreewriteAdmin
+    <StudioAdmin
       initialAuthenticated={authenticated}
       initialPosts={posts}
       initialAuthError={authError}
