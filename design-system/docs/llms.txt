@@ -18,7 +18,7 @@
 - [PostToc](components/posttoc.md): Scroll-tracking sticky table of contents for long-form writing pages.
 - [LocalTime](components/localtime.md): Client-rendered San Francisco local time with the Golden Gate Bridge SVG mark.
 - [SiteHeader](components/siteheader.md): Top bar for subpages with `PostBackLink` and `Esc` back shortcut on post pages.
-- [EmailPrompt](components/emailprompt.md): Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with an expanding 3-question drawer.
+- [EmailPrompt](components/emailprompt.md): Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with a direct `mailto:` link.
 - [PostActions](components/postactions.md): End-of-post `Share on X` and `Copy link` pill buttons with toast confirmation.
 
 ## Exports

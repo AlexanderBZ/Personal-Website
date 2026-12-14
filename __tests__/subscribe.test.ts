@@ -149,7 +149,8 @@ describe("POST /api/subscribe", () => {
       html: string;
       text: string;
     };
-    expect(welcomePayload.html).toContain('max-width:550px');
+    expect(welcomePayload.html).toContain('max-width:552px');
+    expect(welcomePayload.html).toContain("background-color:#fdfdfc");
     expect(welcomePayload.html).toContain("background-color:#161514");
     expect(welcomePayload.html).toContain("Visit site &rarr;");
     expect(welcomePayload.html).toContain("<h1");
