@@ -166,13 +166,13 @@ export function FooterExample() {
 
 ## Usage
 
-Use `variant="block"` at the end of long-form posts or dedicated newsletter pages. Use `variant="inline"` for a quiet expanding trigger link (as in `SiteFooter`).
+Use `variant="block"` at the end of long-form posts or dedicated newsletter pages. Use `variant="inline"` to reveal that same card from a quiet trigger link (as in `SiteFooter`).
 
 ## Props
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `variant` | `"block" \| "inline"` | No | `block`: end-of-post prompt with a visible email field. `inline`: a quiet text link that reveals a short note + email field below it. |
+| `variant` | `"block" \| "inline"` | No | `block`: end-of-post prompt with a visible email field. `inline`: a quiet text link that reveals the same signup card. |
 | `label` | `string` | No | Text for the inline trigger link. |
 | `className` | `string` | No | — |
 
@@ -391,7 +391,7 @@ export function SubpageHeader() {
 
 # EmailPrompt
 
-> Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with an expanding 3-question drawer.
+> Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with a direct `mailto:` link.
 
 - **Import**: `import EmailPrompt from "@/components/EmailPrompt";`
 - **Source**: `components/EmailPrompt.tsx`
@@ -407,10 +407,11 @@ This component takes no props.
 ## Do
 
 - Keep external links using `SITE_CONFIG.links` with `rel="noopener noreferrer"`.
+- Keep the `email` link pointing directly to `SITE_CONFIG.links.mailto`.
 
 ## Don't
 
-- Do not add `(copy)` clutter next to the `email` trigger.
+- Do not add `(copy)` clutter or an intermediate dropdown next to the `email` link.
 
 ## Example
 

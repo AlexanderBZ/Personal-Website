@@ -112,7 +112,7 @@ function renderEmailTiptapImage(node: TiptapNode): string {
   const rawCaption =
     typeof node.attrs?.caption === "string" ? node.attrs.caption.trim() : "";
   const caption = rawCaption
-    ? `<p style="margin:8px 0 0;font-size:13px;color:#777777;text-align:center;">${escapeHtml(rawCaption)}</p>`
+    ? `<p style="margin:8px 0 0;font-size:13px;color:#6b6865;text-align:center;">${escapeHtml(rawCaption)}</p>`
     : "";
   return `<div style="margin:0 0 24px;"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" style="display:block;width:100%;height:auto;border-radius:8px;" />${caption}</div>`;
 }
@@ -121,9 +121,9 @@ function renderEmailTiptapHeading(node: TiptapNode): string {
   const inner = renderEmailTiptapInline(node.content);
   if (!inner) return "";
   if (node.attrs?.level === 3) {
-    return `<h3 style="margin:24px 0 10px;font-size:17px;font-weight:600;line-height:24px;color:#111111;">${inner}</h3>`;
+    return `<h3 style="margin:24px 0 10px;font-size:15px;font-weight:500;line-height:22px;letter-spacing:-0.01em;color:#161514;">${inner}</h3>`;
   }
-  return `<h2 style="margin:32px 0 12px;font-size:20px;font-weight:600;line-height:26px;letter-spacing:-0.015em;color:#111111;">${inner}</h2>`;
+  return `<h2 style="margin:32px 0 12px;font-size:17px;font-weight:500;line-height:24px;letter-spacing:-0.015em;color:#161514;">${inner}</h2>`;
 }
 
 function renderEmailTiptapList(node: TiptapNode): string {
@@ -152,7 +152,7 @@ function renderEmailTiptapBlock(node: TiptapNode): string {
     case "blockquote": {
       const inner = (node.content ?? []).map(renderEmailTiptapBlock).join("");
       return inner
-        ? `<blockquote style="margin:0 0 20px;padding:4px 0 4px 16px;border-left:2px solid #d9d9d9;color:#555555;font-style:italic;">${inner}</blockquote>`
+        ? `<blockquote style="margin:0 0 20px;padding:4px 0 4px 16px;border-left:2px solid #c9c7c4;color:#6b6865;font-style:italic;">${inner}</blockquote>`
         : "";
     }
     case "bulletList":
@@ -161,11 +161,11 @@ function renderEmailTiptapBlock(node: TiptapNode): string {
     case "image":
       return renderEmailTiptapImage(node);
     case "horizontalRule":
-      return `<hr style="margin:28px 0;border:0;border-top:1px solid #ebebeb;" />`;
+      return `<hr style="margin:28px 0;border:0;border-top:1px solid #e9e8e6;" />`;
     case "codeBlock": {
       const code = getEmailPlainText(node);
       return code.trim()
-        ? `<pre style="margin:0 0 20px;padding:14px 16px;background-color:#f6f6f5;border-radius:6px;font-size:13px;line-height:20px;overflow-x:auto;"><code>${escapeHtml(code)}</code></pre>`
+        ? `<pre style="margin:0 0 20px;padding:14px 16px;background-color:#f4f4f2;border:1px solid #e9e8e6;border-radius:8px;font-size:13px;line-height:20px;overflow-x:auto;"><code>${escapeHtml(code)}</code></pre>`
         : "";
     }
     default:
@@ -267,55 +267,55 @@ function renderEmailLayout({
   const hasByline = Boolean(byline);
 
   const footerLinks = [
-    `<a href="${escapeHtml(writingUrl)}" style="color:#888888;text-decoration:underline;">Writing</a>`,
-    `<a href="${escapeHtml(portfolioUrl)}" style="color:#888888;text-decoration:underline;">Portfolio</a>`,
+    `<a href="${escapeHtml(writingUrl)}" style="color:#6b6865;text-decoration:underline;">Writing</a>`,
+    `<a href="${escapeHtml(portfolioUrl)}" style="color:#6b6865;text-decoration:underline;">Portfolio</a>`,
     ...(includeUnsubscribe
       ? [
-          `<a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>`,
+          `<a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#6b6865;text-decoration:underline;">Unsubscribe</a>`,
         ]
       : []),
   ].join(" &nbsp;&middot;&nbsp; ");
 
   return [
     `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>`,
-    `<body style="margin:0;padding:0;background-color:#ffffff;font-family:${EMAIL_FONT_STACK};color:#1a1a1a;-webkit-font-smoothing:antialiased;">`,
+    `<body style="margin:0;padding:0;background-color:#fdfdfc;font-family:${EMAIL_FONT_STACK};color:#161514;-webkit-font-smoothing:antialiased;">`,
     escapedPreheader
       ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapedPreheader}</div>`
       : "",
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#fdfdfc;">`,
     `<tr><td align="center" style="padding:36px 20px 56px;">`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:550px;width:100%;">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:552px;width:100%;">`,
     `<tr><td style="padding:0 0 28px;">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`,
     `<td style="vertical-align:middle;">`,
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>`,
-    `<td width="14" height="14" style="width:14px;height:14px;min-width:14px;background-color:#161514;font-size:0;line-height:0;">&nbsp;</td>`,
+    `<td width="14" height="14" style="width:14px;height:14px;min-width:14px;background-color:#161514;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td>`,
     `<td width="8" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>`,
-    `<td style="font-size:14px;font-weight:600;line-height:14px;color:#111111;letter-spacing:-0.01em;vertical-align:middle;">${escapedName}</td>`,
+    `<td style="font-size:14px;font-weight:500;line-height:14px;color:#161514;letter-spacing:-0.01em;vertical-align:middle;">${escapedName}</td>`,
     `</tr></table>`,
     `</td>`,
     `<td align="right" style="vertical-align:middle;">`,
-    `<a href="${escapeHtml(topRightLink.href)}" style="font-size:13px;color:#777777;text-decoration:none;">${escapeHtml(topRightLink.label)} &rarr;</a>`,
+    `<a href="${escapeHtml(topRightLink.href)}" style="font-size:13px;color:#6b6865;text-decoration:none;">${escapeHtml(topRightLink.label)} &rarr;</a>`,
     `</td>`,
     `</tr></table>`,
     `</td></tr>`,
-    `<tr><td style="padding:0 0 24px;border-bottom:1px solid #ebebeb;">`,
-    `<h1 style="margin:0${hasSubtitle || hasByline ? " 0 10px" : ""};font-size:28px;font-weight:700;line-height:34px;letter-spacing:-0.025em;color:#111111;">${escapedTitle}</h1>`,
+    `<tr><td style="padding:0 0 24px;border-bottom:1px solid #e9e8e6;">`,
+    `<h1 style="margin:0${hasSubtitle || hasByline ? " 0 10px" : ""};font-size:28px;font-weight:500;line-height:34px;letter-spacing:-0.03em;color:#161514;">${escapedTitle}</h1>`,
     hasSubtitle
-      ? `<p style="margin:0${hasByline ? " 0 16px" : ""};font-size:17px;line-height:24px;color:#666666;font-weight:400;">${escapedSubtitle}</p>`
+      ? `<p style="margin:0${hasByline ? " 0 14px" : ""};font-size:15px;line-height:23px;color:#6b6865;font-weight:400;">${escapedSubtitle}</p>`
       : "",
     byline
-      ? `<p style="margin:0;font-size:13px;line-height:18px;color:#888888;letter-spacing:0.01em;">${byline}</p>`
+      ? `<p style="margin:0;font-size:13px;line-height:18px;color:#9e9a95;">${byline}</p>`
       : "",
     `</td></tr>`,
-    `<tr><td style="padding:28px 0 8px;font-size:16px;line-height:27px;color:#222222;">`,
+    `<tr><td style="padding:28px 0 8px;font-size:15px;line-height:26px;color:#161514;">`,
     bodyHtml,
     `</td></tr>`,
-    `<tr><td style="padding:24px 0 28px;border-top:1px solid #ebebeb;">`,
-    `<p style="margin:0 0 16px;font-size:14px;line-height:21px;color:#666666;">${escapeHtml(ctaPrompt)}</p>`,
-    `<a href="${escapeHtml(ctaButton.href)}" style="display:inline-block;padding:9px 16px;background-color:#111111;color:#ffffff;font-size:13px;font-weight:500;text-decoration:none;border-radius:6px;">${escapeHtml(ctaButton.label)}</a>`,
+    `<tr><td style="padding:24px 0 28px;border-top:1px solid #e9e8e6;">`,
+    `<p style="margin:0 0 16px;font-size:14px;line-height:21px;color:#6b6865;">${escapeHtml(ctaPrompt)}</p>`,
+    `<a href="${escapeHtml(ctaButton.href)}" style="display:inline-block;padding:9px 16px;background-color:#161514;color:#fdfdfc;font-size:13px;font-weight:500;text-decoration:none;border-radius:8px;">${escapeHtml(ctaButton.label)}</a>`,
     `</td></tr>`,
-    `<tr><td align="center" style="padding:20px 0 0;border-top:1px solid #f0f0f0;font-size:12px;line-height:18px;color:#888888;">`,
+    `<tr><td align="center" style="padding:20px 0 0;border-top:1px solid #e9e8e6;font-size:12px;line-height:18px;color:#9e9a95;">`,
     `<p style="margin:0 0 6px;">&copy; ${year} ${escapedName} &middot; ${escapedLocation}</p>`,
     `<p style="margin:0;">${footerLinks}</p>`,
     `</td></tr>`,

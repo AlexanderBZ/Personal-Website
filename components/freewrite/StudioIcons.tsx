@@ -284,3 +284,34 @@ export function TrashIcon({ size = 15 }: IconProps) {
     </svg>
   );
 }
+
+export function PrinterIcon({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 6V2.75H11.5V6"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.5 11.5H3.25C2.56 11.5 2 10.94 2 10.25V7.25C2 6.56 2.56 6 3.25 6H12.75C13.44 6 14 6.56 14 7.25V10.25C14 10.94 13.44 11.5 12.75 11.5H11.5"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect
+        x="4.5"
+        y="9.5"
+        width="7"
+        height="4"
+        rx="0.75"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

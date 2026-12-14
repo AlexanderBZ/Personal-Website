@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import PageLayout from "@/components/PageLayout";
+import PostActions from "@/components/PostActions";
 import PostBody from "@/components/PostBody";
 import SubscribeForm from "@/components/SubscribeForm";
 import {
   type CoverImage,
-  formatLongDate,
   formatPostDate,
   isSafeImageUrl,
   type PostBlock,
@@ -16,6 +16,7 @@ import {
 import { SITE_CONFIG } from "@/lib/site";
 import {
   blocksToTiptapDoc,
+  countTiptapWords,
   extractTiptapHeadings,
   getTiptapExcerpt,
   type TiptapDoc,
@@ -292,6 +293,77 @@ interface PreviewOverlayProps {
   onClose: () => void;
 }
 
+function EmailPreview({
+  title,
+  date,
+  summary,
+  doc,
+  coverImage,
+}: {
+  title: string;
+  date: string;
+  summary: string;
+  doc: TiptapDoc;
+  coverImage: CoverImage | null;
+}) {
+  const year = new Date().getUTCFullYear();
+
+  return (
+    <div className="studio-preview-email">
+      <div className="studio-preview-email-meta">
+        <div>
+          <span className="studio-preview-email-label">Subject</span>
+          <strong>{title}</strong>
+        </div>
+        {summary ? (
+          <div>
+            <span className="studio-preview-email-label">Preview</span>
+            <span>{summary}</span>
+          </div>
+        ) : null}
+      </div>
+      <div className="studio-preview-email-body">
+        <div className="studio-preview-email-topbar">
+          <span className="studio-preview-email-brand">
+            <span className="studio-preview-email-mark" aria-hidden="true" />
+            {SITE_CONFIG.name}
+          </span>
+          <span className="studio-preview-email-read-link">
+            Read online &rarr;
+          </span>
+        </div>
+        <div className="studio-preview-email-header">
+          <h1>{title}</h1>
+          {summary ? (
+            <p className="studio-preview-email-subtitle">{summary}</p>
+          ) : null}
+          <p className="studio-preview-email-date">
+            {SITE_CONFIG.name} · {formatPostDate(date)}
+          </p>
+        </div>
+        <div className="article article-post">
+          <PostBody doc={doc} coverImage={coverImage} />
+        </div>
+        <div className="studio-preview-email-cta">
+          <p>
+            Have a thought, question, or disagreement? Just hit reply.
+            I&rsquo;d love to hear from you.
+          </p>
+          <span className="studio-preview-email-cta-btn">
+            Read on {SITE_CONFIG.displayHost}
+          </span>
+        </div>
+        <div className="studio-preview-email-footer">
+          <p>
+            &copy; {year} {SITE_CONFIG.name} &middot; {SITE_CONFIG.location}
+          </p>
+          <p>Writing &middot; Portfolio &middot; Unsubscribe</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PreviewOverlay({
   title,
   date,
@@ -306,8 +378,13 @@ export function PreviewOverlay({
   const [mode, setMode] = useState<"article" | "email">("article");
 
   const displayTitle = title.trim() || "Untitled";
+  const trimmedSummary = summary.trim();
   const resolvedDoc = contentDoc ?? blocksToTiptapDoc(blocks);
   const { sections } = extractTiptapHeadings(resolvedDoc);
+  const readingMinutes = Math.max(
+    1,
+    Math.round(countTiptapWords(resolvedDoc) / 220),
+  );
 
   return (
     <div
@@ -371,38 +448,34 @@ export function PreviewOverlay({
             <PageLayout
               isPost
               title={displayTitle}
-              meta={<time dateTime={date}>{formatLongDate(date)}</time>}
+              meta={
+                <span className="article-read-time">
+                  {SITE_CONFIG.name} ·{" "}
+                  <time dateTime={date}>{formatPostDate(date)}</time> ·{" "}
+                  {readingMinutes} min read
+                </span>
+              }
               tocItems={sections}
               backHref="/writing"
               backLabel="Writing"
-              after={<SubscribeForm variant="block" />}
+              after={
+                <>
+                  <PostActions title={displayTitle} />
+                  <SubscribeForm variant="block" />
+                </>
+              }
             >
               <PostBody doc={resolvedDoc} coverImage={coverImage} />
             </PageLayout>
           </div>
         ) : (
-          <div className="studio-preview-email">
-            <div className="studio-preview-email-meta">
-              <div>
-                <span className="studio-preview-email-label">Subject</span>
-                <strong>{displayTitle}</strong>
-              </div>
-              {summary.trim() ? (
-                <div>
-                  <span className="studio-preview-email-label">Preview</span>
-                  <span>{summary.trim()}</span>
-                </div>
-              ) : null}
-            </div>
-            <div className="studio-preview-email-body article">
-              <p className="studio-preview-email-brand">{SITE_CONFIG.name}</p>
-              <h2>{displayTitle}</h2>
-              <p className="studio-preview-email-date">
-                {SITE_CONFIG.name} · {formatPostDate(date)}
-              </p>
-              <PostBody doc={resolvedDoc} coverImage={coverImage} />
-            </div>
-          </div>
+          <EmailPreview
+            title={displayTitle}
+            date={date}
+            summary={trimmedSummary}
+            doc={resolvedDoc}
+            coverImage={coverImage}
+          />
         )}
       </div>
     </div>

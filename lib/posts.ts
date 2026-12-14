@@ -12,7 +12,6 @@ import {
 import { isValidTiptapDoc } from "@/lib/tiptap-doc";
 
 export {
-  formatLongDate,
   formatPostDate,
   getTodayIso,
   isPostPublished,

@@ -43,13 +43,33 @@ export async function generateMetadata({
     };
   }
 
-  return createPageMetadata({
+  const metadata = createPageMetadata({
     title: post.title,
     description: post.summary,
     path: `/writing/${post.id}`,
     type: "article",
     publishedTime: post.date,
   });
+
+  const ogImage = {
+    url: `/writing/${encodeURIComponent(post.id)}/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: post.title,
+    type: "image/png",
+  };
+
+  return {
+    ...metadata,
+    openGraph: {
+      ...metadata.openGraph,
+      images: [ogImage],
+    },
+    twitter: {
+      ...metadata.twitter,
+      images: [ogImage],
+    },
+  };
 }
 
 export default async function WritingPostPage({

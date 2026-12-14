@@ -1,9 +1,16 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { isPostPublished, isSafeImageUrl, type WritingPost } from "@/lib/format";
+import {
+  type CoverImage,
+  formatLongDate,
+  isPostPublished,
+  isSafeImageUrl,
+  type WritingPost,
+} from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
-import { getPostTiptapDoc } from "@/lib/tiptap-doc";
+import { getPostTiptapDoc, type TiptapDoc } from "@/lib/tiptap-doc";
+import PostBody from "./PostBody";
 import { FreewriteLoginGate } from "./freewrite/FreewriteLoginGate";
 import {
   StudioBlockEditor,
@@ -260,6 +267,47 @@ function StudioCanvas({
   );
 }
 
+function printArticleDocument(title: string) {
+  const previousTitle = document.title;
+  const articleTitle = title.trim();
+  if (articleTitle) {
+    document.title = articleTitle;
+  }
+  const restoreTitle = () => {
+    document.title = previousTitle;
+    window.removeEventListener("afterprint", restoreTitle);
+  };
+  window.addEventListener("afterprint", restoreTitle, { once: true });
+  window.print();
+  restoreTitle();
+}
+
+function StudioPrintArticle({
+  title,
+  date,
+  contentDoc,
+  coverImage,
+}: {
+  title: string;
+  date: string;
+  contentDoc: TiptapDoc;
+  coverImage: CoverImage | null;
+}) {
+  const displayTitle = title.trim() || "Untitled";
+
+  return (
+    <article className="studio-print-article article article-post" aria-hidden="true">
+      <header>
+        <h1>{displayTitle}</h1>
+        <p className="article-meta">
+          {SITE_CONFIG.name} · <time dateTime={date}>{formatLongDate(date)}</time>
+        </p>
+      </header>
+      <PostBody doc={contentDoc} coverImage={coverImage} />
+    </article>
+  );
+}
+
 export default function FreewriteAdmin({
   initialAuthenticated,
   initialPosts,
@@ -354,6 +402,7 @@ export default function FreewriteAdmin({
             onUndo={() => blockEditorRef.current?.undo()}
             onRedo={() => blockEditorRef.current?.redo()}
             onPreview={() => setPreviewTarget("current")}
+            onPrint={() => printArticleDocument(editor.title)}
             onOpenPublish={() => setShowPublishModal(true)}
             onRetrySave={() => void editor.handleSave(false)}
             onOpenDelete={() => {
@@ -371,6 +420,10 @@ export default function FreewriteAdmin({
           />
         </div>
       )}
+
+      {view === "editor" ? (
+        <StudioPrintArticle title={editor.title} date={editor.date} contentDoc={editor.contentDoc} coverImage={editor.coverImage} />
+      ) : null}
 
       <StudioOverlays
         editor={editor}

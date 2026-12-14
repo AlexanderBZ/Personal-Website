@@ -12,6 +12,7 @@ import {
   PreviewOverlay,
   PublishModal,
 } from "@/components/freewrite/StudioModals";
+import { StudioTopBar } from "@/components/freewrite/StudioTopBar";
 import PostBody from "@/components/PostBody";
 import {
   countPostWords,
@@ -420,7 +421,9 @@ describe("Studio blocks, modals, and media API", () => {
     expect(previewHtml).toContain("Only you can view this unpublished article.");
     expect(previewHtml).toContain(">Article<");
     expect(previewHtml).toContain(">Email<");
-    expect(previewHtml).toContain("11 December, 2026");
+    expect(previewHtml).toContain("Dec 11, 2026");
+    expect(previewHtml).toContain("1 min read");
+    expect(previewHtml).toContain("Share on X");
     expect(previewHtml).toContain("Get new posts by email.");
   });
 
@@ -511,5 +514,54 @@ describe("Studio blocks, modals, and media API", () => {
     );
     expect(errorHtml).toContain('role="alert"');
     expect(errorHtml).toContain("duplicate-slug");
+  });
+
+  it("renders the top-right more menu trigger for both new unsaved drafts and saved posts", () => {
+    const newDraftHtml = renderToStaticMarkup(
+      <StudioTopBar
+        postStatus="draft"
+        selectedPostId={null}
+        wordCount={0}
+        saveStatus={null}
+        saveError={false}
+        isSaving={false}
+        canPublish={false}
+        canUndo={false}
+        canRedo={false}
+        onBack={() => {}}
+        onUndo={() => {}}
+        onRedo={() => {}}
+        onPreview={() => {}}
+        onPrint={() => {}}
+        onOpenPublish={() => {}}
+        onRetrySave={() => {}}
+        onOpenDelete={() => {}}
+      />,
+    );
+    expect(newDraftHtml).toContain('aria-label="More article options"');
+    expect(newDraftHtml).toContain('aria-haspopup="menu"');
+
+    const savedPostHtml = renderToStaticMarkup(
+      <StudioTopBar
+        postStatus="published"
+        selectedPostId="existing-post"
+        wordCount={42}
+        saveStatus="Saved"
+        saveError={false}
+        isSaving={false}
+        canPublish
+        canUndo
+        canRedo={false}
+        onBack={() => {}}
+        onUndo={() => {}}
+        onRedo={() => {}}
+        onPreview={() => {}}
+        onPrint={() => {}}
+        onOpenPublish={() => {}}
+        onRetrySave={() => {}}
+        onOpenDelete={() => {}}
+      />,
+    );
+    expect(savedPostHtml).toContain('aria-label="More article options"');
   });
 });
