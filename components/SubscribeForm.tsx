@@ -8,18 +8,13 @@ type Status = "idle" | "submitting" | "success" | "error";
 interface SubscribeFormProps {
   /**
    * `block`: end-of-post prompt with a visible email field.
-   * `inline`: a quiet text link that reveals a short note + email field below it.
+   * `inline`: a quiet text link that reveals the same signup card.
    */
   variant?: "block" | "inline";
   /** Text for the inline trigger link. */
   label?: string;
   className?: string;
 }
-
-const BLOCK_PROMPT =
-  "Get new posts by email. Occasional, no spam, unsubscribe anytime.";
-const INLINE_PROMPT =
-  "Get an email when I publish something new. Unsubscribe anytime.";
 
 /** Sends the email address to `/api/subscribe` (backed by Resend). */
 async function requestSubscription(email: string): Promise<void> {
@@ -91,16 +86,18 @@ export default function SubscribeForm({
     requestAnimationFrame(() => triggerRef.current?.focus());
   }
 
-  const classes = ["subscribe", `subscribe-${variant}`, className]
+  const classes = ["subscribe", isInline && "subscribe-inline", className]
     .filter(Boolean)
     .join(" ");
 
   if (status === "success") {
     return (
       <div className={classes} data-status="success">
-        <p className="subscribe-success" role="status">
-          You&rsquo;re subscribed. Thanks for reading.
-        </p>
+        <div className="subscribe-block">
+          <p className="subscribe-success" role="status">
+            You&rsquo;re subscribed. Thanks for reading.
+          </p>
+        </div>
       </div>
     );
   }
@@ -108,7 +105,7 @@ export default function SubscribeForm({
   const hasError = status === "error";
   const panel = open ? (
     <div
-      className="subscribe-panel"
+      className="subscribe-block subscribe-panel"
       id={panelId}
       data-status={status}
       onKeyDown={(event) => {
@@ -116,7 +113,7 @@ export default function SubscribeForm({
       }}
     >
       <p className="subscribe-prompt" id={messageId}>
-        {isInline ? INLINE_PROMPT : BLOCK_PROMPT}
+        Get new posts by email. Occasional, no spam, unsubscribe anytime.
       </p>
       <form className="subscribe-form" onSubmit={handleSubmit} noValidate>
         <label htmlFor={inputId} className="sr-only">
@@ -130,7 +127,7 @@ export default function SubscribeForm({
           name="email"
           inputMode="email"
           autoComplete="email"
-          placeholder={isInline ? "Email address" : "you@email.com"}
+          placeholder="you@email.com"
           value={email}
           aria-invalid={hasError || undefined}
           aria-describedby={messageId}

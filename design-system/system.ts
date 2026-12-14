@@ -308,7 +308,7 @@ export function FooterExample() {
     summary:
       "Newsletter signup UI backed by `POST /api/subscribe` (Resend + BotID) in `block` or `inline` variants.",
     usage:
-      "Use `variant=\"block\"` at the end of long-form posts or dedicated newsletter pages. Use `variant=\"inline\"` for a quiet expanding trigger link (as in `SiteFooter`).",
+      "Use `variant=\"block\"` at the end of long-form posts or dedicated newsletter pages. Use `variant=\"inline\"` to reveal that same card from a quiet trigger link (as in `SiteFooter`).",
     dos: [
       "Use `variant=\"block\"` in `PageLayout`'s `after` prop on writing/essay pages.",
       "Use `variant=\"inline\"` with a short `label` when embedding in a compact footer or metadata row.",

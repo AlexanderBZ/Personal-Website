@@ -480,7 +480,7 @@ h2.section-heading .heading-anchor:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.site-footer p {
+.site-footer-row > p {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -602,7 +602,7 @@ h2.section-heading .heading-anchor:hover {
   font-size: var(--text-sm);
 }
 
-/* Block variant: rounded card at the end of blog posts */
+/* Shared rounded signup card */
 .subscribe-block {
   margin-top: 32px;
   padding: 18px 20px;
@@ -651,26 +651,16 @@ h2.section-heading .heading-anchor:hover {
 /* Inline variant: Option 1 underline editorial */
 .site-footer-subscribe {
   display: contents;
+}
+
+.site-footer-subscribe .subscribe-trigger {
   font-size: var(--text-base);
 }
 
-.site-footer-subscribe .subscribe-panel {
+.site-footer-subscribe .subscribe-block {
+  min-width: 0;
   flex-basis: 100%;
-  padding-top: 14px;
-  max-width: 440px;
-}
-
-.site-footer-subscribe .subscribe-prompt {
-  padding-bottom: 10px;
-  color: var(--muted);
-  font-size: var(--text-base);
-  line-height: 1.5;
-}
-
-.site-footer-subscribe .subscribe-submit,
-.site-footer-subscribe .subscribe-error,
-.site-footer-subscribe .subscribe-success {
-  font-size: var(--text-base);
+  margin-top: 14px;
 }
 
 /* Toast notification */
