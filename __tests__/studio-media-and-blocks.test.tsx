@@ -147,7 +147,9 @@ describe("Studio blocks, modals, and media API", () => {
     expect(previewHtml).toContain("Only you can view this unpublished article.");
     expect(previewHtml).toContain(">Article<");
     expect(previewHtml).toContain(">Email<");
-    expect(previewHtml).toContain("11 December, 2026");
+    expect(previewHtml).toContain("Dec 11, 2026");
+    expect(previewHtml).toContain("1 min read");
+    expect(previewHtml).toContain("Share on X");
     expect(previewHtml).toContain("Get new posts by email.");
   });
 
