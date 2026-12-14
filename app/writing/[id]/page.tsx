@@ -9,8 +9,6 @@ import {
   getAllPosts,
   getPostById,
   getPostRedirectByPreviousId,
-  getReadingMinutes,
-  parsePostContent,
 } from "@/lib/posts";
 import {
   createPageMetadata,
@@ -18,6 +16,11 @@ import {
   serializeJsonLd,
   SITE_CONFIG,
 } from "@/lib/site";
+import {
+  countTiptapWords,
+  extractTiptapHeadings,
+  getPostTiptapDoc,
+} from "@/lib/tiptap-doc";
 
 export async function generateStaticParams() {
   const posts = await getAllPosts();
@@ -85,8 +88,12 @@ export default async function WritingPostPage({
     notFound();
   }
 
-  const { sections, blocks } = parsePostContent(post.content);
-  const readingMinutes = getReadingMinutes(post.content);
+  const doc = getPostTiptapDoc(post);
+  const { sections } = extractTiptapHeadings(doc);
+  const readingMinutes = Math.max(
+    1,
+    Math.round((post.wordCount ?? countTiptapWords(doc)) / 220),
+  );
   const postUrl = getPostUrl(post.id);
   const postJsonLd = serializeJsonLd({
     "@context": "https://schema.org",
@@ -138,7 +145,7 @@ export default async function WritingPostPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: postJsonLd }}
       />
-      <PostBody blocks={blocks} coverImage={post.coverImage} />
+      <PostBody doc={doc} coverImage={post.coverImage} />
     </PageLayout>
   );
 }

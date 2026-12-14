@@ -1,21 +1,21 @@
 "use client";
 
-interface FreewriteLoginGateProps {
+interface StudioLoginGateProps {
   authError: string | null;
   authLoading: boolean;
   onLogin: () => void;
 }
 
-export function FreewriteLoginGate({
+export function StudioLoginGate({
   authError,
   authLoading,
   onLogin,
-}: FreewriteLoginGateProps) {
+}: StudioLoginGateProps) {
   return (
-    <div className="freewrite-login">
-      <div className="freewrite-login-form">
-        <div className="freewrite-login-header">
-          <h1>freewrite</h1>
+    <div className="studio-login">
+      <div className="studio-login-form">
+        <div className="studio-login-header">
+          <h1>Studio</h1>
           <p>
             Sign in with an authorized GitHub account to open the writing
             studio.
@@ -23,7 +23,7 @@ export function FreewriteLoginGate({
         </div>
 
         {authError ? (
-          <p className="freewrite-error" role="alert">
+          <p className="studio-login-error" role="alert">
             {authError}
           </p>
         ) : null}
@@ -32,7 +32,7 @@ export function FreewriteLoginGate({
           type="button"
           onClick={onLogin}
           disabled={authLoading}
-          className="freewrite-primary-btn"
+          className="studio-login-btn"
         >
           {authLoading ? "Redirecting..." : "Continue with GitHub"}
         </button>

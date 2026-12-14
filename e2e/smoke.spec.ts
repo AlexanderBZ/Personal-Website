@@ -4,7 +4,7 @@ const ROUTES = [
   { path: "/", heading: /Alexander Zwerner/i },
   { path: "/portfolio", heading: /Portfolio/i },
   { path: "/writing", heading: /Writing/i },
-  { path: "/studio", heading: /freewrite/i },
+  { path: "/studio", heading: /studio/i },
 ];
 
 for (const route of ROUTES) {

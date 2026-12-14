@@ -6,15 +6,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blocksToTiptapDoc,
   tiptapDocToBlocks,
-} from "@/components/freewrite/tiptapCodec";
+} from "@/components/studio/tiptapCodec";
 import {
   DeleteConfirmModal,
   PreviewOverlay,
   PublishModal,
-} from "@/components/freewrite/StudioModals";
-import { StudioTopBar } from "@/components/freewrite/StudioTopBar";
+} from "@/components/studio/StudioModals";
+import { StudioTopBar } from "@/components/studio/StudioTopBar";
 import PostBody from "@/components/PostBody";
-import { isSafeImageUrl, parsePostContent, type PostBlock } from "@/lib/format";
+import {
+  countPostWords,
+  getPostExcerpt,
+  isSafeImageUrl,
+  parsePostContent,
+  type PostBlock,
+} from "@/lib/format";
+import { stripInlineFormatting } from "@/lib/inline-format";
+import {
+  extractTiptapHeadings,
+  isValidTiptapDoc,
+  type TiptapDoc,
+} from "@/lib/tiptap-doc";
 
 const mockVerifySameOrigin = vi.fn();
 const mockIsAdminAuthenticated = vi.fn();
@@ -65,6 +77,267 @@ describe("Studio blocks, modals, and media API", () => {
 
     const doc = blocksToTiptapDoc(blocks);
     expect(tiptapDocToBlocks(doc)).toEqual(blocks);
+  });
+
+  it("preserves bold and other inline marks across TipTap save/reload round-trips", () => {
+    const tiptapDoc: TiptapDoc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "This entire line is bold ",
+              marks: [{ type: "bold" }],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Mix of " },
+            { type: "text", text: "bold ", marks: [{ type: "bold" }] },
+            {
+              type: "text",
+              text: "and italic",
+              marks: [{ type: "bold" }, { type: "italic" }],
+            },
+            { type: "text", text: ", " },
+            { type: "text", text: "underlined", marks: [{ type: "underline" }] },
+            { type: "text", text: ", " },
+            { type: "text", text: "struck", marks: [{ type: "strike" }] },
+            { type: "text", text: ", " },
+            { type: "text", text: "inline()", marks: [{ type: "code" }] },
+            { type: "text", text: ", and " },
+            {
+              type: "text",
+              text: "a link",
+              marks: [{ type: "link", attrs: { href: "https://example.com" } }],
+            },
+            { type: "hardBreak" },
+            { type: "text", text: "Literal 2 * 3 * 4 stays literal." },
+          ],
+        },
+        {
+          type: "blockquote",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Quoted bold", marks: [{ type: "bold" }] },
+              ],
+            },
+          ],
+        },
+        {
+          type: "bulletList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "Item with " },
+                    { type: "text", text: "bold", marks: [{ type: "bold" }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const blocks = tiptapDocToBlocks(tiptapDoc);
+    expect(blocks[0]).toBe("**This entire line is bold**");
+    expect(blocks[2]).toEqual({ type: "quote", text: "**Quoted bold**" });
+    expect(blocks[3]).toEqual({
+      type: "list",
+      style: "bullet",
+      items: ["Item with **bold**"],
+    });
+
+    // Reloading into TipTap preserves every mark and round-trips identically
+    const reloadedDoc = blocksToTiptapDoc(blocks);
+    expect(reloadedDoc.content?.[0]).toEqual({
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "This entire line is bold",
+          marks: [{ type: "bold" }],
+        },
+      ],
+    });
+    expect(tiptapDocToBlocks(reloadedDoc)).toEqual(blocks);
+
+    // Unsafe links are stripped while keeping their label text
+    const unsafeDoc: TiptapDoc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Click me",
+              marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+            },
+          ],
+        },
+      ],
+    };
+    expect(tiptapDocToBlocks(unsafeDoc)).toEqual(["Click me"]);
+  });
+
+  it("renders inline formatting in PostBody and strips markers in plain-text helpers", () => {
+    const rawBlocks: PostBlock[] = [
+      "**Bold line** with *italic*, <u>underline</u>, ~~strike~~, `code`, and [link](https://example.com)\nSecond line",
+      { heading: "**Important** Section" },
+    ];
+    const { sections, blocks } = parsePostContent(rawBlocks);
+
+    expect(sections).toEqual([
+      { id: "important-section", label: "Important Section" },
+    ]);
+    expect(countPostWords(rawBlocks)).toBe(13);
+    expect(getPostExcerpt(rawBlocks)).toBe(
+      "Bold line with italic, underline, strike, code, and link Second line",
+    );
+    expect(stripInlineFormatting("**Bold** and `code`")).toBe("Bold and code");
+
+    const html = renderToStaticMarkup(<PostBody blocks={blocks} />);
+    expect(html).toContain("<strong>Bold line</strong>");
+    expect(html).toContain("<em>italic</em>");
+    expect(html).toContain("<u>underline</u>");
+    expect(html).toContain("<s>strike</s>");
+    expect(html).toContain("<code>code</code>");
+    expect(html).toContain(
+      '<a href="https://example.com" class="basic-link" target="_blank" rel="noopener noreferrer">link</a>',
+    );
+    expect(html).toContain("<br/>Second line");
+    expect(html).toContain('aria-label="Link to Important Section"');
+  });
+
+  it("validates and renders canonical TipTap JSON including nested lists and custom ordered list start", () => {
+    const richDoc: TiptapDoc = {
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Deep Dive" }],
+        },
+        {
+          type: "bulletList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "Parent", marks: [{ type: "bold" }] },
+                  ],
+                },
+                {
+                  type: "bulletList",
+                  content: [
+                    {
+                      type: "listItem",
+                      content: [
+                        {
+                          type: "paragraph",
+                          content: [{ type: "text", text: "Nested child" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "orderedList",
+          attrs: { start: 5 },
+          content: [
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "Fifth item" }],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "blockquote",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "First quote line" }],
+            },
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Second quote line" }],
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(isValidTiptapDoc(richDoc)).toBe(true);
+    expect(extractTiptapHeadings(richDoc).sections).toEqual([
+      { id: "deep-dive", label: "Deep Dive" },
+    ]);
+
+    const html = renderToStaticMarkup(<PostBody doc={richDoc} />);
+    expect(html).toContain('id="deep-dive"');
+    expect(html).toContain("<strong>Parent</strong>");
+    expect(html).toContain("Nested child");
+    expect(html).toContain('<ol start="5" class="post-body-list post-body-list-ordered"');
+    expect(html).toContain("<p>First quote line</p><p>Second quote line</p>");
+
+    // Validator rejects unknown node types, unsafe links, and unsafe images
+    expect(
+      isValidTiptapDoc({
+        type: "doc",
+        content: [{ type: "script", content: [] }],
+      }),
+    ).toBe(false);
+    expect(
+      isValidTiptapDoc({
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "Bad",
+                marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+              },
+            ],
+          },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isValidTiptapDoc({
+        type: "doc",
+        content: [
+          {
+            type: "image",
+            attrs: { src: "javascript:alert(1)" },
+          },
+        ],
+      }),
+    ).toBe(false);
   });
 
   it("renders PostBody with cover image and all block variants", () => {

@@ -566,5 +566,105 @@ describe("Admin API routes (/api/studio/posts)", () => {
 
       errSpy.mockRestore();
     });
+
+    it("persists canonical TipTap contentDoc with derived contentText and wordCount, and rejects invalid docs", async () => {
+      mockAuth.mockResolvedValue(ADMIN_SESSION);
+
+      const contentDoc = {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "Bold line", marks: [{ type: "bold" }] },
+            ],
+          },
+          {
+            type: "bulletList",
+            content: [
+              {
+                type: "listItem",
+                content: [
+                  {
+                    type: "paragraph",
+                    content: [{ type: "text", text: "Top item" }],
+                  },
+                  {
+                    type: "bulletList",
+                    content: [
+                      {
+                        type: "listItem",
+                        content: [
+                          {
+                            type: "paragraph",
+                            content: [{ type: "text", text: "Nested item" }],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+
+      const res = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            id: "tiptap-canonical-post",
+            title: "TipTap Canonical",
+            date: "2026-12-14",
+            status: "draft",
+            contentDoc,
+          }),
+        }),
+      );
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as {
+        post: {
+          contentDoc?: unknown;
+          contentText?: string;
+          wordCount?: number;
+          summary: string;
+        };
+      };
+      expect(data.post.contentDoc).toEqual(contentDoc);
+      expect(data.post.contentText).toBe("Bold line\n\nTop item\n\nNested item");
+      expect(data.post.wordCount).toBe(6);
+      expect(data.post.summary).toBe("Bold line");
+
+      const invalidRes = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            id: "invalid-tiptap-doc",
+            title: "Invalid",
+            status: "draft",
+            contentDoc: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      type: "text",
+                      text: "XSS",
+                      marks: [
+                        { type: "link", attrs: { href: "javascript:alert(1)" } },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          }),
+        }),
+      );
+      expect(invalidRes.status).toBe(400);
+      expect(await invalidRes.json()).toEqual({ error: "Invalid post document" });
+    });
   });
 });

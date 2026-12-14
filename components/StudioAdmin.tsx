@@ -6,33 +6,32 @@ import {
   formatLongDate,
   isPostPublished,
   isSafeImageUrl,
-  parsePostContent,
-  type PostBlock,
   type WritingPost,
 } from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
+import { getPostTiptapDoc, type TiptapDoc } from "@/lib/tiptap-doc";
 import PostBody from "./PostBody";
-import { FreewriteLoginGate } from "./freewrite/FreewriteLoginGate";
+import { StudioLoginGate } from "./studio/StudioLoginGate";
 import {
   StudioBlockEditor,
   type StudioBlockEditorHandle,
-} from "./freewrite/StudioBlockEditor";
-import { CloseIcon, CoverImageIcon } from "./freewrite/StudioIcons";
+} from "./studio/StudioBlockEditor";
+import { CloseIcon, CoverImageIcon } from "./studio/StudioIcons";
 import {
   DeleteConfirmModal,
   DiscardChangesModal,
   PreviewOverlay,
   type PublishConfirmOptions,
   PublishModal,
-} from "./freewrite/StudioModals";
+} from "./studio/StudioModals";
 import {
   type SidebarFilter,
   StudioSidebar,
-} from "./freewrite/StudioSidebar";
-import { StudioTopBar } from "./freewrite/StudioTopBar";
-import { useFreewriteEditor } from "./freewrite/useFreewriteEditor";
+} from "./studio/StudioSidebar";
+import { StudioTopBar } from "./studio/StudioTopBar";
+import { useStudioEditor } from "./studio/useStudioEditor";
 
-interface FreewriteAdminProps {
+interface StudioAdminProps {
   initialAuthenticated: boolean;
   initialPosts: WritingPost[];
   initialAuthError?: string | null;
@@ -96,7 +95,7 @@ function StudioCoverSection({
 
 function resolvePreviewData(
   previewTarget: WritingPost | "current" | null,
-  editor: ReturnType<typeof useFreewriteEditor>,
+  editor: ReturnType<typeof useStudioEditor>,
 ) {
   if (!previewTarget) return null;
   if (previewTarget === "current") {
@@ -105,7 +104,7 @@ function resolvePreviewData(
       date: editor.date,
       summary: editor.summary,
       status: editor.postStatus,
-      blocks: editor.blocks,
+      contentDoc: editor.contentDoc,
       coverImage: editor.coverImage,
     };
   }
@@ -114,7 +113,7 @@ function resolvePreviewData(
     date: previewTarget.date,
     summary: previewTarget.summary,
     status: previewTarget.status ?? ("published" as const),
-    blocks: previewTarget.content,
+    contentDoc: getPostTiptapDoc(previewTarget),
     coverImage: previewTarget.coverImage ?? null,
   };
 }
@@ -133,7 +132,7 @@ function StudioOverlays({
   onCancelDiscard,
   onConfirmDiscard,
 }: {
-  editor: ReturnType<typeof useFreewriteEditor>;
+  editor: ReturnType<typeof useStudioEditor>;
   showPublishModal: boolean;
   previewTarget: WritingPost | "current" | null;
   deleteTarget: { id: string; title: string } | null;
@@ -155,7 +154,7 @@ function StudioOverlays({
           slug={editor.slug}
           date={editor.date}
           summary={editor.summary}
-          blocks={editor.blocks}
+          contentDoc={editor.contentDoc}
           coverImage={editor.coverImage}
           postStatus={editor.postStatus}
           alreadyBroadcast={Boolean(editor.broadcastId)}
@@ -171,7 +170,7 @@ function StudioOverlays({
           date={activePreview.date}
           summary={activePreview.summary}
           status={activePreview.status}
-          blocks={activePreview.blocks}
+          contentDoc={activePreview.contentDoc}
           coverImage={activePreview.coverImage}
           onClose={onClosePreview}
         />
@@ -201,7 +200,7 @@ function StudioCanvas({
   coverInputRef,
   onHistoryChange,
 }: {
-  editor: ReturnType<typeof useFreewriteEditor>;
+  editor: ReturnType<typeof useStudioEditor>;
   titleRef: React.RefObject<HTMLTextAreaElement | null>;
   blockEditorRef: React.RefObject<StudioBlockEditorHandle | null>;
   coverInputRef: React.RefObject<HTMLInputElement | null>;
@@ -256,10 +255,10 @@ function StudioCanvas({
         <p className="studio-byline">{SITE_CONFIG.name}</p>
         <StudioBlockEditor
           ref={blockEditorRef}
-          initialBlocks={editor.blocks}
+          initialDoc={editor.contentDoc}
           resetKey={editor.editorResetKey}
           isUploadingMedia={editor.isUploadingMedia}
-          onChangeBlocks={editor.updateBlocks}
+          onChangeDoc={editor.updateContentDoc}
           onHistoryChange={onHistoryChange}
           onUploadImage={editor.handleUploadImage}
         />
@@ -286,16 +285,15 @@ function printArticleDocument(title: string) {
 function StudioPrintArticle({
   title,
   date,
-  blocks,
+  contentDoc,
   coverImage,
 }: {
   title: string;
   date: string;
-  blocks: PostBlock[];
+  contentDoc: TiptapDoc;
   coverImage: CoverImage | null;
 }) {
   const displayTitle = title.trim() || "Untitled";
-  const { blocks: renderedBlocks } = parsePostContent(blocks);
 
   return (
     <article className="studio-print-article article article-post" aria-hidden="true">
@@ -305,22 +303,22 @@ function StudioPrintArticle({
           {SITE_CONFIG.name} · <time dateTime={date}>{formatLongDate(date)}</time>
         </p>
       </header>
-      <PostBody blocks={renderedBlocks} coverImage={coverImage} />
+      <PostBody doc={contentDoc} coverImage={coverImage} />
     </article>
   );
 }
 
-export default function FreewriteAdmin({
+export default function StudioAdmin({
   initialAuthenticated,
   initialPosts,
   initialAuthError = null,
-}: FreewriteAdminProps) {
+}: StudioAdminProps) {
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const blockEditorRef = useRef<StudioBlockEditorHandle | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const focusTitle = useCallback(() => titleRef.current?.focus(), []);
 
-  const editor = useFreewriteEditor({
+  const editor = useStudioEditor({
     initialAuthenticated,
     initialPosts,
     initialAuthError,
@@ -358,7 +356,7 @@ export default function FreewriteAdmin({
 
   if (!editor.authenticated) {
     return (
-      <FreewriteLoginGate
+      <StudioLoginGate
         authError={editor.authError}
         authLoading={editor.authLoading}
         onLogin={() => void editor.handleGitHubLogin()}
@@ -424,7 +422,7 @@ export default function FreewriteAdmin({
       )}
 
       {view === "editor" ? (
-        <StudioPrintArticle title={editor.title} date={editor.date} blocks={editor.blocks} coverImage={editor.coverImage} />
+        <StudioPrintArticle title={editor.title} date={editor.date} contentDoc={editor.contentDoc} coverImage={editor.coverImage} />
       ) : null}
 
       <StudioOverlays

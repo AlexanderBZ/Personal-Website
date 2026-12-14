@@ -24,6 +24,15 @@ import {
   type WritingPost,
 } from "@/lib/posts";
 import { broadcastNewPost, type PostBroadcastResult } from "@/lib/resend";
+import {
+  blocksToTiptapDoc,
+  countTiptapWords,
+  extractTiptapPlainText,
+  getTiptapFirstParagraph,
+  isValidTiptapDoc,
+  type TiptapDoc,
+  tiptapDocToBlocks,
+} from "@/lib/tiptap-doc";
 
 const MAX_BODY_CHARS = 100_000;
 const MAX_TITLE_CHARS = 200;
@@ -82,38 +91,80 @@ function resolveSlug(rawId: unknown, title: string): string {
 
 function resolveSummary(
   rawSummary: unknown,
-  content: ReturnType<typeof textToBlocks>,
+  contentDoc: TiptapDoc,
   title: string,
 ): string {
   const trimmed = readOptionalString(rawSummary)?.trim() ?? "";
   if (trimmed) return trimmed.slice(0, MAX_SUMMARY_CHARS);
-  const firstParagraph = content.find(
-    (block): block is string => typeof block === "string",
-  );
+  const firstParagraph = getTiptapFirstParagraph(contentDoc);
   return (firstParagraph ? firstParagraph.slice(0, 140) : title).slice(
     0,
     MAX_SUMMARY_CHARS,
   );
 }
 
+type ParsedContentResult =
+  | {
+      ok: true;
+      content: PostBlock[];
+      contentDoc: TiptapDoc;
+      contentText: string;
+      wordCount: number;
+    }
+  | { ok: false; error: string; status: number };
+
+function buildDerivedContent(
+  contentDoc: TiptapDoc,
+  content: PostBlock[],
+): ParsedContentResult {
+  return {
+    ok: true,
+    content,
+    contentDoc,
+    contentText: extractTiptapPlainText(contentDoc),
+    wordCount: countTiptapWords(contentDoc),
+  };
+}
+
 function parsePostContentField(
   payload: Record<string, unknown>,
   bodyText: string,
-): { ok: true; content: PostBlock[] } | { ok: false; error: string; status: number } {
-  if (!Array.isArray(payload.blocks)) {
-    return { ok: true, content: textToBlocks(bodyText) };
+): ParsedContentResult {
+  if (payload.contentDoc !== undefined) {
+    const serialized = JSON.stringify(payload.contentDoc);
+    if (!serialized || serialized.length > MAX_BODY_CHARS) {
+      return {
+        ok: false,
+        error: "Post body exceeds maximum size limit",
+        status: 413,
+      };
+    }
+    if (!isValidTiptapDoc(payload.contentDoc)) {
+      return { ok: false, error: "Invalid post document", status: 400 };
+    }
+    return buildDerivedContent(
+      payload.contentDoc,
+      tiptapDocToBlocks(payload.contentDoc),
+    );
   }
-  if (JSON.stringify(payload.blocks).length > MAX_BODY_CHARS) {
-    return {
-      ok: false,
-      error: "Post body exceeds maximum size limit",
-      status: 413,
-    };
+
+  if (Array.isArray(payload.blocks)) {
+    if (JSON.stringify(payload.blocks).length > MAX_BODY_CHARS) {
+      return {
+        ok: false,
+        error: "Post body exceeds maximum size limit",
+        status: 413,
+      };
+    }
+    if (!payload.blocks.every(isValidPostBlock)) {
+      return { ok: false, error: "Invalid post blocks", status: 400 };
+    }
+    const contentDoc = blocksToTiptapDoc(payload.blocks);
+    return buildDerivedContent(contentDoc, payload.blocks);
   }
-  if (!payload.blocks.every(isValidPostBlock)) {
-    return { ok: false, error: "Invalid post blocks", status: 400 };
-  }
-  return { ok: true, content: payload.blocks };
+
+  const content = textToBlocks(bodyText);
+  return buildDerivedContent(blocksToTiptapDoc(content), content);
 }
 
 function parseCoverImageField(
@@ -167,7 +218,11 @@ function parsePostPayload(rawPayload: unknown): ParsedPostInput {
   const id = resolveSlug(payload.id, title);
   const rawDate = readOptionalString(payload.date)?.trim() ?? "";
   const date = isValidIsoDate(rawDate) ? rawDate : getTodayIso();
-  const summary = resolveSummary(payload.summary, parsedContent.content, title);
+  const summary = resolveSummary(
+    payload.summary,
+    parsedContent.contentDoc,
+    title,
+  );
 
   return {
     ok: true,
@@ -179,6 +234,9 @@ function parsePostPayload(rawPayload: unknown): ParsedPostInput {
       date,
       summary,
       content: parsedContent.content,
+      contentDoc: parsedContent.contentDoc,
+      contentText: parsedContent.contentText,
+      wordCount: parsedContent.wordCount,
       status: parsedStatus.status,
       ...(parsedCover.coverImage ? { coverImage: parsedCover.coverImage } : {}),
       updatedAt: new Date().toISOString(),

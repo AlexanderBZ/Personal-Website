@@ -19,7 +19,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { isSafeImageUrl, type PostBlock } from "@/lib/format";
+import { isSafeImageUrl } from "@/lib/format";
+import type { TiptapDoc } from "@/lib/tiptap-doc";
 import {
   BulletListIcon,
   CloseIcon,
@@ -31,7 +32,6 @@ import {
   QuoteIcon,
 } from "./StudioIcons";
 import { ImageEditModal } from "./StudioModals";
-import { blocksToTiptapDoc, tiptapDocToBlocks } from "./tiptapCodec";
 
 function StudioImageNodeView({
   node,
@@ -121,10 +121,10 @@ export interface StudioBlockEditorHandle {
 }
 
 interface StudioBlockEditorProps {
-  initialBlocks: PostBlock[];
+  initialDoc: TiptapDoc;
   resetKey: number;
   isUploadingMedia: boolean;
-  onChangeBlocks: (blocks: PostBlock[]) => void;
+  onChangeDoc: (doc: TiptapDoc) => void;
   onHistoryChange: (state: { canUndo: boolean; canRedo: boolean }) => void;
   onUploadImage: (file: File) => Promise<string | null>;
 }
@@ -282,10 +282,10 @@ export const StudioBlockEditor = forwardRef<
   StudioBlockEditorProps
 >(function StudioBlockEditor(
   {
-    initialBlocks,
+    initialDoc,
     resetKey,
     isUploadingMedia,
-    onChangeBlocks,
+    onChangeDoc,
     onHistoryChange,
     onUploadImage,
   },
@@ -336,13 +336,13 @@ export const StudioBlockEditor = forwardRef<
 
   const editor = useEditor({
     extensions: createStudioExtensions(),
-    content: blocksToTiptapDoc(initialBlocks),
+    content: initialDoc,
     immediatelyRender: false,
     editorProps: {
       attributes: { class: "studio-prosemirror", "aria-label": "Article body" },
     },
     onUpdate({ editor: instance }) {
-      onChangeBlocks(tiptapDocToBlocks(instance.getJSON()));
+      onChangeDoc(instance.getJSON() as TiptapDoc);
       syncHistory(instance);
       syncPlusPosition(instance);
     },
@@ -357,7 +357,7 @@ export const StudioBlockEditor = forwardRef<
 
   useEffect(() => {
     if (!editor) return;
-    editor.commands.setContent(blocksToTiptapDoc(initialBlocks), {
+    editor.commands.setContent(initialDoc, {
       emitUpdate: false,
     });
     syncHistory(editor);

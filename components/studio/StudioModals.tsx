@@ -8,15 +8,19 @@ import SubscribeForm from "@/components/SubscribeForm";
 import {
   type CoverImage,
   formatPostDate,
-  getPostExcerpt,
-  getReadingMinutes,
   isSafeImageUrl,
-  parsePostContent,
   type PostBlock,
   type PostStatus,
   slugify,
 } from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
+import {
+  blocksToTiptapDoc,
+  countTiptapWords,
+  extractTiptapHeadings,
+  getTiptapExcerpt,
+  type TiptapDoc,
+} from "@/lib/tiptap-doc";
 import { CloseIcon, LockIcon } from "./StudioIcons";
 
 function useEscapeClose(onClose: () => void) {
@@ -109,7 +113,8 @@ interface PublishModalProps {
   slug: string;
   date: string;
   summary: string;
-  blocks: PostBlock[];
+  contentDoc?: TiptapDoc;
+  blocks?: PostBlock[];
   coverImage: CoverImage | null;
   postStatus: PostStatus;
   alreadyBroadcast: boolean;
@@ -119,12 +124,18 @@ interface PublishModalProps {
   onConfirm: (options: PublishConfirmOptions) => void;
 }
 
+function getPublishButtonLabel(isSaving: boolean, isUpdate: boolean): string {
+  if (isSaving) return isUpdate ? "Updating…" : "Publishing…";
+  return isUpdate ? "Update" : "Publish";
+}
+
 export function PublishModal({
   title,
   slug,
   date,
   summary,
-  blocks,
+  contentDoc,
+  blocks = [],
   coverImage,
   postStatus,
   alreadyBroadcast,
@@ -144,7 +155,8 @@ export function PublishModal({
 
   const isUpdate = postStatus === "published";
   const displayTitle = title.trim() || "Untitled";
-  const excerpt = draftSummary.trim() || getPostExcerpt(blocks, 140);
+  const resolvedDoc = contentDoc ?? blocksToTiptapDoc(blocks);
+  const excerpt = draftSummary.trim() || getTiptapExcerpt(resolvedDoc, 140);
 
   return (
     <div
@@ -262,13 +274,7 @@ export function PublishModal({
               })
             }
           >
-            {isSaving
-              ? isUpdate
-                ? "Updating…"
-                : "Publishing…"
-              : isUpdate
-                ? "Update"
-                : "Publish"}
+            {getPublishButtonLabel(isSaving, isUpdate)}
           </button>
         </div>
       </div>
@@ -281,7 +287,8 @@ interface PreviewOverlayProps {
   date: string;
   summary: string;
   status: PostStatus;
-  blocks: PostBlock[];
+  contentDoc?: TiptapDoc;
+  blocks?: PostBlock[];
   coverImage: CoverImage | null;
   onClose: () => void;
 }
@@ -290,13 +297,13 @@ function EmailPreview({
   title,
   date,
   summary,
-  blocks,
+  doc,
   coverImage,
 }: {
   title: string;
   date: string;
   summary: string;
-  blocks: ReturnType<typeof parsePostContent>["blocks"];
+  doc: TiptapDoc;
   coverImage: CoverImage | null;
 }) {
   const year = new Date().getUTCFullYear();
@@ -335,7 +342,7 @@ function EmailPreview({
           </p>
         </div>
         <div className="article article-post">
-          <PostBody blocks={blocks} coverImage={coverImage} />
+          <PostBody doc={doc} coverImage={coverImage} />
         </div>
         <div className="studio-preview-email-cta">
           <p>
@@ -362,7 +369,8 @@ export function PreviewOverlay({
   date,
   summary,
   status,
-  blocks,
+  contentDoc,
+  blocks = [],
   coverImage,
   onClose,
 }: PreviewOverlayProps) {
@@ -371,8 +379,12 @@ export function PreviewOverlay({
 
   const displayTitle = title.trim() || "Untitled";
   const trimmedSummary = summary.trim();
-  const { sections, blocks: renderedBlocks } = parsePostContent(blocks);
-  const readingMinutes = getReadingMinutes(blocks);
+  const resolvedDoc = contentDoc ?? blocksToTiptapDoc(blocks);
+  const { sections } = extractTiptapHeadings(resolvedDoc);
+  const readingMinutes = Math.max(
+    1,
+    Math.round(countTiptapWords(resolvedDoc) / 220),
+  );
 
   return (
     <div
@@ -453,7 +465,7 @@ export function PreviewOverlay({
                 </>
               }
             >
-              <PostBody blocks={renderedBlocks} coverImage={coverImage} />
+              <PostBody doc={resolvedDoc} coverImage={coverImage} />
             </PageLayout>
           </div>
         ) : (
@@ -461,7 +473,7 @@ export function PreviewOverlay({
             title={displayTitle}
             date={date}
             summary={trimmedSummary}
-            blocks={renderedBlocks}
+            doc={resolvedDoc}
             coverImage={coverImage}
           />
         )}

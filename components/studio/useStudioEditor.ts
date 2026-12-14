@@ -22,7 +22,7 @@ import {
 } from "./studioApi";
 import { useDraftFields } from "./useDraftFields";
 
-interface UseFreewriteEditorOptions {
+interface UseStudioEditorOptions {
   initialAuthenticated: boolean;
   initialPosts: WritingPost[];
   initialAuthError?: string | null;
@@ -36,7 +36,7 @@ export interface SaveOverrides {
   sendEmail?: boolean;
 }
 
-function useFreewriteAuth(
+function useStudioAuth(
   initialAuthenticated: boolean,
   initialAuthError: string | null,
 ) {
@@ -136,7 +136,7 @@ function buildSavePayload(
     title: effectiveTitle,
     date: rawDate || getTodayIso(),
     summary: rawSummary.trim(),
-    blocks: draft.blocks,
+    contentDoc: draft.contentDoc,
     coverImage: draft.coverImage,
     status,
     ...(overrides?.sendEmail !== undefined
@@ -146,7 +146,7 @@ function buildSavePayload(
 }
 
 function useDeleteAndMediaActions(options: {
-  auth: ReturnType<typeof useFreewriteAuth>;
+  auth: ReturnType<typeof useStudioAuth>;
   draft: ReturnType<typeof useDraftFields>;
   selectPost: (post: WritingPost) => void;
   startNewEntry: () => void;
@@ -220,13 +220,13 @@ function useDeleteAndMediaActions(options: {
   return { isDeleting, isUploadingMedia, handleDeleteConfirmed, handleUploadImage };
 }
 
-export function useFreewriteEditor({
+export function useStudioEditor({
   initialAuthenticated,
   initialPosts,
   initialAuthError = null,
   onFocusTitle,
-}: UseFreewriteEditorOptions) {
-  const auth = useFreewriteAuth(initialAuthenticated, initialAuthError);
+}: UseStudioEditorOptions) {
+  const auth = useStudioAuth(initialAuthenticated, initialAuthError);
   const draft = useDraftFields(initialPosts, onFocusTitle);
   const [isSaving, setIsSaving] = useState(false);
 

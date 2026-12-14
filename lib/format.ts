@@ -1,3 +1,6 @@
+import { stripInlineFormatting } from "@/lib/inline-format";
+import type { TiptapDoc } from "@/lib/tiptap-doc";
+
 /**
  * Optional cover image displayed at the top of a post and in previews.
  */
@@ -28,6 +31,12 @@ export interface WritingPost {
   date: string;
   summary: string;
   content: PostBlock[];
+  /** Canonical lossless TipTap ProseMirror JSON document (`editor.getJSON()`). */
+  contentDoc?: TiptapDoc;
+  /** Derived plain text extracted from `contentDoc` for search/excerpts/summaries. */
+  contentText?: string;
+  /** Derived word count computed on write from `contentDoc`. */
+  wordCount?: number;
   status?: PostStatus;
   previousIds?: string[];
   /** Resend broadcast ID once emailed to subscribers, preventing duplicate sends. */
@@ -108,7 +117,7 @@ export function slugify(text: string): string {
   );
 }
 
-/** Converts an array of `PostBlock` items into plain freewrite text (`## Heading` + paragraphs). */
+/** Converts an array of `PostBlock` items into plain text (`## Heading` + paragraphs). */
 export function blocksToText(blocks: PostBlock[]): string {
   return blocks
     .map((block) => {
@@ -140,7 +149,7 @@ export function blocksToText(blocks: PostBlock[]): string {
     .join("\n\n");
 }
 
-/** Parses freewrite plain text (blocks separated by blank lines, `## Heading` for sections) into `PostBlock[]`. */
+/** Parses plain text (blocks separated by blank lines, `## Heading` for sections) into `PostBlock[]`. */
 export function textToBlocks(text: string): PostBlock[] {
   return text
     .split(/\n\s*\n/)
@@ -165,13 +174,13 @@ export function countPostWords(blocks: PostBlock[]): number {
   const parts: string[] = [];
   for (const block of blocks) {
     if (typeof block === "string") {
-      parts.push(block);
+      parts.push(stripInlineFormatting(block));
     } else if ("heading" in block) {
-      parts.push(block.heading);
+      parts.push(stripInlineFormatting(block.heading));
     } else if (block.type === "quote") {
-      parts.push(block.text);
+      parts.push(stripInlineFormatting(block.text));
     } else if (block.type === "list") {
-      parts.push(...block.items);
+      parts.push(...block.items.map(stripInlineFormatting));
     } else if (block.type === "image" && block.caption) {
       parts.push(block.caption);
     } else if (block.type === "code") {
@@ -186,10 +195,12 @@ export function countPostWords(blocks: PostBlock[]): number {
 export function getPostExcerpt(blocks: PostBlock[], maxLen = 120): string {
   for (const block of blocks) {
     let raw = "";
-    if (typeof block === "string") raw = block;
+    if (typeof block === "string") raw = stripInlineFormatting(block);
     else if (block && typeof block === "object" && "type" in block) {
-      if (block.type === "quote") raw = block.text;
-      else if (block.type === "list" && block.items[0]) raw = block.items[0];
+      if (block.type === "quote") raw = stripInlineFormatting(block.text);
+      else if (block.type === "list" && block.items[0]) {
+        raw = stripInlineFormatting(block.items[0]);
+      }
     }
     const clean = raw.trim().replace(/\s+/g, " ");
     if (clean) {
@@ -231,7 +242,8 @@ export function parsePostContent(content: PostBlock[]): {
     }
 
     if ("heading" in block) {
-      const uniqueId = nextUniqueId(block.heading, index);
+      const plainHeading = stripInlineFormatting(block.heading);
+      const uniqueId = nextUniqueId(plainHeading, index);
       if (block.level === 3) {
         blocks.push({
           type: "subheading",
@@ -240,7 +252,7 @@ export function parsePostContent(content: PostBlock[]): {
           heading: block.heading,
         });
       } else {
-        sections.push({ id: uniqueId, label: block.heading });
+        sections.push({ id: uniqueId, label: plainHeading });
         blocks.push({
           type: "heading",
           key: `h-${uniqueId}`,
