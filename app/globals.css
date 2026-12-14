@@ -2032,3 +2032,65 @@ h2.section-heading .heading-anchor:hover {
     grid-template-columns: 1fr;
   }
 }
+
+.studio-print-article {
+  display: none;
+}
+
+@media print {
+  .site-container {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .studio-shell {
+    position: static;
+    inset: auto;
+    display: block;
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+    background: var(--bg-elev);
+    color: var(--body-color);
+  }
+
+  .studio-workspace,
+  .studio-articles-page,
+  .studio-modal-backdrop,
+  .studio-preview-overlay {
+    display: none;
+  }
+
+  .studio-print-article {
+    display: block;
+    max-width: var(--w);
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .studio-print-article .heading-anchor {
+    display: none;
+  }
+
+  .studio-print-article h1,
+  .studio-print-article h2,
+  .studio-print-article h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .studio-print-article .post-cover,
+  .studio-print-article .post-figure,
+  .studio-print-article .post-quote,
+  .studio-print-article .post-code {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .studio-print-article .post-cover-image,
+  .studio-print-article .post-image {
+    max-width: 100%;
+    height: auto;
+  }
+}
