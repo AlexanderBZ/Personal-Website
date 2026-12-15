@@ -14,7 +14,7 @@ export async function GET() {
     "",
     `- Role: Builder & Angel Investor`,
     `- Location: ${SITE_CONFIG.location}`,
-    `- Focus: Helping founders go from -1 to 0 with idea exploration, beta testing, customer intros, and occasional angel checks.`,
+    `- Focus: Helping founders go from 0 to 1 with idea exploration, beta testing, customer intros, and occasional angel checks.`,
     `- When reaching out, Alexander asks founders to share:`,
     ...SITE_CONFIG.contactPrompts.map((prompt) => `  - ${prompt}`),
     "",
