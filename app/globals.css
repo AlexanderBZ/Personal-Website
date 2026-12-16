@@ -906,7 +906,7 @@ h2.section-heading .heading-anchor:hover {
 .studio-articles-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 1.5rem 1.5rem 4rem;
+  padding: 1.5rem 1.5rem 10rem;
 }
 
 .studio-article-list-centered {
@@ -950,8 +950,6 @@ h2.section-heading .heading-anchor:hover {
 }
 
 .studio-article-list {
-  flex: 1;
-  overflow-y: auto;
   list-style: none;
   padding: 0.25rem 0.625rem 1rem;
   display: flex;
