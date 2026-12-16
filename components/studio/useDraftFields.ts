@@ -97,14 +97,15 @@ function applyTitleChange(prev: DraftValues, nextTitle: string): DraftValues {
 
 export function useDraftFields(
   initialPosts: WritingPost[],
+  initialPost: WritingPost | undefined,
   onFocusTitle: () => void,
 ) {
   const [posts, setPosts] = useState<WritingPost[]>(initialPosts);
   const [values, setValues] = useState<DraftValues>(() =>
-    createDraftFromPost(initialPosts[0]),
+    createDraftFromPost(initialPost),
   );
   const [saveStatus, setSaveStatus] = useState<string | null>(
-    initialPosts[0] ? "Saved" : null,
+    initialPost ? "Saved" : null,
   );
   const [saveError, setSaveError] = useState(false);
   const [isDirty, setIsDirty] = useState(false);

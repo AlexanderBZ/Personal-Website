@@ -124,9 +124,84 @@ interface PublishModalProps {
   onConfirm: (options: PublishConfirmOptions) => void;
 }
 
-function getPublishButtonLabel(isSaving: boolean, isUpdate: boolean): string {
+function getPublishButtonLabel(
+  isSaving: boolean,
+  isUpdate: boolean,
+  sendEmail: boolean,
+): string {
   if (isSaving) return isUpdate ? "Updating…" : "Publishing…";
-  return isUpdate ? "Update" : "Publish";
+  if (isUpdate) return "Update";
+  return sendEmail ? "Publish & email" : "Publish to site";
+}
+
+function PublishDeliveryOptions({
+  isUpdate,
+  alreadyBroadcast,
+  sendEmail,
+  onChangeSendEmail,
+}: {
+  isUpdate: boolean;
+  alreadyBroadcast: boolean;
+  sendEmail: boolean;
+  onChangeSendEmail: (send: boolean) => void;
+}) {
+  return (
+    <div className="studio-publish-options">
+      {!isUpdate && !alreadyBroadcast ? (
+        <fieldset className="studio-delivery-fieldset">
+          <legend className="studio-delivery-legend">Delivery</legend>
+          <label
+            className="studio-delivery-option"
+            data-selected={!sendEmail}
+          >
+            <input
+              type="radio"
+              name="studio-publish-delivery"
+              value="web"
+              checked={!sendEmail}
+              onChange={() => onChangeSendEmail(false)}
+            />
+            <span className="studio-delivery-option-body">
+              <span className="studio-delivery-option-title">
+                <span>Web only</span>
+                <span className="studio-delivery-badge">No email</span>
+              </span>
+              <span className="studio-delivery-option-desc">
+                Publishes quietly to {SITE_CONFIG.displayHost}/writing.
+                Subscribers are not emailed.
+              </span>
+            </span>
+          </label>
+          <label
+            className="studio-delivery-option"
+            data-selected={sendEmail}
+          >
+            <input
+              type="radio"
+              name="studio-publish-delivery"
+              value="email"
+              checked={sendEmail}
+              onChange={() => onChangeSendEmail(true)}
+            />
+            <span className="studio-delivery-option-body">
+              <span className="studio-delivery-option-title">
+                <span>Web + Email subscribers</span>
+              </span>
+              <span className="studio-delivery-option-desc">
+                Publishes to your site and sends a newsletter broadcast via
+                Resend.
+              </span>
+            </span>
+          </label>
+        </fieldset>
+      ) : alreadyBroadcast ? (
+        <p className="studio-publish-note">
+          Already emailed to subscribers. Updating will not send another
+          broadcast.
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function PublishModal({
@@ -149,9 +224,7 @@ export function PublishModal({
   const [draftSlug, setDraftSlug] = useState(slug);
   const [draftDate, setDraftDate] = useState(date);
   const [draftSummary, setDraftSummary] = useState(summary);
-  const [sendEmail, setSendEmail] = useState(
-    postStatus === "draft" && !alreadyBroadcast,
-  );
+  const [sendEmail, setSendEmail] = useState(false);
 
   const isUpdate = postStatus === "published";
   const displayTitle = title.trim() || "Untitled";
@@ -228,23 +301,12 @@ export function PublishModal({
           </label>
         </div>
 
-        <div className="studio-publish-options">
-          {!isUpdate && !alreadyBroadcast ? (
-            <label className="studio-checkbox-row">
-              <input
-                type="checkbox"
-                checked={sendEmail}
-                onChange={(e) => setSendEmail(e.target.checked)}
-              />
-              <span>Email subscribers via Resend on publish</span>
-            </label>
-          ) : alreadyBroadcast ? (
-            <p className="studio-publish-note">
-              Already emailed to subscribers. Updating will not send another
-              broadcast.
-            </p>
-          ) : null}
-        </div>
+        <PublishDeliveryOptions
+          isUpdate={isUpdate}
+          alreadyBroadcast={alreadyBroadcast}
+          sendEmail={sendEmail}
+          onChangeSendEmail={setSendEmail}
+        />
 
         {errorMessage ? (
           <p className="studio-modal-error" role="alert">
@@ -274,7 +336,7 @@ export function PublishModal({
               })
             }
           >
-            {getPublishButtonLabel(isSaving, isUpdate)}
+            {getPublishButtonLabel(isSaving, isUpdate, sendEmail)}
           </button>
         </div>
       </div>

@@ -25,8 +25,11 @@ import { useDraftFields } from "./useDraftFields";
 interface UseStudioEditorOptions {
   initialAuthenticated: boolean;
   initialPosts: WritingPost[];
+  initialPost?: WritingPost;
   initialAuthError?: string | null;
+  authCallbackUrl?: string;
   onFocusTitle: () => void;
+  onPostSaved?: (saved: WritingPost) => void;
 }
 
 export interface SaveOverrides {
@@ -39,6 +42,7 @@ export interface SaveOverrides {
 function useStudioAuth(
   initialAuthenticated: boolean,
   initialAuthError: string | null,
+  authCallbackUrl: string,
 ) {
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [authError, setAuthError] = useState<string | null>(initialAuthError);
@@ -57,8 +61,8 @@ function useStudioAuth(
       captureClientEvent("admin_login_started", { provider: "github" });
       const result = await authClient.signIn.social({
         provider: "github",
-        callbackURL: "/studio",
-        errorCallbackURL: "/studio",
+        callbackURL: authCallbackUrl,
+        errorCallbackURL: authCallbackUrl,
       });
       if (result?.error) {
         setAuthError(result.error.message || "Unable to sign in with GitHub");
@@ -69,7 +73,7 @@ function useStudioAuth(
       setAuthError("Unable to sign in with GitHub");
       setAuthLoading(false);
     }
-  }, []);
+  }, [authCallbackUrl]);
 
   const signOut = useCallback(async () => {
     captureClientEvent("admin_signed_out");
@@ -220,22 +224,24 @@ function useDeleteAndMediaActions(options: {
   return { isDeleting, isUploadingMedia, handleDeleteConfirmed, handleUploadImage };
 }
 
-export function useStudioEditor({
-  initialAuthenticated,
-  initialPosts,
-  initialAuthError = null,
-  onFocusTitle,
-}: UseStudioEditorOptions) {
-  const auth = useStudioAuth(initialAuthenticated, initialAuthError);
-  const draft = useDraftFields(initialPosts, onFocusTitle);
-  const [isSaving, setIsSaving] = useState(false);
-
+function useAutoSaveTimer({
+  authenticated,
+  isDirty,
+  isSaving,
+  autoSavePaused,
+  postStatus,
+  hasTargetOrContent,
+  onAutoSave,
+}: {
+  authenticated: boolean;
+  isDirty: boolean;
+  isSaving: boolean;
+  autoSavePaused: boolean;
+  postStatus: PostStatus;
+  hasTargetOrContent: boolean;
+  onAutoSave: () => void;
+}) {
   const autoSaveTimeoutRef = useRef<number | null>(null);
-  const isSavingRef = useRef(false);
-  const pendingSaveRef = useRef<{
-    status: PostStatus;
-    overrides?: SaveOverrides;
-  } | null>(null);
 
   const clearAutoSaveTimer = useCallback(() => {
     if (autoSaveTimeoutRef.current !== null) {
@@ -246,20 +252,46 @@ export function useStudioEditor({
 
   useEffect(() => clearAutoSaveTimer, [clearAutoSaveTimer]);
 
-  const selectPost = useCallback(
-    (post: WritingPost) => {
-      clearAutoSaveTimer();
-      pendingSaveRef.current = null;
-      draft.selectPost(post);
-    },
-    [clearAutoSaveTimer, draft],
-  );
+  const autoSaveEnabled =
+    authenticated &&
+    isDirty &&
+    !isSaving &&
+    !autoSavePaused &&
+    postStatus === "draft" &&
+    hasTargetOrContent;
 
-  const startNewEntry = useCallback(() => {
+  useEffect(() => {
+    if (!autoSaveEnabled) return;
     clearAutoSaveTimer();
-    pendingSaveRef.current = null;
-    draft.startNewEntry();
-  }, [clearAutoSaveTimer, draft]);
+    autoSaveTimeoutRef.current = window.setTimeout(onAutoSave, 1500);
+    return clearAutoSaveTimer;
+  }, [autoSaveEnabled, clearAutoSaveTimer, onAutoSave]);
+
+  return clearAutoSaveTimer;
+}
+
+export function useStudioEditor({
+  initialAuthenticated,
+  initialPosts,
+  initialPost,
+  initialAuthError = null,
+  authCallbackUrl = "/studio",
+  onFocusTitle,
+  onPostSaved,
+}: UseStudioEditorOptions) {
+  const auth = useStudioAuth(
+    initialAuthenticated,
+    initialAuthError,
+    authCallbackUrl,
+  );
+  const draft = useDraftFields(initialPosts, initialPost, onFocusTitle);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const isSavingRef = useRef(false);
+  const pendingSaveRef = useRef<{
+    status: PostStatus;
+    overrides?: SaveOverrides;
+  } | null>(null);
 
   const handleSave = useCallback(
     async (
@@ -309,6 +341,7 @@ export function useStudioEditor({
           savedRevision: revision,
           savedEntrySession: entrySession,
         });
+        onPostSaved?.(result.post);
         return true;
       } catch (error) {
         captureClientException(error);
@@ -321,8 +354,35 @@ export function useStudioEditor({
         setIsSaving(false);
       }
     },
-    [auth, draft],
+    [auth, draft, onPostSaved],
   );
+
+  const clearAutoSaveTimer = useAutoSaveTimer({
+    authenticated: auth.authenticated,
+    isDirty: draft.isDirty,
+    isSaving,
+    autoSavePaused: draft.autoSavePaused,
+    postStatus: draft.postStatus,
+    hasTargetOrContent: Boolean(draft.selectedPostId || draft.hasContent),
+    onAutoSave: useCallback(() => {
+      void handleSave(true);
+    }, [handleSave]),
+  });
+
+  const selectPost = useCallback(
+    (post: WritingPost) => {
+      clearAutoSaveTimer();
+      pendingSaveRef.current = null;
+      draft.selectPost(post);
+    },
+    [clearAutoSaveTimer, draft],
+  );
+
+  const startNewEntry = useCallback(() => {
+    clearAutoSaveTimer();
+    pendingSaveRef.current = null;
+    draft.startNewEntry();
+  }, [clearAutoSaveTimer, draft]);
 
   useEffect(() => {
     if (!auth.authenticated || isSaving || !pendingSaveRef.current) return;
@@ -330,23 +390,6 @@ export function useStudioEditor({
     pendingSaveRef.current = null;
     void handleSave(false, queued.status, queued.overrides);
   }, [auth.authenticated, handleSave, isSaving]);
-
-  const autoSaveEnabled =
-    auth.authenticated &&
-    draft.isDirty &&
-    !isSaving &&
-    !draft.autoSavePaused &&
-    draft.postStatus === "draft" &&
-    Boolean(draft.selectedPostId || draft.hasContent);
-
-  useEffect(() => {
-    if (!autoSaveEnabled) return;
-    clearAutoSaveTimer();
-    autoSaveTimeoutRef.current = window.setTimeout(() => {
-      void handleSave(true);
-    }, 1500);
-    return clearAutoSaveTimer;
-  }, [autoSaveEnabled, clearAutoSaveTimer, handleSave]);
 
   useEditorWindowEffects({
     authenticated: auth.authenticated,

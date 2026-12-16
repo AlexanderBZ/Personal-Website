@@ -21,6 +21,8 @@ interface PostBodyProps {
   doc?: TiptapDoc;
   blocks?: RenderedPostBlock[];
   coverImage?: CoverImage | null;
+  /** Suppress heading `id` attributes and anchor links (e.g., hidden print views). */
+  omitHeadingIds?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -372,8 +374,17 @@ function renderLegacyBlocks(blocks: RenderedPostBlock[]): ReactNode {
   });
 }
 
-export default function PostBody({ doc, blocks, coverImage }: PostBodyProps) {
-  const headingIds = doc ? extractTiptapHeadings(doc).headingIds : null;
+export default function PostBody({
+  doc,
+  blocks,
+  coverImage,
+  omitHeadingIds = false,
+}: PostBodyProps) {
+  const headingIds = doc
+    ? omitHeadingIds
+      ? new Map<number, string>()
+      : extractTiptapHeadings(doc).headingIds
+    : null;
 
   return (
     <>

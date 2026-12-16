@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   formatShortMonthDay,
@@ -23,8 +24,6 @@ interface StudioArticlesPageProps {
   posts: WritingPost[];
   filter: SidebarFilter;
   onFilterChange: (next: SidebarFilter) => void;
-  onNewEntry: () => void;
-  onOpenPost: (post: WritingPost) => void;
   onPreviewPost: (post: WritingPost) => void;
   onRequestDeletePost: (post: WritingPost) => void;
   onLogout: () => void;
@@ -68,11 +67,12 @@ function ArticleCardRow({
   onRequestDelete: () => void;
 }) {
   const excerpt = getTiptapExcerpt(getPostTiptapDoc(post), 110);
+  const editHref = `/studio/${encodeURIComponent(post.id)}`;
 
   return (
     <li className="studio-article-card">
-      <button
-        type="button"
+      <Link
+        href={editHref}
         className="studio-article-card-main"
         onClick={onOpen}
       >
@@ -94,7 +94,7 @@ function ArticleCardRow({
             <img src={post.coverImage.url} alt="" />
           </span>
         ) : null}
-      </button>
+      </Link>
 
       <div className="studio-popover-anchor studio-article-card-menu">
         <button
@@ -122,14 +122,14 @@ function ArticleCardRow({
             >
               Preview
             </button>
-            <button
-              type="button"
+            <Link
+              href={editHref}
               className="studio-popover-item"
               role="menuitem"
               onClick={onOpen}
             >
               Edit
-            </button>
+            </Link>
             <div className="studio-popover-divider" />
             <button
               type="button"
@@ -207,8 +207,6 @@ export function StudioSidebar({
   posts,
   filter,
   onFilterChange,
-  onNewEntry,
-  onOpenPost,
   onPreviewPost,
   onRequestDeletePost,
   onLogout,
@@ -289,14 +287,13 @@ export function StudioSidebar({
             }}
           />
 
-          <button
-            type="button"
+          <Link
+            href="/studio/new"
             className="studio-pill-primary studio-write-btn"
-            onClick={onNewEntry}
           >
             <ComposeIcon size={14} />
             <span>Write</span>
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -317,7 +314,6 @@ export function StudioSidebar({
                 nowMs={nowMs}
                 onOpen={() => {
                   setRowMenuId(null);
-                  onOpenPost(post);
                 }}
                 onToggleMenu={() => {
                   setFilterMenuOpen(false);

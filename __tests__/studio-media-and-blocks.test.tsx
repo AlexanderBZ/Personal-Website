@@ -405,7 +405,10 @@ describe("Studio blocks, modals, and media API", () => {
       />,
     );
     expect(publishHtml).toContain("Publish Article");
-    expect(publishHtml).toContain("Email subscribers via Resend on publish");
+    expect(publishHtml).toContain("Web only");
+    expect(publishHtml).toContain("No email");
+    expect(publishHtml).toContain("Web + Email subscribers");
+    expect(publishHtml).toContain(">Publish to site<");
 
     const previewHtml = renderToStaticMarkup(
       <PreviewOverlay

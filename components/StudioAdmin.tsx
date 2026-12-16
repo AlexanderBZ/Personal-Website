@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   type CoverImage,
   formatLongDate,
@@ -35,6 +43,8 @@ interface StudioAdminProps {
   initialAuthenticated: boolean;
   initialPosts: WritingPost[];
   initialAuthError?: string | null;
+  initialView?: "list" | "editor" | "new";
+  initialPostId?: string | null;
 }
 
 function StudioCoverSection({
@@ -303,8 +313,99 @@ function StudioPrintArticle({
           {SITE_CONFIG.name} · <time dateTime={date}>{formatLongDate(date)}</time>
         </p>
       </header>
-      <PostBody doc={contentDoc} coverImage={coverImage} />
+      <PostBody doc={contentDoc} coverImage={coverImage} omitHeadingIds />
     </article>
+  );
+}
+
+const SAFE_STUDIO_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_STUDIO_SLUG_LENGTH = 100;
+
+function isSafeStudioSlug(value: string | null): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_STUDIO_SLUG_LENGTH &&
+    SAFE_STUDIO_SLUG_REGEX.test(value)
+  );
+}
+
+function resolveInitialStudioRoute(
+  initialView: "list" | "editor" | "new",
+  initialPostId: string | null,
+  initialPosts: WritingPost[],
+) {
+  const isEditorView = initialView === "editor" || initialView === "new";
+  const initialPost =
+    initialView === "new"
+      ? undefined
+      : initialView === "editor" && initialPostId
+        ? initialPosts.find((post) => post.id === initialPostId)
+        : initialPosts[0];
+  const authCallbackUrl =
+    initialView === "new"
+      ? "/studio/new"
+      : initialView === "editor" && isSafeStudioSlug(initialPostId)
+        ? `/studio/${encodeURIComponent(initialPostId)}`
+        : "/studio";
+  const initialRouteSlug =
+    initialView === "editor" ? (initialPost?.id ?? initialPostId ?? null) : null;
+
+  return { isEditorView, initialPost, authCallbackUrl, initialRouteSlug };
+}
+
+function StudioEditorWorkspace({
+  editor,
+  titleRef,
+  blockEditorRef,
+  coverInputRef,
+  historyState,
+  onHistoryChange,
+  onBack,
+  onPreview,
+  onOpenPublish,
+  onOpenDelete,
+}: {
+  editor: ReturnType<typeof useStudioEditor>;
+  titleRef: RefObject<HTMLTextAreaElement | null>;
+  blockEditorRef: RefObject<StudioBlockEditorHandle | null>;
+  coverInputRef: RefObject<HTMLInputElement | null>;
+  historyState: { canUndo: boolean; canRedo: boolean };
+  onHistoryChange: (state: { canUndo: boolean; canRedo: boolean }) => void;
+  onBack: () => void;
+  onPreview: () => void;
+  onOpenPublish: () => void;
+  onOpenDelete: () => void;
+}) {
+  return (
+    <div className="studio-workspace">
+      <StudioTopBar
+        postStatus={editor.postStatus}
+        selectedPostId={editor.selectedPostId}
+        wordCount={editor.wordCount}
+        saveStatus={editor.saveStatus}
+        saveError={editor.saveError}
+        isSaving={editor.isSaving}
+        canPublish={editor.hasContent}
+        canUndo={historyState.canUndo}
+        canRedo={historyState.canRedo}
+        onBack={onBack}
+        onUndo={() => blockEditorRef.current?.undo()}
+        onRedo={() => blockEditorRef.current?.redo()}
+        onPreview={onPreview}
+        onPrint={() => printArticleDocument(editor.title)}
+        onOpenPublish={onOpenPublish}
+        onRetrySave={() => void editor.handleSave(false)}
+        onOpenDelete={onOpenDelete}
+      />
+      <StudioCanvas
+        editor={editor}
+        titleRef={titleRef}
+        blockEditorRef={blockEditorRef}
+        coverInputRef={coverInputRef}
+        onHistoryChange={onHistoryChange}
+      />
+    </div>
   );
 }
 
@@ -312,20 +413,41 @@ export default function StudioAdmin({
   initialAuthenticated,
   initialPosts,
   initialAuthError = null,
+  initialView = "list",
+  initialPostId = null,
 }: StudioAdminProps) {
+  const router = useRouter();
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const blockEditorRef = useRef<StudioBlockEditorHandle | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const focusTitle = useCallback(() => titleRef.current?.focus(), []);
 
+  const { isEditorView, initialPost, authCallbackUrl, initialRouteSlug } =
+    resolveInitialStudioRoute(initialView, initialPostId, initialPosts);
+
+  const activeRouteSlugRef = useRef<string | null>(initialRouteSlug);
+
+  const handlePostSaved = useCallback(
+    (saved: WritingPost) => {
+      if (!isEditorView) return;
+      if (activeRouteSlugRef.current !== saved.id) {
+        activeRouteSlugRef.current = saved.id;
+        router.replace(`/studio/${encodeURIComponent(saved.id)}`);
+      }
+    },
+    [isEditorView, router],
+  );
+
   const editor = useStudioEditor({
     initialAuthenticated,
     initialPosts,
+    initialPost,
     initialAuthError,
+    authCallbackUrl,
     onFocusTitle: focusTitle,
+    onPostSaved: handlePostSaved,
   });
 
-  const [view, setView] = useState<"list" | "editor">("list");
   const [sidebarFilter, setSidebarFilter] = useState<SidebarFilter>(() =>
     initialPosts[0] && isPostPublished(initialPosts[0]) ? "published" : "drafts",
   );
@@ -335,12 +457,18 @@ export default function StudioAdmin({
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
+  useEffect(() => {
+    if (initialView === "new" && editor.authenticated) {
+      window.requestAnimationFrame(focusTitle);
+    }
+  }, [editor.authenticated, focusTitle, initialView]);
+
   useLayoutEffect(() => {
     const el = titleRef.current;
-    if (!el || view !== "editor") return;
+    if (!el || !isEditorView) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
-  }, [editor.title, view]);
+  }, [editor.title, isEditorView]);
 
   const runWithDirtyGuard = useCallback(
     (action: () => void) => {
@@ -366,20 +494,11 @@ export default function StudioAdmin({
 
   return (
     <div className="studio-shell">
-      {view === "list" ? (
+      {!isEditorView ? (
         <StudioSidebar
           posts={editor.posts}
           filter={sidebarFilter}
           onFilterChange={setSidebarFilter}
-          onNewEntry={() => {
-            setSidebarFilter("drafts");
-            editor.startNewEntry();
-            setView("editor");
-          }}
-          onOpenPost={(post) => {
-            editor.selectPost(post);
-            setView("editor");
-          }}
           onPreviewPost={(post) => setPreviewTarget(post)}
           onRequestDeletePost={(post) =>
             setDeleteTarget({ id: post.id, title: post.title || "Untitled" })
@@ -387,41 +506,25 @@ export default function StudioAdmin({
           onLogout={() => void editor.handleLogout()}
         />
       ) : (
-        <div className="studio-workspace">
-          <StudioTopBar
-            postStatus={editor.postStatus}
-            selectedPostId={editor.selectedPostId}
-            wordCount={editor.wordCount}
-            saveStatus={editor.saveStatus}
-            saveError={editor.saveError}
-            isSaving={editor.isSaving}
-            canPublish={editor.hasContent}
-            canUndo={historyState.canUndo}
-            canRedo={historyState.canRedo}
-            onBack={() => runWithDirtyGuard(() => setView("list"))}
-            onUndo={() => blockEditorRef.current?.undo()}
-            onRedo={() => blockEditorRef.current?.redo()}
-            onPreview={() => setPreviewTarget("current")}
-            onPrint={() => printArticleDocument(editor.title)}
-            onOpenPublish={() => setShowPublishModal(true)}
-            onRetrySave={() => void editor.handleSave(false)}
-            onOpenDelete={() => {
-              if (editor.selectedPostId) {
-                setDeleteTarget({ id: editor.selectedPostId, title: editor.title.trim() || "Untitled" });
-              }
-            }}
-          />
-          <StudioCanvas
-            editor={editor}
-            titleRef={titleRef}
-            blockEditorRef={blockEditorRef}
-            coverInputRef={coverInputRef}
-            onHistoryChange={setHistoryState}
-          />
-        </div>
+        <StudioEditorWorkspace
+          editor={editor}
+          titleRef={titleRef}
+          blockEditorRef={blockEditorRef}
+          coverInputRef={coverInputRef}
+          historyState={historyState}
+          onHistoryChange={setHistoryState}
+          onBack={() => runWithDirtyGuard(() => router.push("/studio"))}
+          onPreview={() => setPreviewTarget("current")}
+          onOpenPublish={() => setShowPublishModal(true)}
+          onOpenDelete={() => {
+            if (editor.selectedPostId) {
+              setDeleteTarget({ id: editor.selectedPostId, title: editor.title.trim() || "Untitled" });
+            }
+          }}
+        />
       )}
 
-      {view === "editor" ? (
+      {isEditorView ? (
         <StudioPrintArticle title={editor.title} date={editor.date} contentDoc={editor.contentDoc} coverImage={editor.coverImage} />
       ) : null}
 
@@ -448,7 +551,9 @@ export default function StudioAdmin({
           void editor.handleDeleteConfirmed(deleteTarget.id).then((ok) => {
             if (ok) {
               setDeleteTarget(null);
-              if (deletedSelected) setView("list");
+              if (isEditorView && deletedSelected) {
+                router.push("/studio");
+              }
             }
           });
         }}
