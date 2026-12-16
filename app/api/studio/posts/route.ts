@@ -227,7 +227,7 @@ function parsePostPayload(rawPayload: unknown): ParsedPostInput {
   return {
     ok: true,
     originalId: parseOriginalId(payload.originalId),
-    sendEmail: payload.sendEmail !== false,
+    sendEmail: payload.sendEmail === true,
     post: {
       id,
       title,

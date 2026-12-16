@@ -430,7 +430,7 @@ describe("Admin API routes (/api/studio/posts)", () => {
       expect(draftRes.status).toBe(200);
       expect(mockBroadcastNewPost).not.toHaveBeenCalled();
 
-      // 2. First publish triggers broadcastNewPost and persists broadcastId
+      // 2. First publish with sendEmail: true triggers broadcastNewPost and persists broadcastId
       const publishRes = await savePostRoute(
         new Request("http://localhost:3000/api/studio/posts", {
           method: "POST",
@@ -440,6 +440,7 @@ describe("Admin API routes (/api/studio/posts)", () => {
             title: "Broadcast Once",
             date: "2026-12-01",
             status: "published",
+            sendEmail: true,
             bodyText: "Published body.",
           }),
         }),
@@ -496,12 +497,32 @@ describe("Admin API routes (/api/studio/posts)", () => {
             title: "Broadcast Once (Edited)",
             date: "2026-12-01",
             status: "published",
+            sendEmail: true,
             bodyText: "Edited body.",
           }),
         }),
       );
       expect(republishRes.status).toBe(200);
       expect(mockBroadcastNewPost).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not broadcast when sendEmail is omitted on publish", async () => {
+      mockAuth.mockResolvedValue(ADMIN_SESSION);
+
+      const res = await savePostRoute(
+        new Request("http://localhost:3000/api/studio/posts", {
+          method: "POST",
+          body: JSON.stringify({
+            id: "web-only-default-post",
+            title: "Web Only Default",
+            date: "2026-12-01",
+            status: "published",
+            bodyText: "Published quietly without email.",
+          }),
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect(mockBroadcastNewPost).not.toHaveBeenCalled();
     });
 
     it("still succeeds saving when broadcastNewPost returns failed status", async () => {
@@ -519,6 +540,7 @@ describe("Admin API routes (/api/studio/posts)", () => {
             title: "Broadcast Failed",
             date: "2026-12-01",
             status: "published",
+            sendEmail: true,
             bodyText: "Still published.",
           }),
         }),

@@ -41,6 +41,25 @@ const GIF89_SIG = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61];
 const RIFF_SIG = [0x52, 0x49, 0x46, 0x46];
 const WEBP_SIG = [0x57, 0x45, 0x42, 0x50];
 const FTYP_SIG = [0x66, 0x74, 0x79, 0x70];
+const AVIF_BRAND = [0x61, 0x76, 0x69, 0x66]; // "avif"
+const AVIS_BRAND = [0x61, 0x76, 0x69, 0x73]; // "avis"
+
+function isAvifSignature(bytes: Uint8Array): boolean {
+  if (bytes.length < 12 || !hasBytesAt(bytes, FTYP_SIG, 4)) return false;
+  const boxSize =
+    ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+  const scanEnd = Math.min(bytes.length, boxSize >= 12 ? boxSize : 64, 64);
+  for (let offset = 8; offset + 4 <= scanEnd; offset += 4) {
+    if (offset === 12) continue; // minor_version field in ISO BMFF ftyp box
+    if (
+      hasBytesAt(bytes, AVIF_BRAND, offset) ||
+      hasBytesAt(bytes, AVIS_BRAND, offset)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
   switch (mime) {
@@ -53,7 +72,7 @@ function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
     case "image/webp":
       return hasBytesAt(bytes, RIFF_SIG) && hasBytesAt(bytes, WEBP_SIG, 8);
     case "image/avif":
-      return bytes.length >= 12 && hasBytesAt(bytes, FTYP_SIG, 4);
+      return isAvifSignature(bytes);
     default:
       return false;
   }

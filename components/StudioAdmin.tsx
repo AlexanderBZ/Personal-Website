@@ -318,6 +318,18 @@ function StudioPrintArticle({
   );
 }
 
+const SAFE_STUDIO_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_STUDIO_SLUG_LENGTH = 100;
+
+function isSafeStudioSlug(value: string | null): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_STUDIO_SLUG_LENGTH &&
+    SAFE_STUDIO_SLUG_REGEX.test(value)
+  );
+}
+
 function resolveInitialStudioRoute(
   initialView: "list" | "editor" | "new",
   initialPostId: string | null,
@@ -333,7 +345,7 @@ function resolveInitialStudioRoute(
   const authCallbackUrl =
     initialView === "new"
       ? "/studio/new"
-      : initialView === "editor" && initialPostId
+      : initialView === "editor" && isSafeStudioSlug(initialPostId)
         ? `/studio/${encodeURIComponent(initialPostId)}`
         : "/studio";
   const initialRouteSlug =
