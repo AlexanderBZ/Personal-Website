@@ -5,7 +5,7 @@ const mockUsePathname = vi.fn<() => string | null>(() => null);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockUsePathname(),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 import ErrorPage from "@/app/error";
@@ -14,6 +14,7 @@ import NotFound from "@/app/not-found";
 import PortfolioPage, {
   metadata as portfolioMetadata,
 } from "@/app/portfolio/page";
+import { metadata as studioLayoutMetadata } from "@/app/studio/layout";
 import { metadata as studioMetadata } from "@/app/studio/page";
 import EmailPrompt from "@/components/EmailPrompt";
 import StudioAdmin from "@/components/StudioAdmin";
@@ -257,13 +258,15 @@ describe("UI Components", () => {
     });
   });
 
-  describe("StudioAdmin and /studio page", () => {
-    it("exports noindex/nofollow metadata on /studio", () => {
-      expect(studioMetadata.title).toBe("Studio");
-      expect(studioMetadata.robots).toEqual({
-        index: false,
-        follow: false,
-      });
+  describe("StudioAdmin and /studio routes", () => {
+    it("exports shared noindex/nofollow metadata on /studio layout and page", () => {
+      for (const meta of [studioLayoutMetadata, studioMetadata]) {
+        expect(meta.title).toBe("Studio");
+        expect(meta.robots).toEqual({
+          index: false,
+          follow: false,
+        });
+      }
     });
 
     it("renders GitHub login gate when unauthenticated", () => {
@@ -287,6 +290,7 @@ describe("UI Components", () => {
 
       expect(html).toContain(">Articles<");
       expect(html).toContain(">Drafts<");
+      expect(html).toContain('href="/studio/new"');
       expect(html).toContain(">Write<");
       expect(html).toContain("No drafts yet.");
       expect(html).toContain("Sign out");
@@ -314,6 +318,7 @@ describe("UI Components", () => {
 
       expect(html).toContain(">Articles<");
       expect(html).toContain(">Published<");
+      expect(html).toContain('href="/studio/first-essay"');
       expect(html).toContain("First Essay");
       expect(html).toContain("One two three four five words.");
       expect(html).not.toContain("studio-workspace");
@@ -338,8 +343,43 @@ describe("UI Components", () => {
 
       expect(html).toContain(">Articles<");
       expect(html).toContain(">Drafts<");
+      expect(html).toContain('href="/studio/draft-essay"');
       expect(html).toContain("Draft Essay");
       expect(html).toContain("Working through ideas.");
+    });
+
+    it("renders the editor workspace for /studio/[id] and /studio/new", () => {
+      const editHtml = renderToStaticMarkup(
+        <StudioAdmin
+          initialView="editor"
+          initialPostId="first-essay"
+          initialAuthenticated={true}
+          initialPosts={[
+            {
+              id: "first-essay",
+              title: "First Essay",
+              date: "2026-11-11",
+              summary: "My first essay summary",
+              content: [{ heading: "Intro" }, "Body text."],
+            },
+          ]}
+        />,
+      );
+
+      expect(editHtml).toContain("studio-workspace");
+      expect(editHtml).toContain("First Essay");
+      expect(editHtml).not.toContain('id="intro"');
+
+      const newHtml = renderToStaticMarkup(
+        <StudioAdmin
+          initialView="new"
+          initialAuthenticated={true}
+          initialPosts={[]}
+        />,
+      );
+
+      expect(newHtml).toContain("studio-workspace");
+      expect(newHtml).toContain('placeholder="Add a title"');
     });
   });
 });

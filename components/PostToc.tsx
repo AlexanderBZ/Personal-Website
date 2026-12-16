@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PostSection } from "@/lib/format";
 import { captureClientEvent } from "@/lib/posthog-client";
 
@@ -9,12 +9,38 @@ interface PostTocProps {
   items: PostSection[];
 }
 
+function findScrollContainer(el: HTMLElement | null): HTMLElement | null {
+  let parent = el?.parentElement ?? null;
+  while (parent && parent !== document.body && parent !== document.documentElement) {
+    const { overflowY } = window.getComputedStyle(parent);
+    if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
+function findHeadingElement(
+  id: string,
+  scrollContainer: HTMLElement | null,
+): HTMLElement | null {
+  if (scrollContainer) {
+    const headings = scrollContainer.querySelectorAll<HTMLElement>("[id]");
+    for (const heading of headings) {
+      if (heading.id === id) return heading;
+    }
+  }
+  return document.getElementById(id);
+}
+
 /**
  * Sticky table of contents for writing pages that highlights the section in view,
  * defaulting to the first heading on load and snapping to the final heading at the
  * bottom of the page.
  */
 export default function PostToc({ items }: PostTocProps) {
+  const navRef = useRef<HTMLElement | null>(null);
   const [activeId, setActiveId] = useState<string | null>(
     () => items[0]?.id ?? null,
   );
@@ -22,24 +48,32 @@ export default function PostToc({ items }: PostTocProps) {
   useEffect(() => {
     if (items.length === 0) return;
 
+    const scrollContainer = findScrollContainer(navRef.current);
     let frameId: number | null = null;
 
     const updateScrollState = () => {
       frameId = null;
 
-      const atBottom =
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 24;
+      const isAtBottom = scrollContainer
+        ? scrollContainer.scrollHeight > scrollContainer.clientHeight + 24 &&
+          scrollContainer.scrollTop + scrollContainer.clientHeight >=
+            scrollContainer.scrollHeight - 24
+        : document.documentElement.scrollHeight > window.innerHeight + 24 &&
+          window.scrollY + window.innerHeight >=
+            document.documentElement.scrollHeight - 24;
 
-      if (atBottom) {
+      if (isAtBottom) {
         setActiveId(items[items.length - 1]?.id ?? null);
         return;
       }
 
+      const threshold =
+        (scrollContainer ? scrollContainer.getBoundingClientRect().top : 0) + 140;
+
       let current: string = items[0].id;
       for (const { id } of items) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top < 140) current = id;
+        const el = findHeadingElement(id, scrollContainer);
+        if (el && el.getBoundingClientRect().top < threshold) current = id;
       }
       setActiveId(current);
     };
@@ -51,10 +85,11 @@ export default function PostToc({ items }: PostTocProps) {
     };
 
     updateScrollState();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const scrollTarget: EventTarget = scrollContainer ?? window;
+    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      scrollTarget.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (frameId !== null) {
         window.cancelAnimationFrame(frameId);
@@ -65,7 +100,7 @@ export default function PostToc({ items }: PostTocProps) {
   if (items.length === 0) return null;
 
   return (
-    <nav className="post-toc" aria-label="Table of contents">
+    <nav ref={navRef} className="post-toc" aria-label="Table of contents">
       <div className="post-toc-label">On this page</div>
       <ul>
         {items.map((item) => (
@@ -73,12 +108,18 @@ export default function PostToc({ items }: PostTocProps) {
             <a
               href={`#${item.id}`}
               aria-current={activeId === item.id ? "location" : undefined}
-              onClick={() =>
+              onClick={(event) => {
                 captureClientEvent("toc_section_clicked", {
                   section_id: item.id,
                   section_label: item.label,
-                })
-              }
+                });
+                const scrollContainer = findScrollContainer(navRef.current);
+                if (scrollContainer) {
+                  event.preventDefault();
+                  const target = findHeadingElement(item.id, scrollContainer);
+                  target?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+              }}
             >
               {item.label}
             </a>

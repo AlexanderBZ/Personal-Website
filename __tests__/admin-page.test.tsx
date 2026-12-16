@@ -9,6 +9,10 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
 vi.mock("@/lib/posts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/posts")>();
   return {
