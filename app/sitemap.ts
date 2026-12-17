@@ -1,14 +1,30 @@
 import type { MetadataRoute } from "next";
 import { getAllPosts, isValidIsoDate } from "@/lib/posts";
-import { getPostUrl, SITE_CONFIG } from "@/lib/site";
+import { getPostUrl, SITE_CONFIG, toAbsoluteUrl } from "@/lib/site";
 
-function toValidDate(isoDate?: string): Date | undefined {
-  return isoDate && isValidIsoDate(isoDate) ? new Date(isoDate) : undefined;
+function toValidDate(value?: string): Date | undefined {
+  if (!value) return undefined;
+  if (isValidIsoDate(value)) {
+    return new Date(value);
+  }
+  const timestamp = Date.parse(value);
+  return Number.isNaN(timestamp) ? undefined : new Date(timestamp);
+}
+
+function getLatestDate(dates: Array<Date | undefined>): Date | undefined {
+  let latest: Date | undefined;
+  for (const date of dates) {
+    if (date && (!latest || date.getTime() > latest.getTime())) {
+      latest = date;
+    }
+  }
+  return latest;
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getAllPosts();
-  const latestPostDate = toValidDate(posts[0]?.date);
+  const postDates = posts.map((post) => toValidDate(post.updatedAt ?? post.date));
+  const latestPostDate = getLatestDate(postDates);
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -30,11 +46,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const postRoutes: MetadataRoute.Sitemap = posts.map((post) => {
-    const lastModified = toValidDate(post.date);
+  const postRoutes: MetadataRoute.Sitemap = posts.map((post, index) => {
+    const lastModified = postDates[index];
     return {
       url: getPostUrl(post.id),
       ...(lastModified ? { lastModified } : {}),
+      ...(post.coverImage?.url
+        ? { images: [toAbsoluteUrl(post.coverImage.url)] }
+        : {}),
       changeFrequency: "monthly",
       priority: 0.6,
     };
