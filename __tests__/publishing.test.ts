@@ -516,8 +516,12 @@ describe("Publishing and local blob storage", () => {
         }),
       );
       expect(updateRes.status).toBe(200);
-      expect(mockRevalidatePath).toHaveBeenCalledTimes(5);
+      expect(mockRevalidatePath).toHaveBeenCalledTimes(7);
       expect(mockRevalidatePath).toHaveBeenCalledWith("/writing/second-post");
+      expect(mockRevalidatePath).toHaveBeenCalledWith(
+        "/writing/second-post/opengraph-image",
+      );
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/feed.xml");
 
       const renameConflictRes = await savePostRoute(
         new Request("http://localhost:3000/api/studio/posts", {

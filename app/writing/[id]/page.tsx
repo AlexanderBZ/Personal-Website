@@ -3,18 +3,22 @@ import { notFound, permanentRedirect } from "next/navigation";
 import PageLayout from "@/components/PageLayout";
 import PostActions from "@/components/PostActions";
 import PostBody from "@/components/PostBody";
+import SectionList from "@/components/SectionList";
 import SubscribeForm from "@/components/SubscribeForm";
 import {
   formatPostDate,
   getAllPosts,
   getPostById,
   getPostRedirectByPreviousId,
+  toPostListItems,
 } from "@/lib/posts";
 import {
+  createBreadcrumbJsonLd,
   createPageMetadata,
   getPostUrl,
   serializeJsonLd,
   SITE_CONFIG,
+  toAbsoluteUrl,
 } from "@/lib/site";
 import {
   countTiptapWords,
@@ -49,6 +53,7 @@ export async function generateMetadata({
     path: `/writing/${post.id}`,
     type: "article",
     publishedTime: post.date,
+    modifiedTime: post.updatedAt ?? post.date,
   });
 
   const ogImage = {
@@ -88,36 +93,53 @@ export default async function WritingPostPage({
     notFound();
   }
 
+  const allPosts = await getAllPosts();
+  const morePostItems = toPostListItems(
+    allPosts.filter((candidate) => candidate.id !== post.id).slice(0, 3),
+  );
+
   const doc = getPostTiptapDoc(post);
   const { sections } = extractTiptapHeadings(doc);
-  const readingMinutes = Math.max(
-    1,
-    Math.round((post.wordCount ?? countTiptapWords(doc)) / 220),
-  );
+  const wordCount = post.wordCount ?? countTiptapWords(doc);
+  const readingMinutes = Math.max(1, Math.round(wordCount / 220));
   const postUrl = getPostUrl(post.id);
+  const ogImageUrl = `${postUrl}/opengraph-image`;
+  const postImages = post.coverImage?.url
+    ? [toAbsoluteUrl(post.coverImage.url), ogImageUrl]
+    : ogImageUrl;
+  const personRef = {
+    "@type": "Person",
+    "@id": `${SITE_CONFIG.url}/#person`,
+    name: SITE_CONFIG.name,
+    url: SITE_CONFIG.url,
+  };
   const postJsonLd = serializeJsonLd({
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.summary,
-    datePublished: post.date,
-    dateModified: post.date,
-    image: `${postUrl}/opengraph-image`,
-    url: postUrl,
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": postUrl,
-    },
-    author: {
-      "@type": "Person",
-      name: SITE_CONFIG.name,
-      url: SITE_CONFIG.url,
-    },
-    publisher: {
-      "@type": "Person",
-      name: SITE_CONFIG.name,
-      url: SITE_CONFIG.url,
-    },
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        "@id": `${postUrl}#article`,
+        headline: post.title,
+        description: post.summary,
+        datePublished: post.date,
+        dateModified: post.updatedAt ?? post.date,
+        wordCount,
+        inLanguage: "en-US",
+        image: postImages,
+        url: postUrl,
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": postUrl,
+        },
+        author: personRef,
+        publisher: personRef,
+      },
+      createBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Writing", path: "/writing" },
+        { name: post.title, path: `/writing/${encodeURIComponent(post.id)}` },
+      ]),
+    ],
   });
 
   return (
@@ -138,6 +160,11 @@ export default async function WritingPostPage({
         <>
           <PostActions title={post.title} />
           <SubscribeForm variant="block" />
+          <SectionList
+            title="More writing"
+            titleHref="/writing"
+            items={morePostItems}
+          />
         </>
       }
     >
