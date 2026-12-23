@@ -94,7 +94,7 @@ body {
   width: 22px;
   height: 22px;
   border-radius: 4px;
-  background: var(--body-color);
+  background: #0b1f2a;
   transition: transform 0.45s var(--ease), border-radius 0.3s var(--ease);
 }
 
