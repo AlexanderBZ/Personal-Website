@@ -12,9 +12,7 @@ export const size = {
 };
 export const contentType = "image/png";
 
-const SQUARE_SIZE = 40;
-const SQUARE_GAP = 8;
-const ACCENT_COLOR = "#C42C1F";
+const FALLBACK_BG = "#06131c";
 
 // Satori (next/og) supports TTF/OTF/WOFF but not WOFF2, so fonts are bundled locally as TTF.
 function loadFont(fileName: string): Promise<Buffer | null> {
@@ -23,14 +21,21 @@ function loadFont(fileName: string): Promise<Buffer | null> {
   );
 }
 
-const ebGaramondRegularPromise = loadFont("EBGaramond-Regular.ttf");
+function loadCoverImageDataUrl(): Promise<string | null> {
+  return readFile(join(process.cwd(), "app", "opengraph-image.png"))
+    .then((buffer) => `data:image/png;base64,${buffer.toString("base64")}`)
+    .catch(() => null);
+}
+
+const interMediumPromise = loadFont("Inter-Medium.ttf");
+const coverImageDataUrlPromise = loadCoverImageDataUrl();
 
 function getTitleFontSize(title: string): number {
   const length = title.trim().length;
-  if (length <= 18) return 148;
-  if (length <= 28) return 100;
-  if (length <= 48) return 84;
-  return 70;
+  if (length <= 18) return 96;
+  if (length <= 32) return 80;
+  if (length <= 52) return 68;
+  return 56;
 }
 
 export default async function PostOpenGraphImage({
@@ -38,9 +43,10 @@ export default async function PostOpenGraphImage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ id }, ebGaramondRegular] = await Promise.all([
+  const [{ id }, interMedium, coverImageDataUrl] = await Promise.all([
     params,
-    ebGaramondRegularPromise,
+    interMediumPromise,
+    coverImageDataUrlPromise,
   ]);
   const post = await getPostById(id);
   if (!post) {
@@ -49,18 +55,14 @@ export default async function PostOpenGraphImage({
 
   const title = post.title;
   const fontSize = getTitleFontSize(title);
-  // EB Garamond's cap-top sits ~19% below the em-box top at lineHeight 1.05,
-  // so offsetting the mark aligns the bottom-left square cleanly with the cap top.
-  const markOffsetLeft = -(SQUARE_SIZE + SQUARE_GAP + 4);
-  const markOffsetTop = Math.round(fontSize * 0.19) - (SQUARE_SIZE + SQUARE_GAP);
 
-  const fonts = ebGaramondRegular
+  const fonts = interMedium
     ? [
         {
-          name: "EB Garamond",
-          data: ebGaramondRegular,
+          name: "Inter",
+          data: interMedium,
           style: "normal" as const,
-          weight: 400 as const,
+          weight: 500 as const,
         },
       ]
     : [];
@@ -69,73 +71,49 @@ export default async function PostOpenGraphImage({
     (
       <div
         style={{
+          position: "relative",
           width: "100%",
           height: "100%",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#000000",
+          backgroundColor: FALLBACK_BG,
           color: "#ffffff",
-          padding: "80px 96px 80px 144px",
+          padding: "80px 96px",
           fontFamily:
-            fonts.length > 0 ? '"EB Garamond", Georgia, serif' : "Georgia, serif",
+            fonts.length > 0 ? '"Inter", sans-serif' : "sans-serif",
         }}
       >
+        {coverImageDataUrl ? (
+          <img
+            src={coverImageDataUrl}
+            alt=""
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+            }}
+          />
+        ) : null}
+
         <div
           style={{
             position: "relative",
             display: "flex",
-            maxWidth: "920px",
+            justifyContent: "center",
+            maxWidth: "1008px",
+            fontSize,
+            fontWeight: 500,
+            lineHeight: 1.12,
+            letterSpacing: "-0.03em",
+            textAlign: "center",
+            color: "#ffffff",
           }}
         >
-          <div
-            style={{
-              position: "absolute",
-              left: markOffsetLeft,
-              top: markOffsetTop,
-              display: "flex",
-              flexDirection: "column",
-              gap: SQUARE_GAP,
-            }}
-          >
-            <div style={{ display: "flex", gap: SQUARE_GAP }}>
-              <div
-                style={{
-                  width: SQUARE_SIZE,
-                  height: SQUARE_SIZE,
-                  backgroundColor: ACCENT_COLOR,
-                }}
-              />
-              <div
-                style={{
-                  width: SQUARE_SIZE,
-                  height: SQUARE_SIZE,
-                  backgroundColor: ACCENT_COLOR,
-                }}
-              />
-            </div>
-            <div style={{ display: "flex" }}>
-              <div
-                style={{
-                  width: SQUARE_SIZE,
-                  height: SQUARE_SIZE,
-                  backgroundColor: ACCENT_COLOR,
-                }}
-              />
-            </div>
-          </div>
-
-          <div
-            style={{
-              fontSize,
-              fontWeight: 400,
-              lineHeight: 1.05,
-              letterSpacing: "-0.01em",
-              color: "#ffffff",
-            }}
-          >
-            {title}
-          </div>
+          {title}
         </div>
       </div>
     ),

@@ -1,13 +1,17 @@
 import { SITE_CONFIG } from "@/lib/site";
 
 /**
- * Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) where `email`
+ * Homepage contact line (`email`, `LinkedIn`, `GitHub`, and `X`) where `email`
  * opens the pre-filled `mailto:` link directly.
  */
 export default function EmailPrompt() {
   return (
     <p>
-      Want to chat or looking for help? Find me on{" "}
+      Want to chat? Shoot me an{" "}
+      <a className="basic-link" href={SITE_CONFIG.links.mailto}>
+        email
+      </a>
+      . I&apos;m also on{" "}
       <a
         className="basic-link"
         href={SITE_CONFIG.links.linkedin}
@@ -25,7 +29,7 @@ export default function EmailPrompt() {
       >
         GitHub
       </a>
-      ,{" "}
+      , and{" "}
       <a
         className="basic-link"
         href={SITE_CONFIG.links.x}
@@ -33,10 +37,6 @@ export default function EmailPrompt() {
         rel="noopener noreferrer"
       >
         X
-      </a>
-      , or{" "}
-      <a className="basic-link" href={SITE_CONFIG.links.mailto}>
-        email
       </a>
       .
     </p>
