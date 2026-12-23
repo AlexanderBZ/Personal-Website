@@ -69,29 +69,48 @@ describe("Security headers & CSP", () => {
       expect(csp).not.toContain("upgrade-insecure-requests");
     });
 
-    it("matches /studio routes (excluding prefetches) and non-API/ingest trailing-slash routes", () => {
+    it("keeps strict CSP when NODE_ENV is unset or non-development", () => {
+      for (const envValue of ["", "staging"]) {
+        vi.stubEnv("NODE_ENV", envValue);
+        const req = new NextRequest("https://www.alexanderzwerner.com/studio");
+        const res = proxy(req);
+        const csp = res.headers.get("Content-Security-Policy") ?? "";
+
+        expect(csp).not.toContain("'unsafe-eval'");
+        expect(csp).toContain("upgrade-insecure-requests");
+      }
+    });
+
+    it("matches /studio routes unconditionally (including prefetch headers) and non-API/ingest trailing-slash routes", () => {
       expect(proxyConfig.matcher).toEqual([
         {
           source: "/studio",
-          missing: [
-            { type: "header", key: "next-router-prefetch" },
-            { type: "header", key: "purpose", value: "prefetch" },
-          ],
         },
         {
           source: "/studio/:path*",
-          missing: [
-            { type: "header", key: "next-router-prefetch" },
-            { type: "header", key: "purpose", value: "prefetch" },
-          ],
         },
         {
           source: "/((?!ingest/|api/).+)/",
         },
       ]);
+
+      vi.stubEnv("NODE_ENV", "production");
+      const prefetchReq = new NextRequest(
+        "https://www.alexanderzwerner.com/studio",
+        {
+          headers: {
+            "next-router-prefetch": "1",
+            purpose: "prefetch",
+          },
+        },
+      );
+      const prefetchRes = proxy(prefetchReq);
+      expect(prefetchRes.headers.get("Content-Security-Policy")).toContain(
+        "'strict-dynamic'",
+      );
     });
 
-    it("permanently redirects trailing-slash public URLs while leaving /ingest/ untouched", () => {
+    it("permanently redirects trailing-slash public URLs in linear time while leaving /ingest/ untouched", () => {
       const trailingReq = new NextRequest(
         "https://www.alexanderzwerner.com/writing/?ref=hn",
       );
@@ -99,6 +118,15 @@ describe("Security headers & CSP", () => {
       expect(trailingRes.status).toBe(308);
       expect(trailingRes.headers.get("location")).toBe(
         "https://www.alexanderzwerner.com/writing?ref=hn",
+      );
+
+      const multiSlashReq = new NextRequest(
+        "https://www.alexanderzwerner.com/writing///",
+      );
+      const multiSlashRes = proxy(multiSlashReq);
+      expect(multiSlashRes.status).toBe(308);
+      expect(multiSlashRes.headers.get("location")).toBe(
+        "https://www.alexanderzwerner.com/writing",
       );
 
       const ingestReq = new NextRequest(

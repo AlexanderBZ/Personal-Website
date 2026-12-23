@@ -7,11 +7,12 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 const MIN_PRODUCTION_SECRET_LENGTH = 32;
 
 /**
- * Ensures `BETTER_AUTH_SECRET` is explicitly configured in production so Better Auth
- * can never fall back to a default secret for stateless JWE session cookies.
+ * Ensures `BETTER_AUTH_SECRET` is explicitly configured outside local development
+ * and tests so Better Auth can never fall back to a default secret for stateless
+ * JWE session cookies.
  */
 export function hasConfiguredAuthSecret(): boolean {
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test") {
     return true;
   }
   const secret = process.env.BETTER_AUTH_SECRET?.trim() ?? "";
@@ -66,8 +67,8 @@ export function assertAllowedAdminUser(user: {
 
 export const auth = betterAuth({
   // Stateless mode (no database): encrypted JWE session cookie + cookie OAuth state
-  baseURL: process.env.BETTER_AUTH_URL || undefined,
-  secret: process.env.BETTER_AUTH_SECRET || undefined,
+  baseURL: process.env.BETTER_AUTH_URL?.trim() || undefined,
+  secret: process.env.BETTER_AUTH_SECRET?.trim() || undefined,
   socialProviders: {
     github: {
       clientId: process.env.GITHUB_CLIENT_ID ?? "",
@@ -116,6 +117,30 @@ export async function isAdminAuthenticated(): Promise<boolean> {
   );
 }
 
+function resolveFallbackOrigin(headerStore: {
+  get(name: string): string | null;
+}): string | null {
+  const rawForwardedHost = process.env.VERCEL
+    ? headerStore.get("x-forwarded-host")
+    : null;
+  const host =
+    rawForwardedHost?.split(",")[0]?.trim() || headerStore.get("host");
+  if (!host) return null;
+
+  const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host);
+  const rawForwardedProto = process.env.VERCEL
+    ? headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase()
+    : null;
+  const expectedProtocol =
+    rawForwardedProto === "http" || rawForwardedProto === "https"
+      ? `${rawForwardedProto}:`
+      : isLocalHost
+        ? "http:"
+        : "https:";
+
+  return `${expectedProtocol}//${host}`;
+}
+
 /**
  * Verifies that state-changing requests (`POST`, `DELETE`) originate from the same host
  * to prevent Cross-Site Request Forgery (CSRF).
@@ -157,13 +182,8 @@ export async function verifySameOrigin(): Promise<boolean> {
     }
   }
 
-  const rawForwardedHost = process.env.VERCEL
-    ? headerStore.get("x-forwarded-host")
-    : null;
-  const host =
-    rawForwardedHost?.split(",")[0]?.trim() || headerStore.get("host");
+  const fallbackOrigin = resolveFallbackOrigin(headerStore);
+  if (!fallbackOrigin) return false;
 
-  if (!host) return false;
-
-  return originUrl.host.toLowerCase() === host.toLowerCase();
+  return originUrl.origin.toLowerCase() === fallbackOrigin.toLowerCase();
 }

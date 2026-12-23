@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { Resend } from "resend";
 import {
   EMAIL_REGEX,
@@ -14,6 +15,8 @@ import {
 } from "@/lib/tiptap-doc";
 
 const MAX_EMAIL_LENGTH = 320;
+const SUBSCRIBE_CONFIRM_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const MAX_SUBSCRIBE_TOKEN_LENGTH = 1024;
 
 const EMAIL_FONT_STACK =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
@@ -363,9 +366,55 @@ function renderWelcomeEmailContent(): { html: string; text: string } {
   return { html, text };
 }
 
+function renderConfirmationEmailContent(confirmUrl: string): {
+  html: string;
+  text: string;
+} {
+  const subtitle =
+    "Occasional essays on building and investing at the earliest stages.";
+  const ctaPrompt =
+    "If you didn’t request this, you can safely ignore this email—you won’t be subscribed.";
+
+  const html = renderEmailLayout({
+    preheader: "Confirm your email address to subscribe to new posts.",
+    topRightLink: { href: SITE_CONFIG.url, label: "Visit site" },
+    title: "Confirm your subscription",
+    subtitle,
+    bodyHtml: [
+      `<p style="margin:0 0 20px;">Click the button below to confirm your email address and receive new posts from ${escapeHtml(SITE_CONFIG.name)}.</p>`,
+      `<p style="margin:0 0 20px;">This confirmation link expires in 24 hours.</p>`,
+      `<p style="margin:0 0 20px;">Alexander</p>`,
+    ].join(""),
+    ctaPrompt,
+    ctaButton: { href: confirmUrl, label: "Confirm subscription" },
+  });
+
+  const text = [
+    "Confirm your subscription",
+    subtitle,
+    "",
+    `Confirm your email address to receive new posts from ${SITE_CONFIG.name}:`,
+    confirmUrl,
+    "",
+    "This confirmation link expires in 24 hours.",
+    "",
+    "Alexander",
+    "",
+    "---",
+    ctaPrompt,
+  ].join("\n");
+
+  return { html, text };
+}
+
 interface SubscribeResult {
   contactId: string;
   welcomeEmailId?: string;
+  alreadyExists?: boolean;
+}
+
+interface SubscribeConfirmationResult {
+  confirmationEmailId?: string;
   alreadyExists?: boolean;
 }
 
@@ -384,12 +433,149 @@ export function normalizeEmail(raw: unknown): string | null {
   return normalized;
 }
 
+function getSubscribeSigningKey(): Buffer {
+  const rawSecret =
+    process.env.SUBSCRIBE_TOKEN_SECRET?.trim() ||
+    process.env.BETTER_AUTH_SECRET?.trim() ||
+    process.env.RESEND_API_KEY?.trim();
+  if (!rawSecret) {
+    throw new SubscribeConfigError();
+  }
+  return createHmac("sha256", rawSecret)
+    .update("subscribe-confirm-v1")
+    .digest();
+}
+
+/** Creates an HMAC-SHA256 signed, expiring double opt-in confirmation token. */
+export function createSubscribeToken(
+  email: string,
+  now = Date.now(),
+): string {
+  const normalized = normalizeEmail(email);
+  if (!normalized) {
+    throw new Error("Cannot create confirmation token for invalid email.");
+  }
+  const payload = Buffer.from(
+    JSON.stringify({ email: normalized, exp: now + SUBSCRIBE_CONFIRM_TTL_MS }),
+    "utf8",
+  ).toString("base64url");
+  const signature = createHmac("sha256", getSubscribeSigningKey())
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+/** Verifies a confirmation token's signature and expiration, returning the normalized email or null. */
+export function verifySubscribeToken(
+  token: unknown,
+  now = Date.now(),
+): string | null {
+  if (
+    typeof token !== "string" ||
+    token.length === 0 ||
+    token.length > MAX_SUBSCRIBE_TOKEN_LENGTH
+  ) {
+    return null;
+  }
+
+  const dotIndex = token.indexOf(".");
+  if (dotIndex <= 0 || dotIndex !== token.lastIndexOf(".")) {
+    return null;
+  }
+
+  const payload = token.slice(0, dotIndex);
+  const signature = token.slice(dotIndex + 1);
+  if (!signature) return null;
+
+  let expectedSig: Buffer;
+  let actualSig: Buffer;
+  try {
+    expectedSig = createHmac("sha256", getSubscribeSigningKey())
+      .update(payload)
+      .digest();
+    actualSig = Buffer.from(signature, "base64url");
+  } catch {
+    return null;
+  }
+
+  if (
+    expectedSig.length !== actualSig.length ||
+    !timingSafeEqual(expectedSig, actualSig)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as { email?: unknown; exp?: unknown };
+    if (typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp)) {
+      return null;
+    }
+    if (parsed.exp <= now) {
+      return null;
+    }
+    return normalizeEmail(parsed.email);
+  } catch {
+    return null;
+  }
+}
+
 function getResendClient(): Resend {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     throw new SubscribeConfigError();
   }
   return new Resend(apiKey);
+}
+
+/**
+ * Initiates double opt-in subscription by sending a signed, expiring confirmation
+ * link to `email`. Does not create an active Resend contact until the recipient
+ * confirms ownership. Existing contacts (subscribed or unsubscribed) return
+ * silently without sending another email.
+ */
+export async function requestSubscriptionConfirmation(
+  email: string,
+): Promise<SubscribeConfirmationResult> {
+  const resend = getResendClient();
+  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!fromEmail) {
+    throw new SubscribeConfigError();
+  }
+
+  const { data: existing, error: getError } = await resend.contacts.get({
+    email,
+  });
+
+  if (existing?.id) {
+    return { alreadyExists: true };
+  }
+
+  if (getError && getError.name !== "not_found") {
+    console.error("Resend contacts.get failed:", getError);
+    throw new Error(getError.message || "Failed to check subscriber.");
+  }
+
+  const token = createSubscribeToken(email);
+  const confirmUrl = `${SITE_CONFIG.url}/api/subscribe/confirm?token=${encodeURIComponent(token)}`;
+  const { html, text } = renderConfirmationEmailContent(confirmUrl);
+
+  const { data: sent, error: sendError } = await resend.emails.send({
+    from: fromEmail,
+    to: email,
+    replyTo: SITE_CONFIG.links.email,
+    subject: `Confirm your subscription to ${SITE_CONFIG.name}`,
+    text,
+    html,
+  });
+
+  if (sendError) {
+    console.error("Resend confirmation email failed:", sendError);
+    throw new Error(sendError.message || "Failed to send confirmation email.");
+  }
+
+  return { confirmationEmailId: sent?.id };
 }
 
 async function sendWelcomeEmail(
