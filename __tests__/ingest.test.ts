@@ -177,7 +177,7 @@ describe("/ingest/[...path] PostHog proxy", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("rejects oversized request bodies with 413", async () => {
+  it("rejects oversized request bodies with 413 and aborts chunked streams without buffering the full payload", async () => {
     const oversizedBody = "a".repeat(1024 * 1024 + 1);
     const request = new Request("https://www.alexanderzwerner.com/ingest/e/", {
       method: "POST",
@@ -187,6 +187,31 @@ describe("/ingest/[...path] PostHog proxy", () => {
 
     const res = await POST(request);
     expect(res.status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    let pulls = 0;
+    const chunkSize = 512 * 1024;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        if (pulls <= 10) {
+          controller.enqueue(new Uint8Array(chunkSize));
+        } else {
+          controller.close();
+        }
+      },
+    });
+
+    const chunkedReq = new Request("https://www.alexanderzwerner.com/ingest/e/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+
+    const chunkedRes = await POST(chunkedReq);
+    expect(chunkedRes.status).toBe(413);
+    expect(pulls).toBeLessThanOrEqual(4);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

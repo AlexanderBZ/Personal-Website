@@ -162,6 +162,19 @@ describe("lib/auth (Better Auth)", () => {
       } as Awaited<ReturnType<typeof auth.api.getSession>>);
       await expect(isAdminAuthenticated()).resolves.toBe(true);
     });
+
+    it("fails closed when NODE_ENV is unset or staging and BETTER_AUTH_SECRET is missing", async () => {
+      const getSessionSpy = vi.spyOn(auth.api, "getSession");
+      vi.stubEnv("BETTER_AUTH_SECRET", "");
+
+      for (const envValue of ["", "staging"]) {
+        vi.stubEnv("NODE_ENV", envValue);
+        expect(hasConfiguredAuthSecret()).toBe(false);
+        await expect(isAdminAuthenticated()).resolves.toBe(false);
+      }
+
+      expect(getSessionSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe("verifySameOrigin", () => {
@@ -263,6 +276,27 @@ describe("lib/auth (Better Auth)", () => {
           origin: "https://preview-abc.vercel.app",
           host: "internal.vercel",
           "x-forwarded-host": "preview-abc.vercel.app, proxy.internal",
+        };
+        return map[name] ?? null;
+      });
+      await expect(verifySameOrigin()).resolves.toBe(true);
+
+      // Rejects http:// scheme downgrade even when BETTER_AUTH_URL is unset and Sec-Fetch-Site is absent
+      vi.stubEnv("VERCEL", "");
+      mockHeaderGet.mockImplementation((name: string) => {
+        const map: Record<string, string> = {
+          origin: "http://alexanderzwerner.com",
+          host: "alexanderzwerner.com",
+        };
+        return map[name] ?? null;
+      });
+      await expect(verifySameOrigin()).resolves.toBe(false);
+
+      // Allows http:// for localhost
+      mockHeaderGet.mockImplementation((name: string) => {
+        const map: Record<string, string> = {
+          origin: "http://localhost:3000",
+          host: "localhost:3000",
         };
         return map[name] ?? null;
       });

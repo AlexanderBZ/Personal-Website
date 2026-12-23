@@ -95,7 +95,7 @@ export default function SubscribeForm({
       <div className={classes} data-status="success">
         <div className="subscribe-block">
           <p className="subscribe-success" role="status">
-            You&rsquo;re subscribed. Thanks for reading.
+            Check your inbox to confirm your subscription.
           </p>
         </div>
       </div>

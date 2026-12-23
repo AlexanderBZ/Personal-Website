@@ -16,12 +16,16 @@ export function proxy(request: NextRequest) {
     !pathname.startsWith("/api/")
   ) {
     const redirectUrl = new URL(request.url);
-    redirectUrl.pathname = pathname.replace(/\/+$/, "") || "/";
+    let end = pathname.length;
+    while (end > 1 && pathname.charCodeAt(end - 1) === 47) {
+      end -= 1;
+    }
+    redirectUrl.pathname = pathname.slice(0, end);
     return NextResponse.redirect(redirectUrl, 308);
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const isDev = process.env.NODE_ENV !== "production";
+  const isDev = process.env.NODE_ENV === "development";
 
   const cspHeader = [
     "default-src 'self'",
@@ -56,17 +60,9 @@ export const config = {
   matcher: [
     {
       source: "/studio",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
     },
     {
       source: "/studio/:path*",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
     },
     {
       source: "/((?!ingest/|api/).+)/",
