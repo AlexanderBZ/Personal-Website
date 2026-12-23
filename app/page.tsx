@@ -92,8 +92,8 @@ export default async function Home() {
         </header>
         <p>Builder. Angel Investor. Optimist.</p>
         <p>
-          Helping young technical founders turn ambitious ideas into companies
-          with product, fundraising, and recruiting support. See my{" "}
+          Helping young technical founders build ambitious companies with
+          product, fundraising, and talent support. See my{" "}
           <Link className="basic-link" href="/portfolio">
             portfolio
           </Link>
