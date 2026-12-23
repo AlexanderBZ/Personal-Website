@@ -69,7 +69,7 @@ describe("Security headers & CSP", () => {
       expect(csp).not.toContain("upgrade-insecure-requests");
     });
 
-    it("matches /studio routes while excluding Next.js prefetch requests", () => {
+    it("matches /studio routes (excluding prefetches) and non-API/ingest trailing-slash routes", () => {
       expect(proxyConfig.matcher).toEqual([
         {
           source: "/studio",
@@ -85,7 +85,27 @@ describe("Security headers & CSP", () => {
             { type: "header", key: "purpose", value: "prefetch" },
           ],
         },
+        {
+          source: "/((?!ingest/|api/).+)/",
+        },
       ]);
+    });
+
+    it("permanently redirects trailing-slash public URLs while leaving /ingest/ untouched", () => {
+      const trailingReq = new NextRequest(
+        "https://www.alexanderzwerner.com/writing/?ref=hn",
+      );
+      const trailingRes = proxy(trailingReq);
+      expect(trailingRes.status).toBe(308);
+      expect(trailingRes.headers.get("location")).toBe(
+        "https://www.alexanderzwerner.com/writing?ref=hn",
+      );
+
+      const ingestReq = new NextRequest(
+        "https://www.alexanderzwerner.com/ingest/e/",
+      );
+      const ingestRes = proxy(ingestReq);
+      expect(ingestRes.status).toBe(200);
     });
   });
 

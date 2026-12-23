@@ -163,7 +163,13 @@ function renderTiptapImage(node: TiptapNode, key: string): ReactNode {
   return (
     <figure key={key} className="post-figure">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} className="post-image" />
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="post-image"
+      />
       {caption ? (
         <figcaption className="post-figcaption">{caption}</figcaption>
       ) : null}
@@ -354,7 +360,13 @@ function renderLegacyBlocks(blocks: RenderedPostBlock[]): ReactNode {
         return (
           <figure key={block.key} className="post-figure">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={block.url} alt={block.alt ?? ""} className="post-image" />
+            <img
+              src={block.url}
+              alt={block.alt ?? ""}
+              loading="lazy"
+              decoding="async"
+              className="post-image"
+            />
             {block.caption ? (
               <figcaption className="post-figcaption">
                 {block.caption}
@@ -394,6 +406,8 @@ export default function PostBody({
           <img
             src={coverImage.url}
             alt={coverImage.alt ?? ""}
+            fetchPriority="high"
+            decoding="async"
             className="post-cover-image"
           />
         </figure>

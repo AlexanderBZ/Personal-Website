@@ -41,6 +41,7 @@ interface PageMetadataOptions {
   path: string;
   type?: "website" | "article";
   publishedTime?: string;
+  modifiedTime?: string;
 }
 
 /** Builds consistent Next.js Metadata with canonical URLs, OpenGraph, and Twitter cards. */
@@ -50,6 +51,7 @@ export function createPageMetadata({
   path,
   type = "website",
   publishedTime,
+  modifiedTime,
 }: PageMetadataOptions): Metadata {
   const fullTitle =
     type === "article" ? title : `${title} | ${SITE_CONFIG.name}`;
@@ -72,6 +74,7 @@ export function createPageMetadata({
         ? {
             authors: [SITE_CONFIG.name],
             ...(publishedTime ? { publishedTime } : {}),
+            ...(modifiedTime ? { modifiedTime } : {}),
           }
         : {}),
     },
@@ -81,6 +84,32 @@ export function createPageMetadata({
       description,
       creator: SITE_CONFIG.twitterHandle,
     },
+  };
+}
+
+/** Resolves a site-relative path to an absolute canonical URL, preserving absolute http(s) URLs. */
+export function toAbsoluteUrl(urlOrPath: string): string {
+  if (/^https?:\/\//i.test(urlOrPath)) {
+    return urlOrPath;
+  }
+  const normalizedPath = urlOrPath.startsWith("/")
+    ? urlOrPath
+    : `/${urlOrPath}`;
+  return `${SITE_CONFIG.url}${normalizedPath}`;
+}
+
+/** Builds a Schema.org BreadcrumbList node from ordered `{ name, path }` crumbs. */
+export function createBreadcrumbJsonLd(
+  items: ReadonlyArray<{ name: string; path: string }>,
+): Record<string, unknown> {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.path === "/" ? SITE_CONFIG.url : toAbsoluteUrl(item.path),
+    })),
   };
 }
 

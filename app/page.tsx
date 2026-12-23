@@ -12,11 +12,15 @@ export const metadata: Metadata = {
   },
 };
 
+const PERSON_ID = `${SITE_CONFIG.url}/#person`;
+const WEBSITE_ID = `${SITE_CONFIG.url}/#website`;
+
 const homeJsonLd = serializeJsonLd({
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Person",
+      "@id": PERSON_ID,
       name: SITE_CONFIG.name,
       url: SITE_CONFIG.url,
       description: SITE_CONFIG.description,
@@ -33,9 +37,26 @@ const homeJsonLd = serializeJsonLd({
     },
     {
       "@type": "WebSite",
+      "@id": WEBSITE_ID,
       name: SITE_CONFIG.name,
       url: SITE_CONFIG.url,
       description: SITE_CONFIG.description,
+      inLanguage: "en-US",
+      publisher: {
+        "@id": PERSON_ID,
+      },
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": `${SITE_CONFIG.url}/#profile`,
+      url: SITE_CONFIG.url,
+      name: SITE_CONFIG.name,
+      isPartOf: {
+        "@id": WEBSITE_ID,
+      },
+      mainEntity: {
+        "@id": PERSON_ID,
+      },
     },
   ],
 });

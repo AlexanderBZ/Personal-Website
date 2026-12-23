@@ -55,8 +55,10 @@ function revalidatePublicPosts(postPaths: string[]): void {
   revalidatePath("/writing");
   revalidatePath("/sitemap.xml");
   revalidatePath("/llms.txt");
+  revalidatePath("/feed.xml");
   for (const postPath of postPaths) {
     revalidatePath(postPath);
+    revalidatePath(`${postPath}/opengraph-image`);
   }
 }
 

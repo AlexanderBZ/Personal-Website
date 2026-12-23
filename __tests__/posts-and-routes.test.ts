@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as getFeedXml } from "@/app/feed.xml/route";
 import { GET as getLlmsTxt } from "@/app/llms.txt/route";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -88,7 +89,7 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
     expect(robotsConfig.sitemap).toBe(`${SITE_CONFIG.url}/sitemap.xml`);
     expect(robotsConfig.rules).toEqual({
       userAgent: "*",
-      allow: "/",
+      allow: ["/", "/api/media/"],
       disallow: ["/studio", "/api/", "/ingest/"],
     });
 
@@ -140,9 +141,51 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
     const llmsTxt = await (await getLlmsTxt()).text();
 
     expect(llmsTxt).toContain("## Writing");
-    expect(llmsTxt).toContain(
-      `- [Notes on -1 to 0](${SITE_CONFIG.url}/writing/llms-dynamic-post) (2026-12-01): Lessons from helping early-stage founders.`,
+    expect(llmsTxt).toContain(`- [Notes on -1 to 0](${SITE_CONFIG.url}/writing/llms-dynamic-post) (2026-12-01): Lessons from helping early-stage founders.`);
+  });
+
+  it("generates RSS feed (/feed.xml) with XML escaping and uses updatedAt + coverImage in sitemap", async () => {
+    const post: WritingPost = {
+      id: "rss-and-sitemap-post",
+      title: "Building & Scaling <0 to 1>",
+      date: "2026-12-01",
+      updatedAt: "2026-12-10T15:30:00.000Z",
+      summary: 'Notes on "PMF" & early founders.',
+      coverImage: {
+        url: "/api/media/uploads/2026/12/cover.png",
+        alt: "Cover",
+      },
+      content: ["Body paragraph."],
+    };
+
+    await savePostAndList({ post });
+
+    const sitemapEntries = await sitemap();
+    const postEntry = sitemapEntries.find(
+      (entry) => entry.url === `${SITE_CONFIG.url}/writing/rss-and-sitemap-post`,
     );
+    expect(postEntry?.lastModified).toEqual(new Date("2026-12-10T15:30:00.000Z"));
+    expect(postEntry?.images).toEqual([
+      `${SITE_CONFIG.url}/api/media/uploads/2026/12/cover.png`,
+    ]);
+
+    const feedResponse = await getFeedXml();
+    expect(feedResponse.headers.get("Content-Type")).toContain(
+      "application/rss+xml",
+    );
+    const xml = await feedResponse.text();
+    expect(xml).toContain("<rss version=\"2.0\"");
+    expect(xml).toContain(`<link>${SITE_CONFIG.url}</link>`);
+    expect(xml).toContain(
+      "<title>Building &amp; Scaling &lt;0 to 1&gt;</title>",
+    );
+    expect(xml).toContain(
+      "<description>Notes on &quot;PMF&quot; &amp; early founders.</description>",
+    );
+    expect(xml).toContain(
+      `<guid isPermaLink="true">${SITE_CONFIG.url}/writing/rss-and-sitemap-post</guid>`,
+    );
+    expect(xml).toContain("<lastBuildDate>Thu, 10 Dec 2026 15:30:00 GMT</lastBuildDate>");
   });
 
   it("returns a sample post only in local development when no published posts exist", async () => {
