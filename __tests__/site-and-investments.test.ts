@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { investments, toInvestmentListItems } from "@/lib/portfolio";
 import {
+  createBreadcrumbJsonLd,
   createPageMetadata,
   serializeJsonLd,
   SITE_CONFIG,
+  toAbsoluteUrl,
 } from "@/lib/site";
 
 describe("lib/site", () => {
@@ -34,13 +36,14 @@ describe("lib/site", () => {
     });
   });
 
-  it("builds article metadata with author and publishedTime", () => {
+  it("builds article metadata with author, publishedTime, and modifiedTime", () => {
     const meta = createPageMetadata({
       title: "Hello Again",
       description: "Why I redesigned this site.",
       path: "/writing/hello-again",
       type: "article",
       publishedTime: "2026-04-05",
+      modifiedTime: "2026-04-12T10:00:00.000Z",
     });
 
     expect(meta.alternates?.canonical).toBe("/writing/hello-again");
@@ -49,6 +52,33 @@ describe("lib/site", () => {
       type: "article",
       authors: [SITE_CONFIG.name],
       publishedTime: "2026-04-05",
+      modifiedTime: "2026-04-12T10:00:00.000Z",
+    });
+  });
+
+  it("resolves absolute URLs and builds BreadcrumbList JSON-LD", () => {
+    expect(toAbsoluteUrl("/api/media/uploads/a.png")).toBe(
+      `${SITE_CONFIG.url}/api/media/uploads/a.png`,
+    );
+    expect(toAbsoluteUrl("https://cdn.example.com/a.png")).toBe(
+      "https://cdn.example.com/a.png",
+    );
+    expect(
+      createBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Writing", path: "/writing" },
+      ]),
+    ).toEqual({
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_CONFIG.url },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Writing",
+          item: `${SITE_CONFIG.url}/writing`,
+        },
+      ],
     });
   });
 
