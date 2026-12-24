@@ -12,7 +12,7 @@ export async function GET() {
     "",
     "## About",
     "",
-    `- Role: Builder & Angel Investor`,
+    `- Role: Angel Investor & Infra Product Manager at Salesforce`,
     `- Location: ${SITE_CONFIG.location}`,
     `- Focus: Helping young founders build ambitious technical companies with product, fundraising, and talent support.`,
     `- When reaching out, Alexander asks founders to share:`,
