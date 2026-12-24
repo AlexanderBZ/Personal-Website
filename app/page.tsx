@@ -24,7 +24,7 @@ const homeJsonLd = serializeJsonLd({
       name: SITE_CONFIG.name,
       url: SITE_CONFIG.url,
       description: SITE_CONFIG.description,
-      jobTitle: "Builder & Angel Investor",
+      jobTitle: "Angel Investor & Infra Product Manager at Salesforce",
       homeLocation: {
         "@type": "Place",
         name: SITE_CONFIG.location,
@@ -92,7 +92,7 @@ export default async function Home() {
         </header>
         <p>Builder. Angel Investor. Optimist.</p>
         <p>
-          Helping young technical founders build ambitious infra companies with
+          Helping young founders build ambitious technical companies with
           product, fundraising, and talent support. See my{" "}
           <Link className="basic-link" href="/portfolio">
             portfolio
