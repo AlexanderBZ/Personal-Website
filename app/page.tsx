@@ -25,6 +25,21 @@ const homeJsonLd = serializeJsonLd({
       url: SITE_CONFIG.url,
       description: SITE_CONFIG.description,
       jobTitle: "Angel Investor & Infra Product Manager at Salesforce",
+      worksFor: {
+        "@type": "Organization",
+        name: "Salesforce",
+      },
+      alumniOf: {
+        "@type": "CollegeOrUniversity",
+        name: "Washington University in St. Louis",
+      },
+      knowsAbout: [
+        "AI Infrastructure",
+        "AI Agents",
+        "Agent Evaluations",
+        "Product Management",
+        "Angel Investing",
+      ],
       homeLocation: {
         "@type": "Place",
         name: SITE_CONFIG.location,
