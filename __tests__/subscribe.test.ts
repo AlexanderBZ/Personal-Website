@@ -37,18 +37,13 @@ import {
   verifySubscribeToken,
 } from "@/lib/resend";
 
-const ORIGINAL_ENV = {
-  RESEND_API_KEY: process.env.RESEND_API_KEY,
-  RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
-  RESEND_SEGMENT_ID: process.env.RESEND_SEGMENT_ID,
-  SUBSCRIBE_TOKEN_SECRET: process.env.SUBSCRIBE_TOKEN_SECRET,
-};
-
 let ipCounter = 1;
 
 function nextTestIp(): string {
   ipCounter += 1;
-  return `198.51.100.${(ipCounter % 250) + 1}`;
+  const thirdOctet = Math.floor(ipCounter / 250) % 255;
+  const fourthOctet = (ipCounter % 250) + 1;
+  return `198.51.${thirdOctet}.${fourthOctet}`;
 }
 
 function makeRequest(body: unknown, ip = nextTestIp()): Request {
@@ -64,28 +59,24 @@ function makeRequest(body: unknown, ip = nextTestIp()): Request {
 
 describe("POST /api/subscribe (double opt-in + rate limit)", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mockVerifySameOrigin.mockResolvedValue(true);
     mockCheckBotId.mockResolvedValue({ isBot: false });
     mockGetContact.mockResolvedValue({
       data: null,
       error: { name: "not_found", message: "Contact not found" },
     });
-    process.env.RESEND_API_KEY = "re_test_key";
-    process.env.RESEND_FROM_EMAIL =
-      "Alexander Zwerner <alexander@writing.alexanderzwerner.com>";
-    delete process.env.RESEND_SEGMENT_ID;
-    delete process.env.SUBSCRIBE_TOKEN_SECRET;
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv(
+      "RESEND_FROM_EMAIL",
+      "Alexander Zwerner <alexander@writing.alexanderzwerner.com>",
+    );
+    vi.stubEnv("RESEND_SEGMENT_ID", "");
+    vi.stubEnv("SUBSCRIBE_TOKEN_SECRET", "");
   });
 
   afterEach(() => {
-    for (const [key, value] of Object.entries(ORIGINAL_ENV)) {
-      if (value === undefined) {
-        delete process.env[key];
-      } else {
-        process.env[key] = value;
-      }
-    }
+    vi.unstubAllEnvs();
   });
 
   it("normalizes valid emails and rejects invalid or oversized ones", () => {
@@ -114,7 +105,7 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
 
   it("enforces per-IP rate limiting with 429 and Retry-After", async () => {
     mockSendEmail.mockResolvedValue({ data: { id: "email_1" }, error: null });
-    const sharedIp = "203.0.113.42";
+    const sharedIp = nextTestIp();
 
     for (let i = 0; i < 5; i += 1) {
       const res = await POST(
@@ -162,12 +153,12 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
   });
 
   it("returns 503 when RESEND_API_KEY or RESEND_FROM_EMAIL is not configured", async () => {
-    delete process.env.RESEND_API_KEY;
+    vi.stubEnv("RESEND_API_KEY", "");
     const res1 = await POST(makeRequest({ email: "reader@example.com" }));
     expect(res1.status).toBe(503);
 
-    process.env.RESEND_API_KEY = "re_test_key";
-    delete process.env.RESEND_FROM_EMAIL;
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "");
     const res2 = await POST(makeRequest({ email: "reader@example.com" }));
     expect(res2.status).toBe(503);
     expect(mockCreateContact).not.toHaveBeenCalled();
@@ -245,26 +236,22 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
 
 describe("GET /api/subscribe/confirm (double opt-in verification)", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mockGetContact.mockResolvedValue({
       data: null,
       error: { name: "not_found", message: "Contact not found" },
     });
-    process.env.RESEND_API_KEY = "re_test_key";
-    process.env.RESEND_FROM_EMAIL =
-      "Alexander Zwerner <alexander@writing.alexanderzwerner.com>";
-    delete process.env.RESEND_SEGMENT_ID;
-    delete process.env.SUBSCRIBE_TOKEN_SECRET;
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv(
+      "RESEND_FROM_EMAIL",
+      "Alexander Zwerner <alexander@writing.alexanderzwerner.com>",
+    );
+    vi.stubEnv("RESEND_SEGMENT_ID", "");
+    vi.stubEnv("SUBSCRIBE_TOKEN_SECRET", "");
   });
 
   afterEach(() => {
-    for (const [key, value] of Object.entries(ORIGINAL_ENV)) {
-      if (value === undefined) {
-        delete process.env[key];
-      } else {
-        process.env[key] = value;
-      }
-    }
+    vi.unstubAllEnvs();
   });
 
   it("creates and verifies signed tokens and rejects tampered or expired tokens", () => {
@@ -286,7 +273,7 @@ describe("GET /api/subscribe/confirm (double opt-in verification)", () => {
   });
 
   it("confirms a valid token, creates the Resend contact, and sends the welcome email", async () => {
-    process.env.RESEND_SEGMENT_ID = "seg_123";
+    vi.stubEnv("RESEND_SEGMENT_ID", "seg_123");
     mockCreateContact.mockResolvedValue({
       data: { id: "contact_1", object: "contact" },
       error: null,
@@ -340,25 +327,21 @@ describe("GET /api/subscribe/confirm (double opt-in verification)", () => {
 
 describe("broadcastNewPost", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    process.env.RESEND_API_KEY = "re_test_key";
-    process.env.RESEND_FROM_EMAIL =
-      "Alexander Zwerner <alexander@writing.alexanderzwerner.com>";
-    process.env.RESEND_SEGMENT_ID = "seg_123";
+    vi.resetAllMocks();
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv(
+      "RESEND_FROM_EMAIL",
+      "Alexander Zwerner <alexander@writing.alexanderzwerner.com>",
+    );
+    vi.stubEnv("RESEND_SEGMENT_ID", "seg_123");
   });
 
   afterEach(() => {
-    for (const [key, value] of Object.entries(ORIGINAL_ENV)) {
-      if (value === undefined) {
-        delete process.env[key];
-      } else {
-        process.env[key] = value;
-      }
-    }
+    vi.unstubAllEnvs();
   });
 
   it("skips broadcasting when required Resend env vars are missing", async () => {
-    delete process.env.RESEND_FROM_EMAIL;
+    vi.stubEnv("RESEND_FROM_EMAIL", "");
     const result = await broadcastNewPost({
       id: "hello",
       title: "Hello",

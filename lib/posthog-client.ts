@@ -1,4 +1,4 @@
-import type { PostHog } from "posthog-js";
+import type { PostHog } from "posthog-js/dist/module.slim";
 import {
   getPostHogToken,
   MISSING_POSTHOG_TOKEN_WARNING,
@@ -14,8 +14,8 @@ function getClientHost(): string {
 }
 
 /**
- * Lazily imports and initializes `posthog-js` only when analytics are enabled,
- * keeping the ~350 KB SDK out of the initial critical bundle.
+ * Lazily imports and initializes the slim `posthog-js` bundle only when
+ * analytics are enabled, keeping the SDK out of the initial critical bundle.
  */
 export function loadPostHog(): Promise<PostHog | null> {
   const token = getPostHogToken();
@@ -32,7 +32,7 @@ export function loadPostHog(): Promise<PostHog | null> {
   }
 
   if (!posthogPromise) {
-    posthogPromise = import("posthog-js")
+    posthogPromise = import("posthog-js/dist/module.slim")
       .then(({ default: posthog }) => {
         if (!initialized) {
           const isLocalEnabled =

@@ -32,7 +32,7 @@ interface UseStudioEditorOptions {
   onPostSaved?: (saved: WritingPost) => void;
 }
 
-export interface SaveOverrides {
+interface SaveOverrides {
   slug?: string;
   date?: string;
   summary?: string;

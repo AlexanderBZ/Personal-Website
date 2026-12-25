@@ -17,6 +17,7 @@ import {
   SignOutIcon,
   TrashIcon,
 } from "./StudioIcons";
+import { useDismissOnOutsideOrEscape } from "./useDismissible";
 
 export type SidebarFilter = "drafts" | "published";
 
@@ -225,30 +226,14 @@ export function StudioSidebar({
     };
   }, []);
 
-  useEffect(() => {
-    if (!filterMenuOpen && !rowMenuId) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setFilterMenuOpen(false);
-        setRowMenuId(null);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setFilterMenuOpen(false);
-        setRowMenuId(null);
-      }
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [filterMenuOpen, rowMenuId]);
+  useDismissOnOutsideOrEscape(
+    filterMenuOpen || Boolean(rowMenuId),
+    containerRef,
+    () => {
+      setFilterMenuOpen(false);
+      setRowMenuId(null);
+    },
+  );
 
   const draftPosts = posts.filter((post) => !isPostPublished(post));
   const publishedPosts = posts.filter((post) => isPostPublished(post));

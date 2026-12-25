@@ -28,8 +28,6 @@ import {
 } from "@/lib/posts";
 import { SITE_CONFIG } from "@/lib/site";
 
-const FIXTURE_POSTS_PATH = path.join(process.cwd(), "lib", "posts.json");
-
 describe("lib/posts, SEO routes, and PostHog server helpers", () => {
   let tempDir: string;
   let tempPostsPath: string;
@@ -37,7 +35,7 @@ describe("lib/posts, SEO routes, and PostHog server helpers", () => {
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-posts-routes-"));
     tempPostsPath = path.join(tempDir, "posts.json");
-    fs.copyFileSync(FIXTURE_POSTS_PATH, tempPostsPath);
+    fs.writeFileSync(tempPostsPath, "[]");
 
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
     vi.stubEnv("BLOB_STORE_ID", "");

@@ -12,7 +12,6 @@ import {
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
-  forwardRef,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -32,6 +31,7 @@ import {
   QuoteIcon,
 } from "./StudioIcons";
 import { ImageEditModal } from "./StudioModals";
+import { useDismissOnOutsideOrEscape } from "./useDismissible";
 
 function StudioImageNodeView({
   node,
@@ -121,6 +121,7 @@ export interface StudioBlockEditorHandle {
 }
 
 interface StudioBlockEditorProps {
+  editorRef?: React.RefObject<StudioBlockEditorHandle | null>;
   initialDoc: TiptapDoc;
   resetKey: number;
   isUploadingMedia: boolean;
@@ -240,30 +241,6 @@ function BlockInsertMenu({
   );
 }
 
-function useDismissOnOutsideOrEscape(
-  open: boolean,
-  ref: React.RefObject<HTMLDivElement | null>,
-  onClose: () => void,
-) {
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        onClose();
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, ref, onClose]);
-}
-
 function createStudioExtensions() {
   return [
     StarterKit.configure({ heading: { levels: [2, 3] } }),
@@ -277,20 +254,15 @@ function createStudioExtensions() {
   ];
 }
 
-export const StudioBlockEditor = forwardRef<
-  StudioBlockEditorHandle,
-  StudioBlockEditorProps
->(function StudioBlockEditor(
-  {
-    initialDoc,
-    resetKey,
-    isUploadingMedia,
-    onChangeDoc,
-    onHistoryChange,
-    onUploadImage,
-  },
-  ref,
-) {
+export function StudioBlockEditor({
+  editorRef,
+  initialDoc,
+  resetKey,
+  isUploadingMedia,
+  onChangeDoc,
+  onHistoryChange,
+  onUploadImage,
+}: StudioBlockEditorProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -366,7 +338,7 @@ export const StudioBlockEditor = forwardRef<
   }, [editor, resetKey]);
 
   useImperativeHandle(
-    ref,
+    editorRef,
     () => ({
       focus: () => editor?.commands.focus("start"),
       undo: () => {
@@ -441,4 +413,4 @@ export const StudioBlockEditor = forwardRef<
       <EditorContent editor={editor} />
     </div>
   );
-});
+}

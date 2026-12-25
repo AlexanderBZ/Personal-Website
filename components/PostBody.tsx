@@ -1,15 +1,6 @@
 import { Fragment, type ReactNode } from "react";
-import {
-  type CoverImage,
-  isSafeImageUrl,
-  type RenderedPostBlock,
-} from "@/lib/format";
-import {
-  type InlineNode,
-  isSafeLinkUrl,
-  parseInlineMarkdown,
-  stripInlineFormatting,
-} from "@/lib/inline-format";
+import { type CoverImage, isSafeImageUrl } from "@/lib/format";
+import { isSafeLinkUrl } from "@/lib/inline-format";
 import {
   extractTiptapHeadings,
   type TiptapDoc,
@@ -18,8 +9,7 @@ import {
 } from "@/lib/tiptap-doc";
 
 interface PostBodyProps {
-  doc?: TiptapDoc;
-  blocks?: RenderedPostBlock[];
+  doc: TiptapDoc;
   coverImage?: CoverImage | null;
   /** Suppress heading `id` attributes and anchor links (e.g., hidden print views). */
   omitHeadingIds?: boolean;
@@ -251,152 +241,14 @@ function renderTiptapBlock(
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Legacy RenderedPostBlock[] renderer (kept for backwards compatibility)     */
-/* -------------------------------------------------------------------------- */
-
-function renderInlineNodes(nodes: InlineNode[], keyPrefix: string): ReactNode {
-  return nodes.map((node, index) => {
-    const key = `${keyPrefix}-${index}`;
-    switch (node.type) {
-      case "text":
-        return <Fragment key={key}>{node.text}</Fragment>;
-      case "hardBreak":
-        return <br key={key} />;
-      case "bold":
-        return (
-          <strong key={key}>{renderInlineNodes(node.children, key)}</strong>
-        );
-      case "italic":
-        return <em key={key}>{renderInlineNodes(node.children, key)}</em>;
-      case "underline":
-        return <u key={key}>{renderInlineNodes(node.children, key)}</u>;
-      case "strike":
-        return <s key={key}>{renderInlineNodes(node.children, key)}</s>;
-      case "code":
-        return <code key={key}>{node.text}</code>;
-      case "link": {
-        if (!isSafeLinkUrl(node.href)) {
-          return (
-            <Fragment key={key}>{renderInlineNodes(node.children, key)}</Fragment>
-          );
-        }
-        const isExternal =
-          node.href.startsWith("http://") || node.href.startsWith("https://");
-        return (
-          <a
-            key={key}
-            href={node.href}
-            className="basic-link"
-            {...(isExternal
-              ? { target: "_blank", rel: "noopener noreferrer" }
-              : {})}
-          >
-            {renderInlineNodes(node.children, key)}
-          </a>
-        );
-      }
-    }
-  });
-}
-
-function renderInlineText(text: string, keyPrefix: string): ReactNode {
-  return renderInlineNodes(parseInlineMarkdown(text), keyPrefix);
-}
-
-function renderLegacyBlocks(blocks: RenderedPostBlock[]): ReactNode {
-  return blocks.map((block) => {
-    switch (block.type) {
-      case "paragraph":
-        return (
-          <p key={block.key}>{renderInlineText(block.text, block.key)}</p>
-        );
-      case "heading":
-        return (
-          <h2 key={block.key} id={block.id} className="section-heading">
-            <a
-              className="heading-anchor"
-              href={`#${block.id}`}
-              aria-label={`Link to ${stripInlineFormatting(block.heading)}`}
-            >
-              #
-            </a>
-            {renderInlineText(block.heading, block.key)}
-          </h2>
-        );
-      case "subheading":
-        return (
-          <h3 key={block.key} id={block.id} className="post-subheading">
-            {renderInlineText(block.heading, block.key)}
-          </h3>
-        );
-      case "quote":
-        return (
-          <blockquote key={block.key} className="post-quote">
-            <p>{renderInlineText(block.text, block.key)}</p>
-          </blockquote>
-        );
-      case "list": {
-        const ListTag = block.style === "ordered" ? "ol" : "ul";
-        return (
-          <ListTag
-            key={block.key}
-            className={
-              block.style === "ordered"
-                ? "post-body-list post-body-list-ordered"
-                : "post-body-list"
-            }
-          >
-            {block.items.map((item, idx) => (
-              <li key={`${block.key}-${idx}`}>
-                {renderInlineText(item, `${block.key}-${idx}`)}
-              </li>
-            ))}
-          </ListTag>
-        );
-      }
-      case "image":
-        if (!isSafeImageUrl(block.url)) return null;
-        return (
-          <figure key={block.key} className="post-figure">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={block.url}
-              alt={block.alt ?? ""}
-              loading="lazy"
-              decoding="async"
-              className="post-image"
-            />
-            {block.caption ? (
-              <figcaption className="post-figcaption">
-                {block.caption}
-              </figcaption>
-            ) : null}
-          </figure>
-        );
-      case "code":
-        return (
-          <pre key={block.key} className="post-code">
-            <code>{block.code}</code>
-          </pre>
-        );
-      case "divider":
-        return <hr key={block.key} className="post-divider" />;
-    }
-  });
-}
-
 export default function PostBody({
   doc,
-  blocks,
   coverImage,
   omitHeadingIds = false,
 }: PostBodyProps) {
-  const headingIds = doc
-    ? omitHeadingIds
-      ? new Map<number, string>()
-      : extractTiptapHeadings(doc).headingIds
-    : null;
+  const headingIds = omitHeadingIds
+    ? new Map<number, string>()
+    : extractTiptapHeadings(doc).headingIds;
 
   return (
     <>
@@ -413,13 +265,9 @@ export default function PostBody({
         </figure>
       ) : null}
 
-      {doc && headingIds
-        ? (doc.content ?? []).map((node, index) =>
-            renderTiptapBlock(node, `doc-${index}`, index, headingIds),
-          )
-        : blocks
-          ? renderLegacyBlocks(blocks)
-          : null}
+      {(doc.content ?? []).map((node, index) =>
+        renderTiptapBlock(node, `doc-${index}`, index, headingIds),
+      )}
     </>
   );
 }

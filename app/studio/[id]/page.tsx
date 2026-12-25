@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import StudioAdmin from "@/components/StudioAdmin";
+import StudioAdmin from "@/components/studio/StudioAdmin";
 import { loadStudioPageData } from "../studio-page-data";
 
 export default async function StudioEditArticlePage({

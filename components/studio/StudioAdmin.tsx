@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   type RefObject,
@@ -18,26 +19,38 @@ import {
 } from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
 import { getPostTiptapDoc, type TiptapDoc } from "@/lib/tiptap-doc";
-import PostBody from "./PostBody";
-import { StudioLoginGate } from "./studio/StudioLoginGate";
-import {
-  StudioBlockEditor,
-  type StudioBlockEditorHandle,
-} from "./studio/StudioBlockEditor";
-import { CloseIcon, CoverImageIcon } from "./studio/StudioIcons";
-import {
-  DeleteConfirmModal,
-  DiscardChangesModal,
-  PreviewOverlay,
-  type PublishConfirmOptions,
-  PublishModal,
-} from "./studio/StudioModals";
+import PostBody from "@/components/PostBody";
+import { StudioLoginGate } from "./StudioLoginGate";
+import type { StudioBlockEditorHandle } from "./StudioBlockEditor";
+import { CloseIcon, CoverImageIcon } from "./StudioIcons";
+import type { PublishConfirmOptions } from "./StudioModals";
 import {
   type SidebarFilter,
   StudioSidebar,
-} from "./studio/StudioSidebar";
-import { StudioTopBar } from "./studio/StudioTopBar";
-import { useStudioEditor } from "./studio/useStudioEditor";
+} from "./StudioSidebar";
+import { StudioTopBar } from "./StudioTopBar";
+import { useStudioEditor } from "./useStudioEditor";
+
+const StudioBlockEditor = dynamic(
+  () => import("./StudioBlockEditor").then((m) => m.StudioBlockEditor),
+  { ssr: false },
+);
+const PublishModal = dynamic(
+  () => import("./StudioModals").then((m) => m.PublishModal),
+  { ssr: false },
+);
+const PreviewOverlay = dynamic(
+  () => import("./StudioModals").then((m) => m.PreviewOverlay),
+  { ssr: false },
+);
+const DeleteConfirmModal = dynamic(
+  () => import("./StudioModals").then((m) => m.DeleteConfirmModal),
+  { ssr: false },
+);
+const DiscardChangesModal = dynamic(
+  () => import("./StudioModals").then((m) => m.DiscardChangesModal),
+  { ssr: false },
+);
 
 interface StudioAdminProps {
   initialAuthenticated: boolean;
@@ -264,7 +277,7 @@ function StudioCanvas({
         />
         <p className="studio-byline">{SITE_CONFIG.name}</p>
         <StudioBlockEditor
-          ref={blockEditorRef}
+          editorRef={blockEditorRef}
           initialDoc={editor.contentDoc}
           resetKey={editor.editorResetKey}
           isUploadingMedia={editor.isUploadingMedia}
