@@ -38,7 +38,10 @@ export default function PostBackLink({ href, label }: PostBackLinkProps) {
   const resolvedLabel = cameFromHome ? "Index" : label;
 
   return (
-    <Link className="post-back" href={resolvedHref}>
+    <Link
+      className="post-back inline-flex items-center gap-1.5 text-ds-ui text-muted py-1.5 pr-2.5 pl-2 -ml-2 rounded-lg transition-colors duration-200 ease-editorial hover:text-ink hover:bg-hover [&_svg]:w-3.5 [&_svg]:h-3.5"
+      href={resolvedHref}
+    >
       {backArrowIcon}
       {resolvedLabel}
     </Link>

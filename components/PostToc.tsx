@@ -100,31 +100,39 @@ export default function PostToc({ items }: PostTocProps) {
   if (items.length === 0) return null;
 
   return (
-    <nav ref={navRef} className="post-toc" aria-label="Table of contents">
-      <div className="post-toc-label">On this page</div>
-      <ul>
-        {items.map((item) => (
-          <li key={item.id} data-active={activeId === item.id}>
-            <a
-              href={`#${item.id}`}
-              aria-current={activeId === item.id ? "location" : undefined}
-              onClick={(event) => {
-                captureClientEvent("toc_section_clicked", {
-                  section_id: item.id,
-                  section_label: item.label,
-                });
-                const scrollContainer = findScrollContainer(navRef.current);
-                if (scrollContainer) {
-                  event.preventDefault();
-                  const target = findHeadingElement(item.id, scrollContainer);
-                  target?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }
-              }}
-            >
-              {item.label}
-            </a>
-          </li>
-        ))}
+    <nav ref={navRef} className="text-ds-sm" aria-label="Table of contents">
+      <div className="block text-muted-subtle mb-2.5">On this page</div>
+      <ul className="grid gap-[0.1875rem] list-none m-0 p-0">
+        {items.map((item) => {
+          const isActive = activeId === item.id;
+          return (
+            <li key={item.id} data-active={isActive}>
+              <a
+                href={`#${item.id}`}
+                aria-current={isActive ? "location" : undefined}
+                className={`block py-[0.1875rem] pl-3 border-l leading-[1.4] transition-colors duration-200 ease-editorial ${
+                  isActive
+                    ? "text-ink border-ink"
+                    : "text-muted-subtle border-hairline hover:text-muted"
+                }`}
+                onClick={(event) => {
+                  captureClientEvent("toc_section_clicked", {
+                    section_id: item.id,
+                    section_label: item.label,
+                  });
+                  const scrollContainer = findScrollContainer(navRef.current);
+                  if (scrollContainer) {
+                    event.preventDefault();
+                    const target = findHeadingElement(item.id, scrollContainer);
+                    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                }}
+              >
+                {item.label}
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

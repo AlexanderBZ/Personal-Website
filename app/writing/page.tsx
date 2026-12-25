@@ -50,7 +50,7 @@ export default async function WritingPage() {
     <PageLayout
       title="Writing"
       meta={
-        <p className="page-subtitle">
+        <p className="text-ds-base text-muted">
           Notes on technology, markets, and building.
         </p>
       }

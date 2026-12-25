@@ -29,6 +29,11 @@ import {
   StudioSidebar,
 } from "./StudioSidebar";
 import { StudioTopBar } from "./StudioTopBar";
+import {
+  STUDIO_MEDIA_CLOSE,
+  STUDIO_MEDIA_OVERLAY,
+  STUDIO_MEDIA_PILL,
+} from "./studioStyles";
 import { useStudioEditor } from "./useStudioEditor";
 
 const StudioBlockEditor = dynamic(
@@ -73,10 +78,10 @@ function StudioCoverSection({
 }) {
   if (!coverImage || !isSafeImageUrl(coverImage.url)) {
     return (
-      <div className="studio-cover-empty">
+      <div className="flex justify-start mb-3">
         <button
           type="button"
-          className="studio-add-cover-btn"
+          className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full border-0 bg-transparent text-muted text-ds-sm font-medium cursor-pointer transition-colors duration-150 hover:text-ink hover:bg-hairline"
           onClick={onPickCover}
           disabled={isUploading}
         >
@@ -87,17 +92,17 @@ function StudioCoverSection({
     );
   }
   return (
-    <div className="studio-cover-wrap">
+    <div className="group relative mb-7 rounded-[0.875rem] overflow-hidden bg-hairline">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={coverImage.url}
         alt={coverImage.alt ?? ""}
-        className="studio-cover-image"
+        className="block w-full max-h-[22rem] object-cover"
       />
-      <div className="studio-media-overlay">
+      <div className={STUDIO_MEDIA_OVERLAY}>
         <button
           type="button"
-          className="studio-media-pill"
+          className={STUDIO_MEDIA_PILL}
           onClick={onPickCover}
           disabled={isUploading}
         >
@@ -105,7 +110,7 @@ function StudioCoverSection({
         </button>
         <button
           type="button"
-          className="studio-media-close"
+          className={STUDIO_MEDIA_CLOSE}
           onClick={onRemoveCover}
           aria-label="Remove cover image"
         >
@@ -245,8 +250,8 @@ function StudioCanvas({
   };
 
   return (
-    <div className="studio-canvas-scroll">
-      <div className="studio-canvas">
+    <div className="flex-1 overflow-y-auto px-5 pt-5 pb-16 md:px-10 md:pt-6 md:pb-24">
+      <div className="w-full max-w-reading mx-auto flex flex-col">
         <input
           ref={coverInputRef}
           type="file"
@@ -273,9 +278,11 @@ function StudioCanvas({
           }}
           placeholder="Add a title"
           aria-label="Post title"
-          className="studio-title-input"
+          className="w-full resize-none overflow-hidden border-0 p-0 bg-transparent text-left font-sans text-ds-title font-medium leading-[1.2] tracking-[-0.03em] text-ink focus:outline-none placeholder:text-muted-subtle"
         />
-        <p className="studio-byline">{SITE_CONFIG.name}</p>
+        <p className="mt-2 mb-9 text-left text-ds-base font-normal text-muted-subtle tabular-nums">
+          {SITE_CONFIG.name}
+        </p>
         <StudioBlockEditor
           editorRef={blockEditorRef}
           initialDoc={editor.contentDoc}
@@ -319,10 +326,15 @@ function StudioPrintArticle({
   const displayTitle = title.trim() || "Untitled";
 
   return (
-    <article className="studio-print-article article article-post" aria-hidden="true">
-      <header>
-        <h1>{displayTitle}</h1>
-        <p className="article-meta">
+    <article
+      className="hidden print:block print:max-w-reading print:mx-auto print:p-0 article article-post"
+      aria-hidden="true"
+    >
+      <header className="flex flex-col gap-2 mb-9">
+        <h1 className="text-ds-title leading-[1.2] font-medium tracking-[-0.03em] text-ink print:break-after-avoid">
+          {displayTitle}
+        </h1>
+        <p className="text-ds-sm text-muted tabular-nums">
           {SITE_CONFIG.name} · <time dateTime={date}>{formatLongDate(date)}</time>
         </p>
       </header>
@@ -391,7 +403,7 @@ function StudioEditorWorkspace({
   onOpenDelete: () => void;
 }) {
   return (
-    <div className="studio-workspace">
+    <div className="flex-1 min-w-0 flex flex-col min-h-0 print:hidden">
       <StudioTopBar
         postStatus={editor.postStatus}
         selectedPostId={editor.selectedPostId}
@@ -506,7 +518,7 @@ export default function StudioAdmin({
   }
 
   return (
-    <div className="studio-shell">
+    <div className="fixed inset-0 z-20 bg-paper text-ink flex min-h-0 print:static print:inset-auto print:block print:h-auto print:overflow-visible print:bg-elev">
       {!isEditorView ? (
         <StudioSidebar
           posts={editor.posts}

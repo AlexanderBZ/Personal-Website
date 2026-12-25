@@ -87,19 +87,21 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: homeJsonLd }}
       />
-      <div className="top-row">
+      <div className="flex items-center justify-between mb-10 md:h-[3.75rem] md:mb-2">
         <a
           href="#top"
-          className="site-mark"
+          className="block w-[1.375rem] h-[1.375rem] rounded bg-mark transition-[transform,border-radius] duration-[450ms] ease-editorial hover:rotate-90 hover:rounded-[0.3125rem]"
           aria-label={SITE_CONFIG.name}
         />
       </div>
 
       <article className="article article-home">
-        <header>
-          <h1>{SITE_CONFIG.name}</h1>
+        <header className="flex flex-col gap-1 md:gap-0.5 mb-6 md:mb-[1.375rem]">
+          <h1 className="text-ds-base leading-normal font-medium tracking-[-0.01em] text-ink">
+            {SITE_CONFIG.name}
+          </h1>
           {lastUpdated ? (
-            <span className="article-meta">
+            <span className="text-ds-base text-muted tabular-nums">
               Updated{" "}
               <time dateTime={lastUpdated}>{formatPostDate(lastUpdated)}</time>
             </span>

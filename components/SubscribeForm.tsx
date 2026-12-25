@@ -86,15 +86,19 @@ export default function SubscribeForm({
     requestAnimationFrame(() => triggerRef.current?.focus());
   }
 
-  const classes = ["subscribe", isInline && "subscribe-inline", className]
+  const classes = ["text-ds-ui leading-normal", className]
     .filter(Boolean)
     .join(" ");
+
+  const blockCardClass = `subscribe-block rounded-[0.875rem] bg-hover shadow-hairline px-5 py-[1.125rem] ${
+    isInline ? "min-w-0 basis-full mt-3.5" : "mt-8"
+  }`;
 
   if (status === "success") {
     return (
       <div className={classes} data-status="success">
-        <div className="subscribe-block">
-          <p className="subscribe-success" role="status">
+        <div className={blockCardClass}>
+          <p className="text-muted text-ds-sm" role="status">
             Check your inbox to confirm your subscription.
           </p>
         </div>
@@ -105,24 +109,30 @@ export default function SubscribeForm({
   const hasError = status === "error";
   const panel = open ? (
     <div
-      className="subscribe-block subscribe-panel"
+      className={blockCardClass}
       id={panelId}
       data-status={status}
       onKeyDown={(event) => {
         if (isInline && event.key === "Escape") close();
       }}
     >
-      <p className="subscribe-prompt" id={messageId}>
+      <p className="text-muted text-ds-ui mb-3" id={messageId}>
         Get new posts by email. Occasional, no spam, unsubscribe anytime.
       </p>
-      <form className="subscribe-form" onSubmit={handleSubmit} noValidate>
+      <form
+        className="flex items-center gap-2"
+        onSubmit={handleSubmit}
+        noValidate
+      >
         <label htmlFor={inputId} className="sr-only">
           Email address
         </label>
         <input
           ref={inputRef}
           id={inputId}
-          className="subscribe-input"
+          className={`flex-1 min-w-0 h-9 px-3 border-0 rounded-[0.625rem] bg-elev text-ink text-ds-ui shadow-hairline outline-none placeholder:text-muted-subtle transition-shadow duration-200 ease-editorial focus-visible:shadow-input-focus disabled:opacity-40 disabled:cursor-default ${
+            hasError ? "ring-1 ring-error" : ""
+          }`}
           type="email"
           name="email"
           inputMode="email"
@@ -139,14 +149,14 @@ export default function SubscribeForm({
         />
         <button
           type="submit"
-          className="subscribe-submit"
+          className="flex-none inline-flex items-center justify-center gap-1 h-9 px-3.5 rounded-[0.625rem] border-0 bg-ink text-paper font-medium text-ds-ui cursor-pointer transition-opacity duration-200 ease-editorial hover:enabled:opacity-[0.88] disabled:opacity-40 disabled:cursor-default"
           disabled={status === "submitting"}
         >
           Subscribe
         </button>
       </form>
       {hasError ? (
-        <p className="subscribe-error" role="alert">
+        <p className="pt-1.5 text-error text-ds-sm" role="alert">
           {errorMessage || "Please enter a valid email."}
         </p>
       ) : null}
@@ -162,7 +172,7 @@ export default function SubscribeForm({
       <button
         ref={triggerRef}
         type="button"
-        className="subscribe-trigger"
+        className="basic-link p-0 bg-transparent border-0 text-muted text-ds-base cursor-pointer hover:text-ink aria-expanded:text-ink aria-expanded:before:bg-underline-hover"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => {

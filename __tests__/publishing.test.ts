@@ -661,10 +661,12 @@ describe("Publishing and local blob storage", () => {
           params: Promise.resolve({ id: "shipping-local-first" }),
         }),
       );
-      expect(postHtml).toContain("<h1>Shipping &amp; Iterating &lt;Fast&gt;</h1>");
+      expect(postHtml).toMatch(
+        /<h1[^>]*>Shipping &amp; Iterating &lt;Fast&gt;<\/h1>/,
+      );
       expect(postHtml).toContain("Nov 11, 2026");
       expect(postHtml).toContain("Opening paragraph for the essay.");
-      expect(postHtml).toContain('<h2 id="first-principles" class="section-heading">');
+      expect(postHtml).toMatch(/<h2 id="first-principles" class="section-heading\b/);
       expect(postHtml).toContain("First Principles</h2>");
       expect(postHtml).toContain('href="#first-principles"');
 

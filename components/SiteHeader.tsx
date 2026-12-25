@@ -48,8 +48,8 @@ export default function SiteHeader({
   }, [isPost, backHref, pathname]);
 
   return (
-    <header className="site-header">
-      <div className="site-header-inner">
+    <header className="md:mb-2">
+      <div className="flex items-center justify-between gap-4 pb-8 md:h-[3.75rem] md:pb-0">
         <PostBackLink href={backHref} label={backLabel} />
       </div>
     </header>

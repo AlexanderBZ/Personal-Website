@@ -21,7 +21,20 @@ import {
   type TiptapDoc,
 } from "@/lib/tiptap-doc";
 import { CloseIcon, LockIcon } from "./StudioIcons";
+import { STUDIO_ICON_BTN, STUDIO_PILL_PRIMARY } from "./studioStyles";
 import { useEscapeKey } from "./useDismissible";
+
+const STUDIO_SECONDARY_BTN =
+  "px-3.5 py-[0.425rem] rounded-full border border-input-border bg-paper text-ink text-ds-sm font-medium cursor-pointer transition-colors duration-150 hover:enabled:bg-hairline";
+
+const STUDIO_DANGER_BTN =
+  "px-[0.95rem] py-[0.425rem] rounded-full border-0 bg-error text-paper text-ds-sm font-medium cursor-pointer transition-opacity duration-150 hover:enabled:opacity-[0.88]";
+
+const STUDIO_FIELD_LABEL =
+  "flex flex-col gap-[0.3rem] text-ds-xs font-medium text-muted";
+
+const STUDIO_FIELD_INPUT =
+  "py-[0.45rem] px-2.5 rounded-lg border border-input-border bg-paper text-ink text-ds-sm";
 
 interface StudioDialogProps {
   title: string;
@@ -43,7 +56,7 @@ function StudioDialog({
 
   return (
     <div
-      className="studio-modal-backdrop"
+      className="fixed inset-0 z-[60] bg-[color-mix(in_srgb,var(--body-color)_32%,transparent)] flex items-center justify-center p-5 print:hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -52,15 +65,17 @@ function StudioDialog({
       }}
     >
       <div
-        className={
-          compact ? "studio-modal studio-modal-compact" : "studio-modal"
-        }
+        className={`w-full ${
+          compact ? "max-w-[26rem]" : "max-w-[34rem]"
+        } bg-paper rounded-2xl border border-divider shadow-[0_20px_50px_color-mix(in_srgb,var(--body-color)_18%,transparent)] py-5 px-[1.375rem] flex flex-col gap-4`}
       >
-        <div className="studio-modal-header">
-          <h2 id={titleId}>{title}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={titleId} className="text-base font-semibold text-ink">
+            {title}
+          </h2>
           <button
             type="button"
-            className="studio-icon-btn"
+            className={STUDIO_ICON_BTN}
             onClick={onClose}
             aria-label="Close dialog"
           >
@@ -68,7 +83,7 @@ function StudioDialog({
           </button>
         </div>
         {children}
-        <div className="studio-modal-footer">{footer}</div>
+        <div className="flex items-center justify-end gap-2 mt-1">{footer}</div>
       </div>
     </div>
   );
@@ -96,7 +111,7 @@ export function DeleteConfirmModal({
         <>
           <button
             type="button"
-            className="studio-secondary-btn"
+            className={STUDIO_SECONDARY_BTN}
             onClick={onCancel}
             disabled={isDeleting}
           >
@@ -104,7 +119,7 @@ export function DeleteConfirmModal({
           </button>
           <button
             type="button"
-            className="studio-danger-btn"
+            className={STUDIO_DANGER_BTN}
             onClick={onConfirm}
             disabled={isDeleting}
           >
@@ -113,7 +128,7 @@ export function DeleteConfirmModal({
         </>
       }
     >
-      <p className="studio-modal-body-text">
+      <p className="text-ds-ui leading-[1.55] text-ink-hover">
         Are you sure you want to delete{" "}
         <strong>{articleTitle || "Untitled"}</strong>? This will permanently
         remove it from your website.
@@ -165,49 +180,52 @@ function PublishDeliveryOptions({
   sendEmail: boolean;
   onChangeSendEmail: (send: boolean) => void;
 }) {
+  const deliveryOptionClass =
+    "flex items-start gap-2.5 py-[0.7rem] px-[0.85rem] rounded-xl border border-divider bg-transparent cursor-pointer transition-colors duration-150 hover:border-underline-hover data-[selected=true]:border-ink data-[selected=true]:bg-hairline";
+
   return (
-    <div className="studio-publish-options">
+    <div className="text-ds-sm text-ink-hover">
       {!isUpdate && !alreadyBroadcast ? (
-        <fieldset className="studio-delivery-fieldset">
-          <legend className="studio-delivery-legend">Delivery</legend>
-          <label
-            className="studio-delivery-option"
-            data-selected={!sendEmail}
-          >
+        <fieldset className="border-0 m-0 p-0 flex flex-col gap-2">
+          <legend className="text-ds-xs font-medium text-muted mb-1.5 p-0">
+            Delivery
+          </legend>
+          <label className={deliveryOptionClass} data-selected={!sendEmail}>
             <input
               type="radio"
               name="studio-publish-delivery"
               value="web"
               checked={!sendEmail}
               onChange={() => onChangeSendEmail(false)}
+              className="mt-[0.2rem] accent-ink cursor-pointer shrink-0"
             />
-            <span className="studio-delivery-option-body">
-              <span className="studio-delivery-option-title">
+            <span className="flex flex-col gap-[0.2rem] min-w-0">
+              <span className="inline-flex items-center gap-[0.45rem] text-ds-sm font-semibold text-ink">
                 <span>Web only</span>
-                <span className="studio-delivery-badge">No email</span>
+                <span className="text-[0.6875rem] font-medium py-[0.1rem] px-1.5 rounded-md bg-divider text-ink">
+                  No email
+                </span>
               </span>
-              <span className="studio-delivery-option-desc">
+              <span className="text-ds-xs leading-[1.45] text-muted">
                 Publishes quietly to {SITE_CONFIG.displayHost}/writing.
                 Subscribers are not emailed.
               </span>
             </span>
           </label>
-          <label
-            className="studio-delivery-option"
-            data-selected={sendEmail}
-          >
+          <label className={deliveryOptionClass} data-selected={sendEmail}>
             <input
               type="radio"
               name="studio-publish-delivery"
               value="email"
               checked={sendEmail}
               onChange={() => onChangeSendEmail(true)}
+              className="mt-[0.2rem] accent-ink cursor-pointer shrink-0"
             />
-            <span className="studio-delivery-option-body">
-              <span className="studio-delivery-option-title">
+            <span className="flex flex-col gap-[0.2rem] min-w-0">
+              <span className="inline-flex items-center gap-[0.45rem] text-ds-sm font-semibold text-ink">
                 <span>Web + Email subscribers</span>
               </span>
-              <span className="studio-delivery-option-desc">
+              <span className="text-ds-xs leading-[1.45] text-muted">
                 Publishes to your site and sends a newsletter broadcast via
                 Resend.
               </span>
@@ -215,7 +233,7 @@ function PublishDeliveryOptions({
           </label>
         </fieldset>
       ) : alreadyBroadcast ? (
-        <p className="studio-publish-note">
+        <p className="text-ds-sm text-muted">
           Already emailed to subscribers. Updating will not send another
           broadcast.
         </p>
@@ -255,7 +273,7 @@ export function PublishModal({
         <>
           <button
             type="button"
-            className="studio-secondary-btn"
+            className={STUDIO_SECONDARY_BTN}
             onClick={onClose}
             disabled={isSaving}
           >
@@ -263,7 +281,7 @@ export function PublishModal({
           </button>
           <button
             type="button"
-            className="studio-pill-primary"
+            className={STUDIO_PILL_PRIMARY}
             disabled={isSaving}
             onClick={() =>
               onConfirm({
@@ -279,44 +297,55 @@ export function PublishModal({
         </>
       }
     >
-      <div className="studio-publish-card">
+      <div className="rounded-xl overflow-hidden border border-divider bg-hairline">
         {coverImage && isSafeImageUrl(coverImage.url) ? (
-          <div className="studio-publish-card-media">
+          <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={coverImage.url} alt={coverImage.alt ?? displayTitle} />
+            <img
+              src={coverImage.url}
+              alt={coverImage.alt ?? displayTitle}
+              className="block w-full max-h-44 object-cover"
+            />
           </div>
         ) : null}
-        <div className="studio-publish-card-content">
-          <span className="studio-publish-card-kicker">Article</span>
-          <h3>{displayTitle}</h3>
-          {excerpt ? <p>{excerpt}</p> : null}
+        <div className="py-3.5 px-4 flex flex-col gap-1">
+          <span className="text-[0.7rem] font-semibold uppercase tracking-[0.04em] text-muted">
+            Article
+          </span>
+          <h3 className="text-ds-base font-semibold text-ink">{displayTitle}</h3>
+          {excerpt ? (
+            <p className="text-ds-sm text-muted leading-[1.45]">{excerpt}</p>
+          ) : null}
         </div>
       </div>
 
-      <div className="studio-modal-fields">
-        <div className="studio-modal-grid">
-          <label className="studio-field">
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className={STUDIO_FIELD_LABEL}>
             <span>URL slug</span>
             <input
               type="text"
+              className={STUDIO_FIELD_INPUT}
               value={draftSlug}
               onChange={(e) => setDraftSlug(e.target.value)}
               placeholder={slugify(displayTitle) || "post-slug"}
             />
           </label>
-          <label className="studio-field">
+          <label className={STUDIO_FIELD_LABEL}>
             <span>Publish date</span>
             <input
               type="date"
+              className={STUDIO_FIELD_INPUT}
               value={draftDate}
               onChange={(e) => setDraftDate(e.target.value)}
             />
           </label>
         </div>
-        <label className="studio-field">
+        <label className={STUDIO_FIELD_LABEL}>
           <span>Summary (SEO &amp; email preheader)</span>
           <input
             type="text"
+            className={STUDIO_FIELD_INPUT}
             value={draftSummary}
             onChange={(e) => setDraftSummary(e.target.value)}
             placeholder="Optional — defaults to opening paragraph"
@@ -332,7 +361,7 @@ export function PublishModal({
       />
 
       {errorMessage ? (
-        <p className="studio-modal-error" role="alert">
+        <p className="text-ds-sm font-medium text-error" role="alert">
           {errorMessage}
         </p>
       ) : null}
@@ -366,51 +395,56 @@ function EmailPreview({
   const year = new Date().getUTCFullYear();
 
   return (
-    <div className="studio-preview-email">
-      <div className="studio-preview-email-meta">
-        <div>
-          <span className="studio-preview-email-label">Subject</span>
+    <div className="max-w-reading mx-auto border border-divider rounded-xl overflow-hidden bg-paper">
+      <div className="py-3.5 px-5 bg-hover border-b border-divider flex flex-col gap-1 text-ds-sm">
+        <div className="flex gap-2.5">
+          <span className="text-muted min-w-[3.75rem]">Subject</span>
           <strong>{title}</strong>
         </div>
         {summary ? (
-          <div>
-            <span className="studio-preview-email-label">Preview</span>
+          <div className="flex gap-2.5">
+            <span className="text-muted min-w-[3.75rem]">Preview</span>
             <span>{summary}</span>
           </div>
         ) : null}
       </div>
-      <div className="studio-preview-email-body">
-        <div className="studio-preview-email-topbar">
-          <span className="studio-preview-email-brand">
-            <span className="studio-preview-email-mark" aria-hidden="true" />
+      <div className="px-6 pt-8 pb-10">
+        <div className="flex items-center justify-between mb-7">
+          <span className="inline-flex items-center gap-2 text-ds-ui font-medium tracking-[-0.01em] text-ink">
+            <span
+              className="inline-block w-3.5 h-3.5 rounded-[0.1875rem] bg-ink"
+              aria-hidden="true"
+            />
             {SITE_CONFIG.name}
           </span>
-          <span className="studio-preview-email-read-link">
-            Read online &rarr;
-          </span>
+          <span className="text-ds-sm text-muted">Read online &rarr;</span>
         </div>
-        <div className="studio-preview-email-header">
-          <h1>{title}</h1>
+        <div className="pb-6 border-b border-divider mb-7">
+          <h1 className="text-ds-title font-medium leading-[1.2] tracking-[-0.03em] text-ink mb-2.5">
+            {title}
+          </h1>
           {summary ? (
-            <p className="studio-preview-email-subtitle">{summary}</p>
+            <p className="text-ds-base leading-normal text-muted mb-3.5">
+              {summary}
+            </p>
           ) : null}
-          <p className="studio-preview-email-date">
+          <p className="text-ds-sm text-muted-subtle tabular-nums">
             {SITE_CONFIG.name} · {formatPostDate(date)}
           </p>
         </div>
         <div className="article article-post">
           <PostBody doc={doc} coverImage={coverImage} />
         </div>
-        <div className="studio-preview-email-cta">
-          <p>
+        <div className="mt-7 pt-6 pb-7 border-t border-divider">
+          <p className="mb-4 text-ds-ui leading-normal text-muted">
             Have a thought, question, or disagreement? Just hit reply.
             I&rsquo;d love to hear from you.
           </p>
-          <span className="studio-preview-email-cta-btn">
+          <span className="inline-block py-[0.5625rem] px-4 rounded-lg bg-ink text-paper text-ds-sm font-medium">
             Read on {SITE_CONFIG.displayHost}
           </span>
         </div>
-        <div className="studio-preview-email-footer">
+        <div className="pt-5 border-t border-divider text-center text-ds-xs leading-normal text-muted-subtle space-y-1.5">
           <p>
             &copy; {year} {SITE_CONFIG.name} &middot; {SITE_CONFIG.location}
           </p>
@@ -440,29 +474,37 @@ export function PreviewOverlay({
     countTiptapWords(contentDoc),
   );
 
+  const segBtnClass =
+    "py-[0.3rem] px-3.5 rounded-full border-0 bg-transparent text-muted text-ds-sm font-medium cursor-pointer transition-colors duration-150 data-[active=true]:bg-paper data-[active=true]:text-ink data-[active=true]:shadow-[0_1px_2px_color-mix(in_srgb,var(--body-color)_8%,transparent)]";
+
   return (
     <div
-      className="studio-preview-overlay"
+      className="fixed inset-0 z-[55] bg-paper flex flex-col print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Article preview"
     >
-      <header className="studio-preview-header">
+      <header className="h-14 px-5 flex items-center justify-between shrink-0">
         <button
           type="button"
-          className="studio-icon-btn"
+          className={STUDIO_ICON_BTN}
           onClick={onClose}
           aria-label="Close preview"
         >
           <CloseIcon size={18} />
         </button>
 
-        <div className="studio-segmented" role="tablist" aria-label="Preview format">
+        <div
+          className="inline-flex p-[0.2rem] rounded-full bg-hairline gap-0.5"
+          role="tablist"
+          aria-label="Preview format"
+        >
           <button
             type="button"
             role="tab"
             aria-selected={mode === "article"}
             data-active={mode === "article"}
+            className={segBtnClass}
             onClick={() => setMode("article")}
           >
             Article
@@ -472,18 +514,19 @@ export function PreviewOverlay({
             role="tab"
             aria-selected={mode === "email"}
             data-active={mode === "email"}
+            className={segBtnClass}
             onClick={() => setMode("email")}
           >
             Email
           </button>
         </div>
 
-        <span className="studio-preview-spacer" aria-hidden="true" />
+        <span className="w-8" aria-hidden="true" />
       </header>
 
-      <div className="studio-preview-scroll">
+      <div className="flex-1 overflow-y-auto px-6 pt-4 pb-20">
         {status === "draft" ? (
-          <div className="studio-preview-banner">
+          <div className="max-w-[40rem] mx-auto mb-6 py-2.5 px-3.5 rounded-[0.625rem] bg-[color-mix(in_srgb,var(--focus-color)_18%,var(--body-bg))] text-ink text-ds-sm font-medium flex items-center gap-2">
             <LockIcon size={14} />
             <span>Only you can view this unpublished article.</span>
           </div>
@@ -491,7 +534,7 @@ export function PreviewOverlay({
 
         {mode === "article" ? (
           <div
-            className="studio-preview-site"
+            className="max-w-reading mx-auto px-6 pt-8 pb-14 [&_.post-aside]:top-[5.25rem]"
             onClick={(event) => {
               if ((event.target as HTMLElement).closest(".post-back")) {
                 event.preventDefault();
@@ -503,7 +546,7 @@ export function PreviewOverlay({
               isPost
               title={displayTitle}
               meta={
-                <span className="article-read-time">
+                <span className="text-ds-base text-muted-subtle tabular-nums">
                   {SITE_CONFIG.name} ·{" "}
                   <time dateTime={date}>{formatPostDate(date)}</time> ·{" "}
                   {readingMinutes} min read
@@ -552,14 +595,14 @@ export function DiscardChangesModal({
         <>
           <button
             type="button"
-            className="studio-secondary-btn"
+            className={STUDIO_SECONDARY_BTN}
             onClick={onCancel}
           >
             Keep editing
           </button>
           <button
             type="button"
-            className="studio-danger-btn"
+            className={STUDIO_DANGER_BTN}
             onClick={onDiscard}
           >
             Discard
@@ -567,7 +610,7 @@ export function DiscardChangesModal({
         </>
       }
     >
-      <p className="studio-modal-body-text">
+      <p className="text-ds-ui leading-[1.55] text-ink-hover">
         This published article has unsaved edits. Discard them and continue?
       </p>
     </StudioDialog>
@@ -599,14 +642,14 @@ export function ImageEditModal({
         <>
           <button
             type="button"
-            className="studio-secondary-btn"
+            className={STUDIO_SECONDARY_BTN}
             onClick={onClose}
           >
             Cancel
           </button>
           <button
             type="button"
-            className="studio-pill-primary"
+            className={STUDIO_PILL_PRIMARY}
             onClick={() => onSave({ alt: nextAlt, caption: nextCaption })}
           >
             Save
@@ -614,20 +657,22 @@ export function ImageEditModal({
         </>
       }
     >
-      <div className="studio-modal-fields">
-        <label className="studio-field">
+      <div className="flex flex-col gap-3">
+        <label className={STUDIO_FIELD_LABEL}>
           <span>Alt text</span>
           <input
             type="text"
+            className={STUDIO_FIELD_INPUT}
             value={nextAlt}
             onChange={(e) => setNextAlt(e.target.value)}
             placeholder="Describe the image for accessibility"
           />
         </label>
-        <label className="studio-field">
+        <label className={STUDIO_FIELD_LABEL}>
           <span>Caption (optional)</span>
           <input
             type="text"
+            className={STUDIO_FIELD_INPUT}
             value={nextCaption}
             onChange={(e) => setNextCaption(e.target.value)}
             placeholder="Shown beneath the image"

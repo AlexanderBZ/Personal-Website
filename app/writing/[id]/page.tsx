@@ -148,7 +148,7 @@ export default async function WritingPostPage({
       isPost
       title={post.title}
       meta={
-        <span className="article-read-time">
+        <span className="text-ds-base text-muted-subtle tabular-nums">
           {SITE_CONFIG.name} ·{" "}
           <time dateTime={post.date}>{formatPostDate(post.date)}</time> ·{" "}
           {readingMinutes} min read

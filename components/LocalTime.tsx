@@ -20,7 +20,7 @@ const goldenGateIcon = (
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
-    className="local-time-icon"
+    className="-mt-px text-accent-bridge"
   >
     <path d="M1 9.5C4 8.2 6 6 7.5 2M7.5 2C10 8.6 16 8.6 18.5 2M18.5 2C20 6 22 8.2 25 9.5" />
     <path
@@ -45,10 +45,13 @@ export default function LocalTime() {
   }, []);
 
   return (
-    <span data-ready={Boolean(time)} className="local-time">
+    <span
+      data-ready={Boolean(time)}
+      className="local-time inline-flex items-center gap-1.5 whitespace-nowrap"
+    >
       {goldenGateIcon}
       {SITE_CONFIG.location}
-      {time ? <span className="local-time-clock">· {time}</span> : null}
+      {time ? <span className="tabular-nums text-muted">· {time}</span> : null}
     </span>
   );
 }

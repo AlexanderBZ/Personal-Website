@@ -293,7 +293,7 @@ describe("Studio blocks, modals, and media API", () => {
     expect(html).toContain('id="deep-dive"');
     expect(html).toContain("<strong>Parent</strong>");
     expect(html).toContain("Nested child");
-    expect(html).toContain('<ol start="5" class="post-body-list post-body-list-ordered"');
+    expect(html).toMatch(/<ol start="5" class="[^"]*list-decimal/);
     expect(html).toContain("<p>First quote line</p><p>Second quote line</p>");
 
     // Validator rejects unknown node types, unsafe links, and unsafe images
@@ -358,16 +358,16 @@ describe("Studio blocks, modals, and media API", () => {
       />,
     );
 
-    expect(html).toContain("post-cover");
+    expect(html).toContain('src="/api/media/uploads/2026/12/cover.png"');
     expect(html).toContain("section-heading");
-    expect(html).toContain("post-subheading");
-    expect(html).toContain("post-quote");
-    expect(html).toContain('<ul class="post-body-list"');
-    expect(html).toContain('<ol class="post-body-list post-body-list-ordered"');
+    expect(html).toMatch(/<h3 id="subheading"[^>]*>Subheading<\/h3>/);
+    expect(html).toContain("<blockquote");
+    expect(html).toMatch(/<ul class="[^"]*list-disc/);
+    expect(html).toMatch(/<ol class="[^"]*list-decimal/);
     expect(html).not.toContain('class="post-list');
-    expect(html).toContain("post-figcaption");
-    expect(html).toContain("post-code");
-    expect(html).toContain("post-divider");
+    expect(html).toMatch(/<figcaption[^>]*>Caption<\/figcaption>/);
+    expect(html).toContain("<code>console.log(1);</code>");
+    expect(html).toContain("<hr");
   });
 
   it("renders DeleteConfirmModal, PublishModal, and PreviewOverlay", () => {

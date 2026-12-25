@@ -50,42 +50,71 @@ export default function SectionList({
   const safeTitleHref =
     titleHref && isSafeHref(titleHref) ? titleHref : undefined;
 
+  const linkRowClass =
+    "flex items-baseline justify-between gap-4 py-[0.8125rem] transition-opacity duration-[160ms] ease-editorial [@media(hover:hover)]:group-hover/list:opacity-[0.34] [@media(hover:hover)]:hover:!opacity-100";
+
   return (
-    <section className="post-list" aria-labelledby={headingId}>
-      <h2 id={headingId} className="post-list-title">
-        {safeTitleHref ? <Link href={safeTitleHref}>{title}</Link> : title}
+    <section className="pt-10 md:pt-11" aria-labelledby={headingId}>
+      <h2
+        id={headingId}
+        className="block text-muted text-ds-base font-normal leading-normal pb-[0.5625rem] border-b border-hairline"
+      >
+        {safeTitleHref ? (
+          <Link
+            href={safeTitleHref}
+            className="text-inherit no-underline transition-colors duration-150 hover:text-ink"
+          >
+            {title}
+          </Link>
+        ) : (
+          title
+        )}
       </h2>
-      <ul>
+      <ul className="group/list flex flex-col list-none">
         {items.map((item) => {
           const safeHref =
             item.href && isSafeHref(item.href) ? item.href : undefined;
           const content = (
             <>
-              <h3>{item.title}</h3>
+              <h3 className="inline-flex items-center text-ink text-ds-base font-medium leading-normal tracking-[-0.01em]">
+                {item.title}
+              </h3>
               {item.dateTime ? (
-                <time dateTime={item.dateTime}>{item.meta}</time>
+                <time
+                  dateTime={item.dateTime}
+                  className="text-muted-subtle text-ds-base font-normal leading-normal tabular-nums whitespace-nowrap"
+                >
+                  {item.meta}
+                </time>
               ) : (
-                <span className="post-list-meta">{item.meta}</span>
+                <span className="text-muted-subtle text-ds-base font-normal leading-normal tabular-nums whitespace-nowrap">
+                  {item.meta}
+                </span>
               )}
             </>
           );
 
           return (
-            <li key={item.id}>
+            <li key={item.id} className="border-b border-hairline last:border-b-0">
               {safeHref ? (
                 item.external ? (
                   <a
                     href={safeHref}
                     target="_blank"
                     rel="noopener noreferrer"
+                    className={linkRowClass}
                   >
                     {content}
                   </a>
                 ) : (
-                  <Link href={safeHref}>{content}</Link>
+                  <Link href={safeHref} className={linkRowClass}>
+                    {content}
+                  </Link>
                 )
               ) : (
-                <div className="post-list-row">{content}</div>
+                <div className="flex items-baseline justify-between gap-4 py-[0.8125rem]">
+                  {content}
+                </div>
               )}
             </li>
           );

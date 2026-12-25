@@ -11,6 +11,14 @@ import {
   TrashIcon,
   UndoIcon,
 } from "./StudioIcons";
+import {
+  STUDIO_ICON_BTN,
+  STUDIO_PILL_PRIMARY,
+  STUDIO_POPOVER,
+  STUDIO_POPOVER_DANGER_ITEM,
+  STUDIO_POPOVER_DIVIDER,
+  STUDIO_POPOVER_ITEM,
+} from "./studioStyles";
 import { useDismissOnOutsideOrEscape } from "./useDismissible";
 
 interface StudioTopBarProps {
@@ -50,10 +58,10 @@ function TopBarOverflowMenu({
   useDismissOnOutsideOrEscape(menuOpen, menuRef, () => setMenuOpen(false));
 
   return (
-    <div className="studio-popover-anchor" ref={menuRef}>
+    <div className="relative" ref={menuRef}>
       <button
         type="button"
-        className="studio-icon-btn"
+        className={STUDIO_ICON_BTN}
         data-open={menuOpen}
         onClick={() => setMenuOpen((prev) => !prev)}
         aria-label="More article options"
@@ -64,13 +72,13 @@ function TopBarOverflowMenu({
       </button>
 
       {menuOpen ? (
-        <div className="studio-popover studio-popover-right" role="menu">
+        <div className={STUDIO_POPOVER} role="menu">
           {selectedPostId && postStatus === "published" ? (
             <Link
               href={`/writing/${selectedPostId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="studio-popover-item"
+              className={STUDIO_POPOVER_ITEM}
               role="menuitem"
               onClick={() => setMenuOpen(false)}
             >
@@ -79,7 +87,7 @@ function TopBarOverflowMenu({
           ) : null}
           <button
             type="button"
-            className="studio-popover-item"
+            className={STUDIO_POPOVER_ITEM}
             role="menuitem"
             onClick={() => {
               setMenuOpen(false);
@@ -91,10 +99,10 @@ function TopBarOverflowMenu({
           </button>
           {selectedPostId ? (
             <>
-              <div className="studio-popover-divider" />
+              <div className={STUDIO_POPOVER_DIVIDER} />
               <button
                 type="button"
-                className="studio-popover-item is-danger"
+                className={STUDIO_POPOVER_DANGER_ITEM}
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false);
@@ -134,11 +142,11 @@ export function StudioTopBar({
   const statusLabel = postStatus === "draft" ? "Draft" : "Published";
 
   return (
-    <header className="studio-topbar">
-      <div className="studio-topbar-left">
+    <header className="h-14 px-5 flex items-center justify-between gap-4 shrink-0 bg-paper">
+      <div className="flex items-center gap-2">
         <button
           type="button"
-          className="studio-icon-btn"
+          className={STUDIO_ICON_BTN}
           onClick={onBack}
           aria-label="Back to articles"
           title="Back to articles"
@@ -146,34 +154,33 @@ export function StudioTopBar({
           <ArrowLeftIcon size={16} />
         </button>
 
-        <div className="studio-status-crumb" aria-live="polite">
-          <span className="studio-status-badge">{statusLabel}</span>
+        <div
+          className="flex items-center gap-1.5 text-ds-sm text-muted tabular-nums"
+          aria-live="polite"
+        >
+          <span className="text-muted">{statusLabel}</span>
           {wordCount > 0 ? (
             <>
-              <span className="studio-crumb-dot" aria-hidden="true">
+              <span className="text-underline select-none" aria-hidden="true">
                 ·
               </span>
-              <span className="studio-wordcount">
+              <span>
                 {wordCount} {wordCount === 1 ? "word" : "words"}
               </span>
             </>
           ) : null}
           {saveStatus ? (
             <>
-              <span className="studio-crumb-dot" aria-hidden="true">
+              <span className="text-underline select-none" aria-hidden="true">
                 ·
               </span>
-              <span
-                className={
-                  saveError ? "studio-save-status is-error" : "studio-save-status"
-                }
-              >
+              <span className={saveError ? "text-error font-medium" : undefined}>
                 {saveStatus}
               </span>
               {saveError ? (
                 <button
                   type="button"
-                  className="studio-retry-btn"
+                  className="bg-transparent border-0 px-1 text-ds-sm text-error underline cursor-pointer"
                   onClick={onRetrySave}
                 >
                   Retry
@@ -184,11 +191,11 @@ export function StudioTopBar({
         </div>
       </div>
 
-      <div className="studio-topbar-right">
-        <div className="studio-history-btns">
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-0.5 mr-1">
           <button
             type="button"
-            className="studio-icon-btn"
+            className={STUDIO_ICON_BTN}
             onClick={onUndo}
             disabled={!canUndo}
             aria-label="Undo"
@@ -198,7 +205,7 @@ export function StudioTopBar({
           </button>
           <button
             type="button"
-            className="studio-icon-btn"
+            className={STUDIO_ICON_BTN}
             onClick={onRedo}
             disabled={!canRedo}
             aria-label="Redo"
@@ -208,13 +215,17 @@ export function StudioTopBar({
           </button>
         </div>
 
-        <button type="button" className="studio-text-btn" onClick={onPreview}>
+        <button
+          type="button"
+          className="px-2.5 py-1.5 rounded-full bg-transparent border-0 text-ds-sm font-medium text-ink cursor-pointer transition-colors duration-150 hover:bg-hairline"
+          onClick={onPreview}
+        >
           Preview
         </button>
 
         <button
           type="button"
-          className="studio-pill-primary"
+          className={STUDIO_PILL_PRIMARY}
           onClick={onOpenPublish}
           disabled={isSaving || !canPublish}
         >

@@ -7,16 +7,16 @@ import SubscribeForm from "@/components/SubscribeForm";
  */
 export default function SiteFooter() {
   return (
-    <footer className="site-footer">
-      <div className="site-footer-row">
-        <p>
+    <footer className="mt-10 md:mt-14 before:content-[''] before:block before:h-px before:w-[3.125rem] before:bg-divider before:mb-6">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-ds-base text-muted tabular-nums">
+        <p className="inline-flex items-center gap-1.5 text-muted text-ds-base tabular-nums">
           <LocalTime />
           {" · "}
         </p>
         <SubscribeForm
           variant="inline"
           label="Subscribe by Email"
-          className="site-footer-subscribe"
+          className="contents"
         />
       </div>
     </footer>
