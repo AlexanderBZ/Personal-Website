@@ -123,16 +123,24 @@ function renderTiptapHeading(
   const id = headingIds.get(topLevelIndex);
   if (node.attrs?.level === 3) {
     return (
-      <h3 key={key} id={id} className="post-subheading">
+      <h3
+        key={key}
+        id={id}
+        className="mt-[1.75em] mb-[0.5em] text-ds-base font-medium leading-[1.45] text-ink tracking-[-0.01em] print:break-after-avoid"
+      >
         {renderTiptapInline(node.content, key)}
       </h3>
     );
   }
   return (
-    <h2 key={key} id={id} className="section-heading">
+    <h2
+      key={key}
+      id={id}
+      className="section-heading group relative mt-[2.4em] mb-[0.75em] text-ds-h2 font-medium tracking-[-0.015em] leading-[1.4] text-ink scroll-mt-[5.5rem] print:break-after-avoid"
+    >
       {id ? (
         <a
-          className="heading-anchor"
+          className="hidden xs:inline absolute -left-[1.375rem] top-0 w-[1.375rem] text-muted-subtle opacity-0 font-normal transition-[opacity,color] duration-200 ease-editorial group-hover:opacity-100 hover:text-ink print:hidden"
           href={`#${id}`}
           aria-label={`Link to ${label}`}
         >
@@ -151,17 +159,19 @@ function renderTiptapImage(node: TiptapNode, key: string): ReactNode {
   const caption =
     typeof node.attrs?.caption === "string" ? node.attrs.caption.trim() : "";
   return (
-    <figure key={key} className="post-figure">
+    <figure key={key} className="my-6 print:break-inside-avoid">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt={alt}
         loading="lazy"
         decoding="async"
-        className="post-image"
+        className="block w-full h-auto rounded-xl"
       />
       {caption ? (
-        <figcaption className="post-figcaption">{caption}</figcaption>
+        <figcaption className="mt-2 text-ds-sm text-muted text-center">
+          {caption}
+        </figcaption>
       ) : null}
     </figure>
   );
@@ -175,9 +185,11 @@ function renderTiptapList(
   const items = (node.content ?? []).map((item, idx) =>
     renderTiptapListItem(item, `${key}-${idx}`, headingIds),
   );
+  const listBaseClass =
+    "mt-[1.25em] pl-[1.25em] flex flex-col gap-[0.45em] text-ds-base leading-[1.72] tracking-[-0.005em] [&_li]:pl-[0.25em] [&_li::marker]:text-muted-subtle";
   if (node.type === "bulletList") {
     return (
-      <ul key={key} className="post-body-list">
+      <ul key={key} className={`${listBaseClass} list-disc`}>
         {items}
       </ul>
     );
@@ -192,7 +204,7 @@ function renderTiptapList(
     <ol
       key={key}
       start={start}
-      className="post-body-list post-body-list-ordered"
+      className={`${listBaseClass} list-decimal tabular-nums`}
     >
       {items}
     </ol>
@@ -214,7 +226,10 @@ function renderTiptapBlock(
       return renderTiptapHeading(node, key, topLevelIndex, headingIds);
     case "blockquote":
       return (
-        <blockquote key={key} className="post-quote">
+        <blockquote
+          key={key}
+          className="my-[1.25em] py-[0.25em] pl-[1em] border-l-2 border-underline text-muted text-ds-base leading-[1.72] tracking-[-0.005em] italic [&_p]:m-0 print:break-inside-avoid"
+        >
           {(node.content ?? []).map((child, idx) =>
             renderTiptapBlock(child, `${key}-${idx}`, -1, headingIds),
           )}
@@ -229,13 +244,16 @@ function renderTiptapBlock(
       const code = getTiptapPlainText(node);
       if (!code.trim()) return null;
       return (
-        <pre key={key} className="post-code">
+        <pre
+          key={key}
+          className="my-5 px-4 py-3.5 rounded-lg bg-hover border border-divider text-ds-sm leading-[1.55] overflow-x-auto print:break-inside-avoid"
+        >
           <code>{code}</code>
         </pre>
       );
     }
     case "horizontalRule":
-      return <hr key={key} className="post-divider" />;
+      return <hr key={key} className="my-7 border-0 border-t border-divider" />;
     default:
       return null;
   }
@@ -253,14 +271,14 @@ export default function PostBody({
   return (
     <>
       {coverImage && isSafeImageUrl(coverImage.url) ? (
-        <figure className="post-cover">
+        <figure className="mb-7 print:break-inside-avoid">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={coverImage.url}
             alt={coverImage.alt ?? ""}
             fetchPriority="high"
             decoding="async"
-            className="post-cover-image"
+            className="block w-full h-auto rounded-xl object-cover"
           />
         </figure>
       ) : null}

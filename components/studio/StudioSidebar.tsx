@@ -17,6 +17,14 @@ import {
   SignOutIcon,
   TrashIcon,
 } from "./StudioIcons";
+import {
+  STUDIO_ICON_BTN,
+  STUDIO_PILL_PRIMARY,
+  STUDIO_POPOVER,
+  STUDIO_POPOVER_DANGER_ITEM,
+  STUDIO_POPOVER_DIVIDER,
+  STUDIO_POPOVER_ITEM,
+} from "./studioStyles";
 import { useDismissOnOutsideOrEscape } from "./useDismissible";
 
 export type SidebarFilter = "drafts" | "published";
@@ -71,36 +79,40 @@ function ArticleCardRow({
   const editHref = `/studio/${encodeURIComponent(post.id)}`;
 
   return (
-    <li className="studio-article-card">
+    <li className="group relative flex items-center gap-1 rounded-xl py-2.5 pr-2.5 pl-3 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--hairline)_70%,transparent)]">
       <Link
         href={editHref}
-        className="studio-article-card-main"
+        className="flex-1 min-w-0 flex items-center justify-between gap-2.5 text-left bg-transparent border-0 p-0 cursor-pointer"
         onClick={onOpen}
       >
-        <div className="studio-article-card-text">
-          <span className="studio-article-card-title">
+        <div className="flex-1 min-w-0 flex flex-col gap-[0.2rem]">
+          <span className="text-ds-ui font-semibold text-ink truncate">
             {post.title || "Untitled"}
           </span>
           {excerpt ? (
-            <span className="studio-article-card-excerpt">{excerpt}</span>
+            <span className="text-ds-sm text-muted truncate">{excerpt}</span>
           ) : null}
-          <span className="studio-article-card-time">
+          <span className="text-ds-xs text-muted tabular-nums">
             {formatCardTimestamp(post, nowMs)}
           </span>
         </div>
 
         {post.coverImage && isSafeImageUrl(post.coverImage.url) ? (
-          <span className="studio-article-thumb">
+          <span className="w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-divider">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={post.coverImage.url} alt="" />
+            <img
+              src={post.coverImage.url}
+              alt=""
+              className="w-full h-full object-cover block"
+            />
           </span>
         ) : null}
       </Link>
 
-      <div className="studio-popover-anchor studio-article-card-menu">
+      <div className="relative shrink-0">
         <button
           type="button"
-          className="studio-icon-btn studio-row-more-btn"
+          className={`${STUDIO_ICON_BTN} opacity-55 group-hover:opacity-100 data-[open=true]:opacity-100`}
           data-open={menuOpen}
           aria-label={`Actions for ${post.title || "Untitled"}`}
           aria-expanded={menuOpen}
@@ -114,10 +126,10 @@ function ArticleCardRow({
         </button>
 
         {menuOpen ? (
-          <div className="studio-popover studio-popover-right" role="menu">
+          <div className={STUDIO_POPOVER} role="menu">
             <button
               type="button"
-              className="studio-popover-item"
+              className={STUDIO_POPOVER_ITEM}
               role="menuitem"
               onClick={onPreview}
             >
@@ -125,16 +137,16 @@ function ArticleCardRow({
             </button>
             <Link
               href={editHref}
-              className="studio-popover-item"
+              className={STUDIO_POPOVER_ITEM}
               role="menuitem"
               onClick={onOpen}
             >
               Edit
             </Link>
-            <div className="studio-popover-divider" />
+            <div className={STUDIO_POPOVER_DIVIDER} />
             <button
               type="button"
-              className="studio-popover-item is-danger"
+              className={STUDIO_POPOVER_DANGER_ITEM}
               role="menuitem"
               onClick={onRequestDelete}
             >
@@ -164,10 +176,10 @@ function ArticlesFilterDropdown({
   onSelect: (next: SidebarFilter) => void;
 }) {
   return (
-    <div className="studio-popover-anchor">
+    <div className="relative">
       <button
         type="button"
-        className="studio-filter-btn"
+        className="inline-flex items-center gap-1 py-[0.35rem] px-2.5 rounded-full text-ds-sm font-medium text-ink bg-transparent border-0 cursor-pointer transition-colors duration-150 hover:bg-hairline"
         onClick={onToggle}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -177,10 +189,10 @@ function ArticlesFilterDropdown({
       </button>
 
       {open ? (
-        <div className="studio-popover studio-popover-right" role="menu">
+        <div className={STUDIO_POPOVER} role="menu">
           <button
             type="button"
-            className="studio-popover-item studio-popover-check-item"
+            className={`${STUDIO_POPOVER_ITEM} justify-between gap-3`}
             role="menuitemradio"
             aria-checked={filter === "drafts"}
             onClick={() => onSelect("drafts")}
@@ -190,7 +202,7 @@ function ArticlesFilterDropdown({
           </button>
           <button
             type="button"
-            className="studio-popover-item studio-popover-check-item"
+            className={`${STUDIO_POPOVER_ITEM} justify-between gap-3`}
             role="menuitemradio"
             aria-checked={filter === "published"}
             onClick={() => onSelect("published")}
@@ -240,12 +252,15 @@ export function StudioSidebar({
   const visiblePosts = filter === "drafts" ? draftPosts : publishedPosts;
 
   return (
-    <div className="studio-articles-page" ref={containerRef}>
-      <header className="studio-topbar studio-articles-topbar">
-        <div className="studio-topbar-left">
+    <div
+      className="flex-1 min-w-0 min-h-0 flex flex-col bg-paper print:hidden"
+      ref={containerRef}
+    >
+      <header className="h-14 px-5 grid grid-cols-[1fr_auto_1fr] items-center gap-4 shrink-0 bg-paper">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            className="studio-icon-btn studio-tooltip-btn"
+            className={`${STUDIO_ICON_BTN} relative after:content-[attr(data-tooltip)] after:absolute after:left-[calc(100%+0.4rem)] after:top-1/2 after:-translate-y-1/2 after:py-1 after:px-2 after:rounded-md after:bg-ink after:text-paper after:text-ds-xs after:font-medium after:whitespace-nowrap after:pointer-events-none after:opacity-0 after:transition-opacity after:duration-100 after:z-30 hover:after:opacity-100 focus-visible:after:opacity-100`}
             onClick={onLogout}
             aria-label="Sign out"
             data-tooltip="Sign out"
@@ -254,9 +269,11 @@ export function StudioSidebar({
           </button>
         </div>
 
-        <h1 className="studio-sidebar-title studio-articles-heading">Articles</h1>
+        <h1 className="text-base font-semibold tracking-[-0.015rem] text-ink text-center">
+          Articles
+        </h1>
 
-        <div className="studio-topbar-right">
+        <div className="flex items-center justify-end gap-2">
           <ArticlesFilterDropdown
             filter={filter}
             draftCount={draftPosts.length}
@@ -274,7 +291,7 @@ export function StudioSidebar({
 
           <Link
             href="/studio/new"
-            className="studio-pill-primary studio-write-btn"
+            className={`${STUDIO_PILL_PRIMARY} inline-flex items-center gap-1.5 py-[0.4rem] px-3`}
           >
             <ComposeIcon size={14} />
             <span>Write</span>
@@ -282,10 +299,10 @@ export function StudioSidebar({
         </div>
       </header>
 
-      <div className="studio-articles-scroll">
-        <ul className="studio-article-list studio-article-list-centered">
+      <div className="flex-1 overflow-y-auto px-6 pt-6 pb-40">
+        <ul className="list-none w-full max-w-[42rem] mx-auto p-0 flex flex-col gap-1">
           {visiblePosts.length === 0 ? (
-            <li className="studio-empty-list">
+            <li className="py-6 px-3 text-ds-sm text-muted leading-normal">
               {filter === "drafts"
                 ? "No drafts yet. Click Write to start one."
                 : "No published articles yet."}

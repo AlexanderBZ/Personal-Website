@@ -46,7 +46,7 @@ export default function PortfolioPage() {
     <PageLayout
       title="Portfolio"
       meta={
-        <p className="page-subtitle">
+        <p className="text-ds-base text-muted">
           Founders and teams I&rsquo;ve backed early.
         </p>
       }

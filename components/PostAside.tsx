@@ -15,7 +15,7 @@ export default function PostAside({ items = EMPTY_TOC_ITEMS }: PostAsideProps) {
   if (items.length === 0) return null;
 
   return (
-    <aside className="post-aside">
+    <aside className="post-aside hidden toc:block fixed top-[6.25rem] left-[max(1.5rem,calc(50%-var(--w)/2-13.75rem))] w-[11.5rem]">
       <PostToc items={items} />
     </aside>
   );

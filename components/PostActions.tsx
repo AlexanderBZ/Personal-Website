@@ -56,20 +56,29 @@ export default function PostActions({ title }: PostActionsProps) {
     timerRef.current = window.setTimeout(() => setToast(null), 1600);
   }
 
+  const actionBtnClass =
+    "inline-flex items-center gap-2 h-[2.125rem] px-3 rounded-[0.625rem] text-ds-ui font-medium text-ink shadow-hairline transition-[background-color,transform] duration-200 ease-editorial hover:bg-hover active:scale-[0.97] [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:text-muted";
+
   return (
-    <div className="post-end">
-      <div className="post-end-actions">
-        <button type="button" className="action-btn" onClick={handleShareX}>
+    <div>
+      <div className="flex flex-wrap gap-2 mt-12">
+        <button type="button" className={actionBtnClass} onClick={handleShareX}>
           {xIcon}
           Share on X
         </button>
-        <button type="button" className="action-btn" onClick={handleCopyLink}>
+        <button
+          type="button"
+          className={actionBtnClass}
+          onClick={handleCopyLink}
+        >
           {linkIcon}
           Copy link
         </button>
       </div>
       <div
-        className="site-toast"
+        className={`fixed left-1/2 bottom-6 z-40 px-3.5 py-2 rounded-[0.625rem] text-ds-sm bg-ink text-paper pointer-events-none transition-[opacity,transform] duration-300 ease-editorial -translate-x-1/2 ${
+          toast ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+        }`}
         role="status"
         aria-live="polite"
         data-show={toast ? "true" : undefined}

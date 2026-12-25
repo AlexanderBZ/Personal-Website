@@ -71,9 +71,9 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
-      <body className="min-h-screen">
+      <body className="min-h-screen bg-paper text-ink font-sans text-ds-base leading-[1.6] overflow-x-clip overflow-y-scroll antialiased transition-colors duration-300 ease-editorial">
         <NavigationTracker />
-        <div className="site-container">
+        <div className="site-container max-w-reading mx-auto px-6 pt-8 pb-10 md:pb-14 print:max-w-none print:m-0 print:p-0">
           <main id="top">{children}</main>
         </div>
       </body>

@@ -31,6 +31,12 @@ import {
   QuoteIcon,
 } from "./StudioIcons";
 import { ImageEditModal } from "./StudioModals";
+import {
+  STUDIO_MEDIA_CLOSE,
+  STUDIO_MEDIA_OVERLAY,
+  STUDIO_MEDIA_PILL,
+  STUDIO_POPOVER_DIVIDER,
+} from "./studioStyles";
 import { useDismissOnOutsideOrEscape } from "./useDismissible";
 
 function StudioImageNodeView({
@@ -51,25 +57,25 @@ function StudioImageNodeView({
 
   return (
     <NodeViewWrapper
-      className="studio-inline-image-wrap"
+      className="my-6"
       data-selected={selected}
       contentEditable={false}
     >
-      <figure className="studio-inline-image-figure">
-        <div className="studio-inline-image-frame">
+      <figure className="m-0">
+        <div className="group relative rounded-xl overflow-hidden bg-hairline">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={alt} className="studio-inline-image" />
-          <div className="studio-media-overlay">
+          <img src={src} alt={alt} className="block w-full h-auto" />
+          <div className={STUDIO_MEDIA_OVERLAY}>
             <button
               type="button"
-              className="studio-media-pill"
+              className={STUDIO_MEDIA_PILL}
               onClick={() => setEditing(true)}
             >
               Edit
             </button>
             <button
               type="button"
-              className="studio-media-close"
+              className={STUDIO_MEDIA_CLOSE}
               onClick={deleteNode}
               aria-label="Remove image"
             >
@@ -78,7 +84,9 @@ function StudioImageNodeView({
           </div>
         </div>
         {caption ? (
-          <figcaption className="studio-inline-figcaption">{caption}</figcaption>
+          <figcaption className="mt-2 text-ds-sm text-muted text-center">
+            {caption}
+          </figcaption>
         ) : null}
       </figure>
 
@@ -148,37 +156,45 @@ function BlockInsertMenu({
     onClose();
   };
 
+  const menuItemClass =
+    "w-full flex items-center gap-2.5 py-[0.45rem] px-2.5 rounded-lg border-0 bg-transparent text-ink text-ds-sm font-medium text-left cursor-pointer transition-colors duration-100 hover:enabled:bg-hairline";
+  const glyphClass = "w-4 text-center text-ds-xs font-semibold text-ink";
+
   return (
     <div
-      className="studio-block-menu"
+      className={`absolute left-0 w-[12.5rem] p-1.5 rounded-[0.875rem] bg-paper border border-divider shadow-[0_12px_32px_color-mix(in_srgb,var(--body-color)_12%,transparent)] flex flex-col gap-0.5 ${
+        placement === "above"
+          ? "bottom-[calc(100%+0.375rem)]"
+          : "top-[calc(100%+0.375rem)]"
+      }`}
       data-placement={placement}
       role="menu"
     >
       <button
         type="button"
-        className="studio-block-menu-item"
+        className={menuItemClass}
         role="menuitem"
         onClick={() =>
           run(() => editor.chain().focus().toggleHeading({ level: 2 }).run())
         }
       >
-        <span className="studio-block-menu-glyph">H1</span>
+        <span className={glyphClass}>H1</span>
         <span>Heading</span>
       </button>
       <button
         type="button"
-        className="studio-block-menu-item"
+        className={menuItemClass}
         role="menuitem"
         onClick={() =>
           run(() => editor.chain().focus().toggleHeading({ level: 3 }).run())
         }
       >
-        <span className="studio-block-menu-glyph">H2</span>
+        <span className={glyphClass}>H2</span>
         <span>Subheading</span>
       </button>
       <button
         type="button"
-        className="studio-block-menu-item"
+        className={menuItemClass}
         role="menuitem"
         onClick={() => run(() => editor.chain().focus().toggleBlockquote().run())}
       >
@@ -187,7 +203,7 @@ function BlockInsertMenu({
       </button>
       <button
         type="button"
-        className="studio-block-menu-item"
+        className={menuItemClass}
         role="menuitem"
         onClick={() => run(() => editor.chain().focus().toggleBulletList().run())}
       >
@@ -196,7 +212,7 @@ function BlockInsertMenu({
       </button>
       <button
         type="button"
-        className="studio-block-menu-item"
+        className={menuItemClass}
         role="menuitem"
         onClick={() =>
           run(() => editor.chain().focus().toggleOrderedList().run())
@@ -205,10 +221,10 @@ function BlockInsertMenu({
         <NumberedListIcon size={16} />
         <span>Numbered list</span>
       </button>
-      <div className="studio-popover-divider" />
+      <div className={STUDIO_POPOVER_DIVIDER} />
       <button
         type="button"
-        className="studio-block-menu-item"
+        className={menuItemClass}
         role="menuitem"
         disabled={isUploadingMedia}
         onClick={() => {
@@ -221,7 +237,7 @@ function BlockInsertMenu({
       </button>
       <button
         type="button"
-        className="studio-block-menu-item"
+        className={menuItemClass}
         role="menuitem"
         onClick={() => run(() => editor.chain().focus().setHorizontalRule().run())}
       >
@@ -230,7 +246,7 @@ function BlockInsertMenu({
       </button>
       <button
         type="button"
-        className="studio-block-menu-item"
+        className={menuItemClass}
         role="menuitem"
         onClick={() => run(() => editor.chain().focus().toggleCodeBlock().run())}
       >
@@ -369,7 +385,7 @@ export function StudioBlockEditor({
   };
 
   return (
-    <div className="studio-editor-wrap" ref={wrapperRef}>
+    <div className="relative min-h-[18rem]" ref={wrapperRef}>
       <input
         ref={fileInputRef}
         type="file"
@@ -380,13 +396,13 @@ export function StudioBlockEditor({
 
       {plusTop !== null ? (
         <div
-          className="studio-plus-anchor"
+          className="relative mb-2 md:mb-0 md:absolute md:-left-10 z-[25]"
           style={{ top: `${plusTop}px` }}
           ref={menuRef}
         >
           <button
             type="button"
-            className="studio-plus-btn"
+            className="w-7 h-7 rounded-full border border-input-border bg-paper text-muted inline-flex items-center justify-center cursor-pointer transition-[color,border-color,transform] duration-150 hover:text-ink hover:border-underline-hover data-[open=true]:text-ink data-[open=true]:border-underline-hover data-[open=true]:rotate-45"
             data-open={menuOpen}
             aria-label="Insert block"
             aria-expanded={menuOpen}

@@ -48,9 +48,23 @@ export default function PageLayout({
       />
       <PostAside items={tocItems} />
       <article className={isPost ? "article article-post" : "article"}>
-        <header>
+        <header
+          className={
+            isPost
+              ? "flex flex-col gap-1 md:gap-2 mb-6 md:mb-9"
+              : "flex flex-col gap-1 md:gap-0.5 mb-6 md:mb-[1.375rem]"
+          }
+        >
           {preTitle}
-          <h1>{title}</h1>
+          <h1
+            className={
+              isPost
+                ? "text-ds-h1 xs:text-ds-title leading-[1.2] font-medium tracking-[-0.03em] text-ink"
+                : "text-ds-h1 leading-[1.2] font-medium tracking-[-0.025em] text-ink mb-1.5"
+            }
+          >
+            {title}
+          </h1>
           {meta}
         </header>
         {children}

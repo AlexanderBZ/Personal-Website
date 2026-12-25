@@ -129,12 +129,12 @@ describe("UI Components", () => {
       );
 
       expect(html).toContain('href="/writing/hello-again"');
-      expect(html).toContain('<time dateTime="2026-04-05">04/05/2026</time>');
+      expect(html).toMatch(/<time dateTime="2026-04-05"[^>]*>04\/05\/2026<\/time>/);
       expect(html).toContain(
         'href="https://www.astroforge.com/" target="_blank" rel="noopener noreferrer"',
       );
       expect(html).not.toContain("javascript:alert(1)");
-      expect(html).toContain('<div class="post-list-row"><h3>Unsafe Link</h3>');
+      expect(html).toMatch(/<div[^>]*><h3[^>]*>Unsafe Link<\/h3>/);
     });
   });
 
@@ -152,7 +152,7 @@ describe("UI Components", () => {
         </PageLayout>,
       );
 
-      expect(html).toContain("<h1>Sample Essay</h1>");
+      expect(html).toMatch(/<h1[^>]*>Sample Essay<\/h1>/);
       expect(html).toContain('href="#part-1"');
       expect(html).toContain("<p>Essay body paragraph.</p>");
     });
@@ -180,8 +180,7 @@ describe("UI Components", () => {
           onClose={() => {}}
         />,
       );
-      expect(html).toContain("<h1>Sample Draft</h1>");
-      expect(html).toContain('class="article-read-time"');
+      expect(html).toMatch(/<h1[^>]*>Sample Draft<\/h1>/);
       expect(html).toContain("Alexander Zwerner");
       expect(html).toContain("1 min read");
       expect(html).toContain("Share on X");
@@ -199,7 +198,7 @@ describe("UI Components", () => {
       expect(portfolioMetadata.alternates?.canonical).toBe("/portfolio");
 
       const html = renderToStaticMarkup(<PortfolioPage />);
-      expect(html).toContain("<h1>Portfolio</h1>");
+      expect(html).toMatch(/<h1[^>]*>Portfolio<\/h1>/);
       expect(html).toContain("Angel Investments");
       expect(html).toContain("AstroForge");
     });
@@ -211,7 +210,7 @@ describe("UI Components", () => {
       const errorHtml = renderToStaticMarkup(
         <ErrorPage error={error} reset={reset} />,
       );
-      expect(errorHtml).toContain("<h1>Something went wrong</h1>");
+      expect(errorHtml).toMatch(/<h1[^>]*>Something went wrong<\/h1>/);
       expect(errorHtml).toContain("An unexpected error occurred.");
       expect(errorHtml).toContain(">Try again</button>");
 
@@ -280,7 +279,7 @@ describe("UI Components", () => {
         <StudioAdmin initialAuthenticated={false} initialPosts={[]} />,
       );
 
-      expect(html).toContain("<h1>Studio</h1>");
+      expect(html).toMatch(/<h1[^>]*>Studio<\/h1>/);
       expect(html).toContain(
         "Sign in with an authorized GitHub account to open the writing studio.",
       );
@@ -300,7 +299,7 @@ describe("UI Components", () => {
       expect(html).toContain(">Write<");
       expect(html).toContain("No drafts yet.");
       expect(html).toContain("Sign out");
-      expect(html).not.toContain("studio-workspace");
+      expect(html).not.toContain('aria-label="Post title"');
     });
 
     it("renders published articles on the main Articles page when the latest post is published", () => {
@@ -327,7 +326,7 @@ describe("UI Components", () => {
       expect(html).toContain('href="/studio/first-essay"');
       expect(html).toContain("First Essay");
       expect(html).toContain("One two three four five words.");
-      expect(html).not.toContain("studio-workspace");
+      expect(html).not.toContain('aria-label="Post title"');
     });
 
     it("renders drafts on the main Articles page when the latest post is a draft", () => {
@@ -372,7 +371,7 @@ describe("UI Components", () => {
         />,
       );
 
-      expect(editHtml).toContain("studio-workspace");
+      expect(editHtml).toContain('aria-label="Post title"');
       expect(editHtml).toContain("First Essay");
       expect(editHtml).not.toContain('id="intro"');
 
@@ -384,7 +383,7 @@ describe("UI Components", () => {
         />,
       );
 
-      expect(newHtml).toContain("studio-workspace");
+      expect(newHtml).toContain('aria-label="Post title"');
       expect(newHtml).toContain('placeholder="Add a title"');
     });
   });
