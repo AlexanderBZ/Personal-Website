@@ -81,7 +81,6 @@ export const CHECK_CONFIG = {
     "app/sitemap.ts",
     "app/global-error.tsx",
     "opengraph-image.tsx",
-    "components/StudioAdmin.tsx",
     "components/studio/",
     "components/NavigationTracker.tsx",
   ],

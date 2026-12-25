@@ -216,6 +216,11 @@ export function countTiptapWords(doc: TiptapDoc): number {
   return combined ? combined.split(/\s+/).length : 0;
 }
 
+/** Estimates reading time in minutes (minimum 1) at 220 words per minute. */
+export function getReadingMinutesFromWordCount(wordCount: number): number {
+  return Math.max(1, Math.round(wordCount / 220));
+}
+
 function findFirstBodyText(nodes: TiptapNode[] | undefined): string {
   if (!Array.isArray(nodes)) return "";
   for (const node of nodes) {

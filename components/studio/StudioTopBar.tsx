@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { PostStatus } from "@/lib/format";
 import {
   ArrowLeftIcon,
@@ -11,6 +11,7 @@ import {
   TrashIcon,
   UndoIcon,
 } from "./StudioIcons";
+import { useDismissOnOutsideOrEscape } from "./useDismissible";
 
 interface StudioTopBarProps {
   postStatus: PostStatus;
@@ -46,23 +47,7 @@ function TopBarOverflowMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuOpen]);
+  useDismissOnOutsideOrEscape(menuOpen, menuRef, () => setMenuOpen(false));
 
   return (
     <div className="studio-popover-anchor" ref={menuRef}>

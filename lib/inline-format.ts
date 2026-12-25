@@ -9,6 +9,22 @@ export type InlineNode =
   | { type: "link"; href: string; children: InlineNode[] };
 
 const ESCAPABLE_CHARS = new Set(["\\", "*", "~", "`", "[", "]", "<"]);
+const MAX_INLINE_DEPTH = 16;
+
+interface ParseContext {
+  input: string;
+  squareMatches: Map<number, number> | null;
+  parenMatches: Map<number, number> | null;
+}
+
+interface RangeState {
+  ctx: ParseContext;
+  end: number;
+  depth: number;
+  failedDelims: Set<string>;
+  failedCodeTicks: Set<number>;
+  failedUnderline: boolean;
+}
 
 /**
  * Validates that an inline link URL uses a safe scheme (`https:`, `http:`,
@@ -36,21 +52,74 @@ function isWhitespace(ch: string | undefined): boolean {
   return ch !== undefined && /\s/.test(ch);
 }
 
-function countCharRun(input: string, start: number, ch: string): number {
-  let end = start;
-  while (end < input.length && input[end] === ch) {
-    end += 1;
+function countCharRun(
+  input: string,
+  start: number,
+  end: number,
+  ch: string,
+): number {
+  let i = start;
+  while (i < end && input[i] === ch) {
+    i += 1;
   }
-  return end;
+  return i;
+}
+
+function buildBracketMatches(
+  input: string,
+  openCh: string,
+  closeCh: string,
+): Map<number, number> {
+  const matches = new Map<number, number>();
+  const stack: number[] = [];
+  let i = 0;
+  while (i < input.length) {
+    const ch = input[i];
+    if (ch === "\\" && i + 1 < input.length) {
+      i += 2;
+      continue;
+    }
+    if (ch === openCh) {
+      stack.push(i);
+    } else if (ch === closeCh && stack.length > 0) {
+      const openIdx = stack.pop()!;
+      matches.set(openIdx, i);
+    }
+    i += 1;
+  }
+  return matches;
+}
+
+function getBalancedClose(
+  ctx: ParseContext,
+  start: number,
+  end: number,
+  openCh: "[" | "(",
+): number {
+  let table: Map<number, number>;
+  if (openCh === "[") {
+    if (!ctx.squareMatches) {
+      ctx.squareMatches = buildBracketMatches(ctx.input, "[", "]");
+    }
+    table = ctx.squareMatches;
+  } else {
+    if (!ctx.parenMatches) {
+      ctx.parenMatches = buildBracketMatches(ctx.input, "(", ")");
+    }
+    table = ctx.parenMatches;
+  }
+  const closeIdx = table.get(start);
+  return closeIdx !== undefined && closeIdx < end ? closeIdx : -1;
 }
 
 function matchStarClose(
   input: string,
   index: number,
   from: number,
+  end: number,
   delimiter: "*" | "**",
 ): { closePos: number; nextIndex: number } {
-  const runEnd = countCharRun(input, index, "*");
+  const runEnd = countCharRun(input, index, end, "*");
   const runLen = runEnd - index;
   if (delimiter === "**") {
     const closePos = runEnd - 2;
@@ -66,12 +135,13 @@ function matchStarClose(
 function findDelimitedClose(
   input: string,
   from: number,
+  end: number,
   delimiter: "*" | "**" | "~~",
 ): number {
   const len = delimiter.length;
   let i = from;
-  while (i <= input.length - len) {
-    if (input[i] === "\\" && i + 1 < input.length) {
+  while (i <= end - len) {
+    if (input[i] === "\\" && i + 1 < end) {
       i += 2;
       continue;
     }
@@ -80,7 +150,13 @@ function findDelimitedClose(
       continue;
     }
     if (delimiter === "*" || delimiter === "**") {
-      const { closePos, nextIndex } = matchStarClose(input, i, from, delimiter);
+      const { closePos, nextIndex } = matchStarClose(
+        input,
+        i,
+        from,
+        end,
+        delimiter,
+      );
       if (closePos !== -1) return closePos;
       i = nextIndex;
       continue;
@@ -96,56 +172,42 @@ function findDelimitedClose(
 function findInlineCodeClose(
   input: string,
   from: number,
+  end: number,
   tickCount: number,
 ): number {
   let i = from;
-  while (i < input.length) {
+  while (i < end) {
     if (input[i] !== "`") {
       i += 1;
       continue;
     }
-    const runEnd = countCharRun(input, i, "`");
+    const runEnd = countCharRun(input, i, end, "`");
     if (runEnd - i === tickCount) return i;
     i = runEnd;
   }
   return -1;
 }
 
-function findBalancedClose(
-  input: string,
-  start: number,
-  openCh: string,
-  closeCh: string,
-): number {
-  let i = start + 1;
-  let depth = 1;
-  while (i < input.length && depth > 0) {
-    if (input[i] === "\\" && i + 1 < input.length) {
-      i += 2;
-      continue;
-    }
-    if (input[i] === openCh) depth += 1;
-    else if (input[i] === closeCh) depth -= 1;
-    if (depth > 0) i += 1;
-  }
-  return depth === 0 ? i : -1;
-}
-
 function findLinkEnd(
-  input: string,
+  ctx: ParseContext,
   start: number,
-): { label: string; href: string; nextIndex: number } | null {
-  const labelEnd = findBalancedClose(input, start, "[", "]");
-  if (labelEnd === -1 || input[labelEnd + 1] !== "(") return null;
+  end: number,
+): { labelStart: number; labelEnd: number; href: string; nextIndex: number } | null {
+  const { input } = ctx;
+  const labelEnd = getBalancedClose(ctx, start, end, "[");
+  if (labelEnd === -1 || labelEnd + 1 >= end || input[labelEnd + 1] !== "(") {
+    return null;
+  }
 
-  const urlEnd = findBalancedClose(input, labelEnd + 1, "(", ")");
+  const urlEnd = getBalancedClose(ctx, labelEnd + 1, end, "(");
   if (urlEnd === -1) return null;
 
   const href = input.slice(labelEnd + 2, urlEnd).trim();
   if (!isSafeLinkUrl(href)) return null;
 
   return {
-    label: input.slice(start + 1, labelEnd),
+    labelStart: start + 1,
+    labelEnd,
     href,
     nextIndex: urlEnd + 1,
   };
@@ -167,11 +229,20 @@ interface ParsedToken {
   nextIndex: number;
 }
 
-function tryParseCodeSpan(input: string, index: number): ParsedToken {
-  const tickEnd = countCharRun(input, index, "`");
+function tryParseCodeSpan(
+  index: number,
+  state: RangeState,
+): ParsedToken {
+  const { input } = state.ctx;
+  const { end } = state;
+  const tickEnd = countCharRun(input, index, end, "`");
   const tickCount = tickEnd - index;
-  const closeIndex = findInlineCodeClose(input, tickEnd, tickCount);
+  if (state.failedCodeTicks.has(tickCount)) {
+    return { literal: input.slice(index, tickEnd), nextIndex: tickEnd };
+  }
+  const closeIndex = findInlineCodeClose(input, tickEnd, end, tickCount);
   if (closeIndex === -1) {
+    state.failedCodeTicks.add(tickCount);
     return { literal: input.slice(index, tickEnd), nextIndex: tickEnd };
   }
   let code = input.slice(tickEnd, closeIndex);
@@ -190,86 +261,137 @@ function tryParseCodeSpan(input: string, index: number): ParsedToken {
 }
 
 function tryParseDelimited(
-  input: string,
   index: number,
+  state: RangeState,
   delimiter: "**" | "*" | "~~",
   type: "bold" | "italic" | "strike",
 ): ParsedToken | null {
+  if (state.depth >= MAX_INLINE_DEPTH || state.failedDelims.has(delimiter)) {
+    return null;
+  }
+  const { input } = state.ctx;
+  const { end } = state;
   const len = delimiter.length;
-  if (!input.startsWith(delimiter, index)) return null;
+  if (index + len >= end || !input.startsWith(delimiter, index)) return null;
   if (delimiter === "*" && input[index + 1] === "*") return null;
   if (isWhitespace(input[index + len])) return null;
 
-  const closeIndex = findDelimitedClose(input, index + len, delimiter);
-  if (closeIndex === -1) return null;
-  const inner = input.slice(index + len, closeIndex);
-  if (!inner) return null;
+  const closeIndex = findDelimitedClose(input, index + len, end, delimiter);
+  if (closeIndex === -1) {
+    state.failedDelims.add(delimiter);
+    return null;
+  }
+  if (closeIndex <= index + len) return null;
 
   return {
-    node: { type, children: parseInlineMarkdown(inner) },
+    node: {
+      type,
+      children: parseInlineRange(
+        state.ctx,
+        index + len,
+        closeIndex,
+        state.depth + 1,
+      ),
+    },
     nextIndex: closeIndex + len,
   };
 }
 
-function tryParseUnderline(input: string, index: number): ParsedToken | null {
-  if (!input.startsWith("<u>", index)) return null;
+function tryParseUnderline(
+  index: number,
+  state: RangeState,
+): ParsedToken | null {
+  if (state.depth >= MAX_INLINE_DEPTH || state.failedUnderline) return null;
+  const { input } = state.ctx;
+  const { end } = state;
+  if (index + 3 >= end || !input.startsWith("<u>", index)) return null;
   const closeIndex = input.indexOf("</u>", index + 3);
-  if (closeIndex === -1) return null;
-  const inner = input.slice(index + 3, closeIndex);
-  if (!inner) return null;
+  if (closeIndex === -1 || closeIndex + 4 > end) {
+    state.failedUnderline = true;
+    return null;
+  }
+  if (closeIndex <= index + 3) return null;
   return {
-    node: { type: "underline", children: parseInlineMarkdown(inner) },
+    node: {
+      type: "underline",
+      children: parseInlineRange(
+        state.ctx,
+        index + 3,
+        closeIndex,
+        state.depth + 1,
+      ),
+    },
     nextIndex: closeIndex + 4,
   };
 }
 
-function tryParseLink(input: string, index: number): ParsedToken | null {
-  const link = findLinkEnd(input, index);
-  if (!link || !link.label) return null;
+function tryParseLink(index: number, state: RangeState): ParsedToken | null {
+  if (state.depth >= MAX_INLINE_DEPTH) return null;
+  const link = findLinkEnd(state.ctx, index, state.end);
+  if (!link || link.labelEnd <= link.labelStart) return null;
   return {
     node: {
       type: "link",
       href: link.href,
-      children: parseInlineMarkdown(link.label),
+      children: parseInlineRange(
+        state.ctx,
+        link.labelStart,
+        link.labelEnd,
+        state.depth + 1,
+      ),
     },
     nextIndex: link.nextIndex,
   };
 }
 
-function parseNextToken(input: string, index: number): ParsedToken | null {
+function parseNextToken(
+  index: number,
+  state: RangeState,
+): ParsedToken | null {
+  const { input } = state.ctx;
+  const { end } = state;
   const ch = input[index];
   if (ch === "\n") {
     return { node: { type: "hardBreak" }, nextIndex: index + 1 };
   }
-  if (ch === "\\" && index + 1 < input.length && ESCAPABLE_CHARS.has(input[index + 1])) {
+  if (ch === "\\" && index + 1 < end && ESCAPABLE_CHARS.has(input[index + 1])) {
     return { literal: input[index + 1], nextIndex: index + 2 };
   }
-  if (ch === "`") return tryParseCodeSpan(input, index);
+  if (ch === "`") return tryParseCodeSpan(index, state);
   if (ch === "*") {
     return (
-      tryParseDelimited(input, index, "**", "bold") ??
-      tryParseDelimited(input, index, "*", "italic")
+      tryParseDelimited(index, state, "**", "bold") ??
+      tryParseDelimited(index, state, "*", "italic")
     );
   }
-  if (ch === "~") return tryParseDelimited(input, index, "~~", "strike");
-  if (ch === "<") return tryParseUnderline(input, index);
-  if (ch === "[") return tryParseLink(input, index);
+  if (ch === "~") {
+    return tryParseDelimited(index, state, "~~", "strike");
+  }
+  if (ch === "<") return tryParseUnderline(index, state);
+  if (ch === "[") return tryParseLink(index, state);
   return null;
 }
 
-/**
- * Parses lightweight inline markdown (`**bold**`, `*italic*`, `<u>underline</u>`,
- * `~~strike~~`, `` `code` ``, `[label](url)`, and `\n` hard breaks) into an
- * `InlineNode[]` AST. Plain text without formatting passes through unchanged.
- */
-export function parseInlineMarkdown(input: string): InlineNode[] {
-  if (!input) return [];
-
+function parseInlineRange(
+  ctx: ParseContext,
+  start: number,
+  end: number,
+  depth: number,
+): InlineNode[] {
+  const { input } = ctx;
   const nodes: InlineNode[] = [];
-  let i = 0;
+  const state: RangeState = {
+    ctx,
+    end,
+    depth,
+    failedDelims: new Set(),
+    failedCodeTicks: new Set(),
+    failedUnderline: false,
+  };
+  let i = start;
 
-  while (i < input.length) {
-    const parsed = parseNextToken(input, i);
+  while (i < end) {
+    const parsed = parseNextToken(i, state);
     if (parsed) {
       if (parsed.node) nodes.push(parsed.node);
       if (parsed.literal) pushText(nodes, parsed.literal);
@@ -281,6 +403,21 @@ export function parseInlineMarkdown(input: string): InlineNode[] {
   }
 
   return nodes;
+}
+
+/**
+ * Parses lightweight inline markdown (`**bold**`, `*italic*`, `<u>underline</u>`,
+ * `~~strike~~`, `` `code` ``, `[label](url)`, and `\n` hard breaks) into an
+ * `InlineNode[]` AST. Plain text without formatting passes through unchanged.
+ */
+export function parseInlineMarkdown(input: string): InlineNode[] {
+  if (!input) return [];
+  const ctx: ParseContext = {
+    input,
+    squareMatches: null,
+    parenMatches: null,
+  };
+  return parseInlineRange(ctx, 0, input.length, 0);
 }
 
 function escapeInlineText(text: string): string {
@@ -374,30 +511,4 @@ export function serializeInlineNodes(nodes: InlineNode[]): string {
       }
     })
     .join("");
-}
-
-function nodesToPlainText(nodes: InlineNode[]): string {
-  return nodes
-    .map((node) => {
-      switch (node.type) {
-        case "text":
-        case "code":
-          return node.text;
-        case "hardBreak":
-          return "\n";
-        case "bold":
-        case "italic":
-        case "underline":
-        case "strike":
-        case "link":
-          return nodesToPlainText(node.children);
-      }
-    })
-    .join("");
-}
-
-/** Strips inline markdown delimiters and returns plain readable text. */
-export function stripInlineFormatting(input: string): string {
-  if (!input) return "";
-  return nodesToPlainText(parseInlineMarkdown(input));
 }

@@ -44,7 +44,6 @@ import {
 } from "@/app/api/studio/posts/route";
 import { auth } from "@/lib/auth";
 
-const FIXTURE_POSTS_PATH = path.join(process.cwd(), "lib", "posts.json");
 const ADMIN_SESSION = {
   user: { email: "admin@example.com", emailVerified: true },
 };
@@ -57,7 +56,7 @@ describe("Admin API routes (/api/studio/posts)", () => {
     vi.clearAllMocks();
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-api-admin-"));
     const tempPostsPath = path.join(tempDir, "posts.json");
-    fs.copyFileSync(FIXTURE_POSTS_PATH, tempPostsPath);
+    fs.writeFileSync(tempPostsPath, "[]");
 
     vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("ADMIN_ALLOWED_EMAILS", "admin@example.com");

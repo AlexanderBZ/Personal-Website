@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  blocksToText,
   formatLongDate,
-  formatNumericDate,
   formatPostDate,
-  getReadingMinutes,
   getTodayIso,
   isPostPublished,
   isValidIsoDate,
-  parsePostContent,
   slugify,
   textToBlocks,
   toPostListItems,
   type WritingPost,
 } from "@/lib/format";
+import {
+  parseInlineMarkdown,
+  serializeInlineNodes,
+} from "@/lib/inline-format";
 
 describe("lib/format", () => {
   describe("slugify", () => {
@@ -36,19 +36,15 @@ describe("lib/format", () => {
     });
   });
 
-  describe("blocksToText and textToBlocks", () => {
-    it("converts PostBlock arrays to plain text and back", () => {
-      const blocks = [
+  describe("textToBlocks", () => {
+    it("parses paragraphs and ## headings from plain text", () => {
+      const text =
+        "First paragraph of the essay.\n\n## Section One\n\nSecond paragraph under section one.";
+      expect(textToBlocks(text)).toEqual([
         "First paragraph of the essay.",
         { heading: "Section One" },
         "Second paragraph under section one.",
-      ];
-
-      const text = blocksToText(blocks);
-      expect(text).toBe(
-        "First paragraph of the essay.\n\n## Section One\n\nSecond paragraph under section one.",
-      );
-      expect(textToBlocks(text)).toEqual(blocks);
+      ]);
     });
 
     it("normalizes single-# headings and collapses intra-paragraph newlines", () => {
@@ -57,32 +53,6 @@ describe("lib/format", () => {
         { heading: "Top Heading" },
         "Line one line two",
         "Final line",
-      ]);
-    });
-  });
-
-  describe("parsePostContent", () => {
-    it("generates unique section IDs when duplicate headings appear", () => {
-      const { sections, blocks } = parsePostContent([
-        "Intro text",
-        { heading: "Notes" },
-        "First note",
-        { heading: "Notes" },
-        { heading: "!!!" },
-      ]);
-
-      expect(sections).toEqual([
-        { id: "notes", label: "Notes" },
-        { id: "notes-2", label: "Notes" },
-        { id: "section-5", label: "!!!" },
-      ]);
-
-      expect(blocks).toEqual([
-        { type: "paragraph", key: "p-0", text: "Intro text" },
-        { type: "heading", key: "h-notes", id: "notes", heading: "Notes" },
-        { type: "paragraph", key: "p-2", text: "First note" },
-        { type: "heading", key: "h-notes-2", id: "notes-2", heading: "Notes" },
-        { type: "heading", key: "h-section-5", id: "section-5", heading: "!!!" },
       ]);
     });
   });
@@ -99,9 +69,6 @@ describe("lib/format", () => {
     });
 
     it("formats valid ISO dates and returns invalid strings unchanged", () => {
-      expect(formatNumericDate("2026-04-05")).toBe("04/05/2026");
-      expect(formatNumericDate("invalid")).toBe("invalid");
-
       expect(formatLongDate("2026-11-11")).toBe("11 November, 2026");
       expect(formatLongDate("invalid")).toBe("invalid");
 
@@ -133,7 +100,6 @@ describe("lib/format", () => {
           href: "/writing/hello-again",
         },
       ]);
-      expect(getReadingMinutes(posts[0].content)).toBe(1);
     });
   });
 
@@ -150,6 +116,31 @@ describe("lib/format", () => {
       expect(isPostPublished(base)).toBe(true);
       expect(isPostPublished({ ...base, status: "published" })).toBe(true);
       expect(isPostPublished({ ...base, status: "draft" })).toBe(false);
+    });
+  });
+
+  describe("parseInlineMarkdown resilience", () => {
+    it("handles deeply nested and unclosed delimiters without stack overflow or quadratic stalls", () => {
+      const pathologicalInputs = [
+        "*".repeat(50_000),
+        "**".repeat(25_000),
+        "[".repeat(2000) + "x" + "](https://example.com)".repeat(2000),
+        "[".repeat(50_000),
+        "[".repeat(50_000) + "]",
+        "*a ".repeat(10_000),
+        "<u>".repeat(20_000),
+        "**a ".repeat(3000) + "x" + " a**".repeat(3000),
+        "~~a ".repeat(3000) + "x" + " a~~".repeat(3000),
+        "`a ``b ".repeat(5000),
+      ];
+
+      const start = performance.now();
+      for (const input of pathologicalInputs) {
+        const ast = parseInlineMarkdown(input);
+        expect(ast.length).toBeGreaterThan(0);
+        expect(() => serializeInlineNodes(ast)).not.toThrow();
+      }
+      expect(performance.now() - start).toBeLessThan(2000);
     });
   });
 });

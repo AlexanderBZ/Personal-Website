@@ -1,4 +1,3 @@
-import { stripInlineFormatting } from "@/lib/inline-format";
 import type { TiptapDoc } from "@/lib/tiptap-doc";
 
 /**
@@ -57,27 +56,6 @@ export interface PostSection {
   label: string;
 }
 
-export type RenderedPostBlock =
-  | { type: "paragraph"; key: string; text: string }
-  | { type: "heading"; key: string; id: string; heading: string }
-  | { type: "subheading"; key: string; id: string; heading: string }
-  | { type: "quote"; key: string; text: string }
-  | {
-      type: "list";
-      key: string;
-      style: "bullet" | "ordered";
-      items: string[];
-    }
-  | {
-      type: "image";
-      key: string;
-      url: string;
-      alt?: string;
-      caption?: string;
-    }
-  | { type: "divider"; key: string }
-  | { type: "code"; key: string; code: string; language?: string };
-
 interface PostListItem {
   id: string;
   title: string;
@@ -117,38 +95,6 @@ export function slugify(text: string): string {
   );
 }
 
-/** Converts an array of `PostBlock` items into plain text (`## Heading` + paragraphs). */
-export function blocksToText(blocks: PostBlock[]): string {
-  return blocks
-    .map((block) => {
-      if (typeof block === "string") return block;
-      if ("heading" in block) {
-        return block.level === 3
-          ? `### ${block.heading}`
-          : `## ${block.heading}`;
-      }
-      switch (block.type) {
-        case "quote":
-          return `> ${block.text}`;
-        case "list":
-          return block.items
-            .map((item, idx) =>
-              block.style === "ordered" ? `${idx + 1}. ${item}` : `- ${item}`,
-            )
-            .join("\n");
-        case "image":
-          return block.caption
-            ? `![${block.alt ?? ""}](${block.url})\n${block.caption}`
-            : `![${block.alt ?? ""}](${block.url})`;
-        case "divider":
-          return "---";
-        case "code":
-          return `\`\`\`${block.language ?? ""}\n${block.code}\n\`\`\``;
-      }
-    })
-    .join("\n\n");
-}
-
 /** Parses plain text (blocks separated by blank lines, `## Heading` for sections) into `PostBlock[]`. */
 export function textToBlocks(text: string): PostBlock[] {
   return text
@@ -167,143 +113,6 @@ export function textToBlocks(text: string): PostBlock[] {
       return chunk.replace(/\n+/g, " ");
     })
     .filter((block) => (typeof block === "string" ? block.length > 0 : true));
-}
-
-/** Counts words across all text-bearing blocks in a post. */
-export function countPostWords(blocks: PostBlock[]): number {
-  const parts: string[] = [];
-  for (const block of blocks) {
-    if (typeof block === "string") {
-      parts.push(stripInlineFormatting(block));
-    } else if ("heading" in block) {
-      parts.push(stripInlineFormatting(block.heading));
-    } else if (block.type === "quote") {
-      parts.push(stripInlineFormatting(block.text));
-    } else if (block.type === "list") {
-      parts.push(...block.items.map(stripInlineFormatting));
-    } else if (block.type === "image" && block.caption) {
-      parts.push(block.caption);
-    } else if (block.type === "code") {
-      parts.push(block.code);
-    }
-  }
-  const combined = parts.join(" ").trim();
-  return combined ? combined.split(/\s+/).length : 0;
-}
-
-/** Extracts a short single-line excerpt from the first text block of a post. */
-export function getPostExcerpt(blocks: PostBlock[], maxLen = 120): string {
-  for (const block of blocks) {
-    let raw = "";
-    if (typeof block === "string") raw = stripInlineFormatting(block);
-    else if (block && typeof block === "object" && "type" in block) {
-      if (block.type === "quote") raw = stripInlineFormatting(block.text);
-      else if (block.type === "list" && block.items[0]) {
-        raw = stripInlineFormatting(block.items[0]);
-      }
-    }
-    const clean = raw.trim().replace(/\s+/g, " ");
-    if (clean) {
-      return clean.length > maxLen
-        ? `${clean.slice(0, maxLen).trimEnd()}…`
-        : clean;
-    }
-  }
-  return "";
-}
-
-/**
- * Pre-computes unique section anchor IDs and renderable blocks for a post so that
- * duplicate headings never collide in DOM `id`s or React keys.
- */
-export function parsePostContent(content: PostBlock[]): {
-  sections: PostSection[];
-  blocks: RenderedPostBlock[];
-} {
-  const sections: PostSection[] = [];
-  const blocks: RenderedPostBlock[] = [];
-  const seenCounts = new Map<string, number>();
-
-  const nextUniqueId = (heading: string, index: number) => {
-    const baseId = slugify(heading) || `section-${index + 1}`;
-    const count = seenCounts.get(baseId) ?? 0;
-    seenCounts.set(baseId, count + 1);
-    return count === 0 ? baseId : `${baseId}-${count + 1}`;
-  };
-
-  content.forEach((block, index) => {
-    if (typeof block === "string") {
-      blocks.push({
-        type: "paragraph",
-        key: `p-${index}`,
-        text: block,
-      });
-      return;
-    }
-
-    if ("heading" in block) {
-      const plainHeading = stripInlineFormatting(block.heading);
-      const uniqueId = nextUniqueId(plainHeading, index);
-      if (block.level === 3) {
-        blocks.push({
-          type: "subheading",
-          key: `h3-${uniqueId}`,
-          id: uniqueId,
-          heading: block.heading,
-        });
-      } else {
-        sections.push({ id: uniqueId, label: plainHeading });
-        blocks.push({
-          type: "heading",
-          key: `h-${uniqueId}`,
-          id: uniqueId,
-          heading: block.heading,
-        });
-      }
-      return;
-    }
-
-    switch (block.type) {
-      case "quote":
-        blocks.push({ type: "quote", key: `q-${index}`, text: block.text });
-        break;
-      case "list":
-        blocks.push({
-          type: "list",
-          key: `l-${index}`,
-          style: block.style,
-          items: block.items,
-        });
-        break;
-      case "image":
-        blocks.push({
-          type: "image",
-          key: `img-${index}`,
-          url: block.url,
-          ...(block.alt ? { alt: block.alt } : {}),
-          ...(block.caption ? { caption: block.caption } : {}),
-        });
-        break;
-      case "divider":
-        blocks.push({ type: "divider", key: `div-${index}` });
-        break;
-      case "code":
-        blocks.push({
-          type: "code",
-          key: `code-${index}`,
-          code: block.code,
-          ...(block.language ? { language: block.language } : {}),
-        });
-        break;
-    }
-  });
-
-  return { sections, blocks };
-}
-
-/** Estimates reading time in minutes (minimum 1) at 220 words per minute. */
-export function getReadingMinutes(content: PostBlock[]): number {
-  return Math.max(1, Math.round(countPostWords(content) / 220));
 }
 
 /** Maps `WritingPost[]` into items for `<SectionList />`. */
@@ -334,13 +143,6 @@ export function isValidIsoDate(value: string): boolean {
     date.getUTCMonth() === month - 1 &&
     date.getUTCDate() === day
   );
-}
-
-/** Formats an ISO date (YYYY-MM-DD) as "MM/DD/YYYY". */
-export function formatNumericDate(isoDate: string): string {
-  if (!isValidIsoDate(isoDate)) return isoDate;
-  const [year, month, day] = isoDate.split("-");
-  return `${month}/${day}/${year}`;
 }
 
 /** Formats an ISO date (YYYY-MM-DD) as "11 November, 2026". */

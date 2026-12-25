@@ -4,27 +4,20 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  blocksToTiptapDoc,
-  tiptapDocToBlocks,
-} from "@/components/studio/tiptapCodec";
-import {
   DeleteConfirmModal,
   PreviewOverlay,
   PublishModal,
 } from "@/components/studio/StudioModals";
 import { StudioTopBar } from "@/components/studio/StudioTopBar";
 import PostBody from "@/components/PostBody";
+import { isSafeImageUrl, type PostBlock } from "@/lib/format";
 import {
-  countPostWords,
-  getPostExcerpt,
-  isSafeImageUrl,
-  parsePostContent,
-  type PostBlock,
-} from "@/lib/format";
-import { stripInlineFormatting } from "@/lib/inline-format";
-import {
+  blocksToTiptapDoc,
+  countTiptapWords,
   extractTiptapHeadings,
+  getTiptapExcerpt,
   isValidTiptapDoc,
+  tiptapDocToBlocks,
   type TiptapDoc,
 } from "@/lib/tiptap-doc";
 
@@ -192,23 +185,23 @@ describe("Studio blocks, modals, and media API", () => {
     expect(tiptapDocToBlocks(unsafeDoc)).toEqual(["Click me"]);
   });
 
-  it("renders inline formatting in PostBody and strips markers in plain-text helpers", () => {
+  it("renders inline formatting in PostBody and strips markers in TipTap plain-text helpers", () => {
     const rawBlocks: PostBlock[] = [
       "**Bold line** with *italic*, <u>underline</u>, ~~strike~~, `code`, and [link](https://example.com)\nSecond line",
       { heading: "**Important** Section" },
     ];
-    const { sections, blocks } = parsePostContent(rawBlocks);
+    const doc = blocksToTiptapDoc(rawBlocks);
+    const { sections } = extractTiptapHeadings(doc);
 
     expect(sections).toEqual([
       { id: "important-section", label: "Important Section" },
     ]);
-    expect(countPostWords(rawBlocks)).toBe(13);
-    expect(getPostExcerpt(rawBlocks)).toBe(
+    expect(countTiptapWords(doc)).toBe(13);
+    expect(getTiptapExcerpt(doc)).toBe(
       "Bold line with italic, underline, strike, code, and link Second line",
     );
-    expect(stripInlineFormatting("**Bold** and `code`")).toBe("Bold and code");
 
-    const html = renderToStaticMarkup(<PostBody blocks={blocks} />);
+    const html = renderToStaticMarkup(<PostBody doc={doc} />);
     expect(html).toContain("<strong>Bold line</strong>");
     expect(html).toContain("<em>italic</em>");
     expect(html).toContain("<u>underline</u>");
@@ -341,7 +334,7 @@ describe("Studio blocks, modals, and media API", () => {
   });
 
   it("renders PostBody with cover image and all block variants", () => {
-    const { blocks } = parsePostContent([
+    const doc = blocksToTiptapDoc([
       "Hello world",
       { heading: "Section", level: 2 },
       { heading: "Subheading", level: 3 },
@@ -360,7 +353,7 @@ describe("Studio blocks, modals, and media API", () => {
 
     const html = renderToStaticMarkup(
       <PostBody
-        blocks={blocks}
+        doc={doc}
         coverImage={{ url: "/api/media/uploads/2026/12/cover.png", alt: "Cover" }}
       />,
     );
@@ -395,7 +388,7 @@ describe("Studio blocks, modals, and media API", () => {
         slug="my-draft"
         date="2026-12-11"
         summary="Short summary"
-        blocks={["Body"]}
+        contentDoc={blocksToTiptapDoc(["Body"])}
         coverImage={null}
         postStatus="draft"
         alreadyBroadcast={false}
@@ -416,7 +409,7 @@ describe("Studio blocks, modals, and media API", () => {
         date="2026-12-11"
         summary="Short summary"
         status="draft"
-        blocks={["Body"]}
+        contentDoc={blocksToTiptapDoc(["Body"])}
         coverImage={null}
         onClose={() => {}}
       />,
@@ -505,7 +498,7 @@ describe("Studio blocks, modals, and media API", () => {
         slug="duplicate-slug"
         date="2026-12-11"
         summary=""
-        blocks={["Body"]}
+        contentDoc={blocksToTiptapDoc(["Body"])}
         coverImage={null}
         postStatus="draft"
         alreadyBroadcast={false}

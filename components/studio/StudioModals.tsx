@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import PageLayout from "@/components/PageLayout";
 import PostActions from "@/components/PostActions";
 import PostBody from "@/components/PostBody";
@@ -9,31 +9,69 @@ import {
   type CoverImage,
   formatPostDate,
   isSafeImageUrl,
-  type PostBlock,
   type PostStatus,
   slugify,
 } from "@/lib/format";
 import { SITE_CONFIG } from "@/lib/site";
 import {
-  blocksToTiptapDoc,
   countTiptapWords,
   extractTiptapHeadings,
+  getReadingMinutesFromWordCount,
   getTiptapExcerpt,
   type TiptapDoc,
 } from "@/lib/tiptap-doc";
 import { CloseIcon, LockIcon } from "./StudioIcons";
+import { useEscapeKey } from "./useDismissible";
 
-function useEscapeClose(onClose: () => void) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+interface StudioDialogProps {
+  title: string;
+  compact?: boolean;
+  onClose: () => void;
+  footer: ReactNode;
+  children: ReactNode;
+}
+
+function StudioDialog({
+  title,
+  compact = false,
+  onClose,
+  footer,
+  children,
+}: StudioDialogProps) {
+  const titleId = useId();
+  useEscapeKey(true, onClose, { preventDefault: true });
+
+  return (
+    <div
+      className="studio-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={
+          compact ? "studio-modal studio-modal-compact" : "studio-modal"
+        }
+      >
+        <div className="studio-modal-header">
+          <h2 id={titleId}>{title}</h2>
+          <button
+            type="button"
+            className="studio-icon-btn"
+            onClick={onClose}
+            aria-label="Close dialog"
+          >
+            <CloseIcon size={16} />
+          </button>
+        </div>
+        {children}
+        <div className="studio-modal-footer">{footer}</div>
+      </div>
+    </div>
+  );
 }
 
 interface DeleteConfirmModalProps {
@@ -49,36 +87,13 @@ export function DeleteConfirmModal({
   onCancel,
   onConfirm,
 }: DeleteConfirmModalProps) {
-  useEscapeClose(onCancel);
-
   return (
-    <div
-      className="studio-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="studio-delete-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCancel();
-      }}
-    >
-      <div className="studio-modal studio-modal-compact">
-        <div className="studio-modal-header">
-          <h2 id="studio-delete-title">Delete Article</h2>
-          <button
-            type="button"
-            className="studio-icon-btn"
-            onClick={onCancel}
-            aria-label="Close dialog"
-          >
-            <CloseIcon size={16} />
-          </button>
-        </div>
-        <p className="studio-modal-body-text">
-          Are you sure you want to delete{" "}
-          <strong>{articleTitle || "Untitled"}</strong>? This will permanently
-          remove it from your website.
-        </p>
-        <div className="studio-modal-footer">
+    <StudioDialog
+      title="Delete Article"
+      compact
+      onClose={onCancel}
+      footer={
+        <>
           <button
             type="button"
             className="studio-secondary-btn"
@@ -95,9 +110,15 @@ export function DeleteConfirmModal({
           >
             {isDeleting ? "Deleting…" : "Delete"}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p className="studio-modal-body-text">
+        Are you sure you want to delete{" "}
+        <strong>{articleTitle || "Untitled"}</strong>? This will permanently
+        remove it from your website.
+      </p>
+    </StudioDialog>
   );
 }
 
@@ -113,8 +134,7 @@ interface PublishModalProps {
   slug: string;
   date: string;
   summary: string;
-  contentDoc?: TiptapDoc;
-  blocks?: PostBlock[];
+  contentDoc: TiptapDoc;
   coverImage: CoverImage | null;
   postStatus: PostStatus;
   alreadyBroadcast: boolean;
@@ -210,7 +230,6 @@ export function PublishModal({
   date,
   summary,
   contentDoc,
-  blocks = [],
   coverImage,
   postStatus,
   alreadyBroadcast,
@@ -219,8 +238,6 @@ export function PublishModal({
   onClose,
   onConfirm,
 }: PublishModalProps) {
-  useEscapeClose(onClose);
-
   const [draftSlug, setDraftSlug] = useState(slug);
   const [draftDate, setDraftDate] = useState(date);
   const [draftSummary, setDraftSummary] = useState(summary);
@@ -228,93 +245,14 @@ export function PublishModal({
 
   const isUpdate = postStatus === "published";
   const displayTitle = title.trim() || "Untitled";
-  const resolvedDoc = contentDoc ?? blocksToTiptapDoc(blocks);
-  const excerpt = draftSummary.trim() || getTiptapExcerpt(resolvedDoc, 140);
+  const excerpt = draftSummary.trim() || getTiptapExcerpt(contentDoc, 140);
 
   return (
-    <div
-      className="studio-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="studio-publish-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="studio-modal">
-        <div className="studio-modal-header">
-          <h2 id="studio-publish-title">
-            {isUpdate ? "Update Article" : "Publish Article"}
-          </h2>
-          <button
-            type="button"
-            className="studio-icon-btn"
-            onClick={onClose}
-            aria-label="Close dialog"
-          >
-            <CloseIcon size={16} />
-          </button>
-        </div>
-
-        <div className="studio-publish-card">
-          {coverImage && isSafeImageUrl(coverImage.url) ? (
-            <div className="studio-publish-card-media">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={coverImage.url} alt={coverImage.alt ?? displayTitle} />
-            </div>
-          ) : null}
-          <div className="studio-publish-card-content">
-            <span className="studio-publish-card-kicker">Article</span>
-            <h3>{displayTitle}</h3>
-            {excerpt ? <p>{excerpt}</p> : null}
-          </div>
-        </div>
-
-        <div className="studio-modal-fields">
-          <div className="studio-modal-grid">
-            <label className="studio-field">
-              <span>URL slug</span>
-              <input
-                type="text"
-                value={draftSlug}
-                onChange={(e) => setDraftSlug(e.target.value)}
-                placeholder={slugify(displayTitle) || "post-slug"}
-              />
-            </label>
-            <label className="studio-field">
-              <span>Publish date</span>
-              <input
-                type="date"
-                value={draftDate}
-                onChange={(e) => setDraftDate(e.target.value)}
-              />
-            </label>
-          </div>
-          <label className="studio-field">
-            <span>Summary (SEO &amp; email preheader)</span>
-            <input
-              type="text"
-              value={draftSummary}
-              onChange={(e) => setDraftSummary(e.target.value)}
-              placeholder="Optional — defaults to opening paragraph"
-            />
-          </label>
-        </div>
-
-        <PublishDeliveryOptions
-          isUpdate={isUpdate}
-          alreadyBroadcast={alreadyBroadcast}
-          sendEmail={sendEmail}
-          onChangeSendEmail={setSendEmail}
-        />
-
-        {errorMessage ? (
-          <p className="studio-modal-error" role="alert">
-            {errorMessage}
-          </p>
-        ) : null}
-
-        <div className="studio-modal-footer">
+    <StudioDialog
+      title={isUpdate ? "Update Article" : "Publish Article"}
+      onClose={onClose}
+      footer={
+        <>
           <button
             type="button"
             className="studio-secondary-btn"
@@ -338,9 +276,67 @@ export function PublishModal({
           >
             {getPublishButtonLabel(isSaving, isUpdate, sendEmail)}
           </button>
+        </>
+      }
+    >
+      <div className="studio-publish-card">
+        {coverImage && isSafeImageUrl(coverImage.url) ? (
+          <div className="studio-publish-card-media">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={coverImage.url} alt={coverImage.alt ?? displayTitle} />
+          </div>
+        ) : null}
+        <div className="studio-publish-card-content">
+          <span className="studio-publish-card-kicker">Article</span>
+          <h3>{displayTitle}</h3>
+          {excerpt ? <p>{excerpt}</p> : null}
         </div>
       </div>
-    </div>
+
+      <div className="studio-modal-fields">
+        <div className="studio-modal-grid">
+          <label className="studio-field">
+            <span>URL slug</span>
+            <input
+              type="text"
+              value={draftSlug}
+              onChange={(e) => setDraftSlug(e.target.value)}
+              placeholder={slugify(displayTitle) || "post-slug"}
+            />
+          </label>
+          <label className="studio-field">
+            <span>Publish date</span>
+            <input
+              type="date"
+              value={draftDate}
+              onChange={(e) => setDraftDate(e.target.value)}
+            />
+          </label>
+        </div>
+        <label className="studio-field">
+          <span>Summary (SEO &amp; email preheader)</span>
+          <input
+            type="text"
+            value={draftSummary}
+            onChange={(e) => setDraftSummary(e.target.value)}
+            placeholder="Optional — defaults to opening paragraph"
+          />
+        </label>
+      </div>
+
+      <PublishDeliveryOptions
+        isUpdate={isUpdate}
+        alreadyBroadcast={alreadyBroadcast}
+        sendEmail={sendEmail}
+        onChangeSendEmail={setSendEmail}
+      />
+
+      {errorMessage ? (
+        <p className="studio-modal-error" role="alert">
+          {errorMessage}
+        </p>
+      ) : null}
+    </StudioDialog>
   );
 }
 
@@ -349,8 +345,7 @@ interface PreviewOverlayProps {
   date: string;
   summary: string;
   status: PostStatus;
-  contentDoc?: TiptapDoc;
-  blocks?: PostBlock[];
+  contentDoc: TiptapDoc;
   coverImage: CoverImage | null;
   onClose: () => void;
 }
@@ -432,20 +427,17 @@ export function PreviewOverlay({
   summary,
   status,
   contentDoc,
-  blocks = [],
   coverImage,
   onClose,
 }: PreviewOverlayProps) {
-  useEscapeClose(onClose);
+  useEscapeKey(true, onClose, { preventDefault: true });
   const [mode, setMode] = useState<"article" | "email">("article");
 
   const displayTitle = title.trim() || "Untitled";
   const trimmedSummary = summary.trim();
-  const resolvedDoc = contentDoc ?? blocksToTiptapDoc(blocks);
-  const { sections } = extractTiptapHeadings(resolvedDoc);
-  const readingMinutes = Math.max(
-    1,
-    Math.round(countTiptapWords(resolvedDoc) / 220),
+  const { sections } = extractTiptapHeadings(contentDoc);
+  const readingMinutes = getReadingMinutesFromWordCount(
+    countTiptapWords(contentDoc),
   );
 
   return (
@@ -527,7 +519,7 @@ export function PreviewOverlay({
                 </>
               }
             >
-              <PostBody doc={resolvedDoc} coverImage={coverImage} />
+              <PostBody doc={contentDoc} coverImage={coverImage} />
             </PageLayout>
           </div>
         ) : (
@@ -535,7 +527,7 @@ export function PreviewOverlay({
             title={displayTitle}
             date={date}
             summary={trimmedSummary}
-            doc={resolvedDoc}
+            doc={contentDoc}
             coverImage={coverImage}
           />
         )}
@@ -551,34 +543,13 @@ export function DiscardChangesModal({
   onCancel: () => void;
   onDiscard: () => void;
 }) {
-  useEscapeClose(onCancel);
-
   return (
-    <div
-      className="studio-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="studio-discard-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCancel();
-      }}
-    >
-      <div className="studio-modal studio-modal-compact">
-        <div className="studio-modal-header">
-          <h2 id="studio-discard-title">Unsaved changes</h2>
-          <button
-            type="button"
-            className="studio-icon-btn"
-            onClick={onCancel}
-            aria-label="Close dialog"
-          >
-            <CloseIcon size={16} />
-          </button>
-        </div>
-        <p className="studio-modal-body-text">
-          This published article has unsaved edits. Discard them and continue?
-        </p>
-        <div className="studio-modal-footer">
+    <StudioDialog
+      title="Unsaved changes"
+      compact
+      onClose={onCancel}
+      footer={
+        <>
           <button
             type="button"
             className="studio-secondary-btn"
@@ -593,9 +564,13 @@ export function DiscardChangesModal({
           >
             Discard
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p className="studio-modal-body-text">
+        This published article has unsaved edits. Discard them and continue?
+      </p>
+    </StudioDialog>
   );
 }
 
@@ -612,53 +587,16 @@ export function ImageEditModal({
   onClose,
   onSave,
 }: ImageEditModalProps) {
-  useEscapeClose(onClose);
   const [nextAlt, setNextAlt] = useState(alt);
   const [nextCaption, setNextCaption] = useState(caption);
 
   return (
-    <div
-      className="studio-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="studio-image-edit-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="studio-modal studio-modal-compact">
-        <div className="studio-modal-header">
-          <h2 id="studio-image-edit-title">Edit image</h2>
-          <button
-            type="button"
-            className="studio-icon-btn"
-            onClick={onClose}
-            aria-label="Close dialog"
-          >
-            <CloseIcon size={16} />
-          </button>
-        </div>
-        <div className="studio-modal-fields">
-          <label className="studio-field">
-            <span>Alt text</span>
-            <input
-              type="text"
-              value={nextAlt}
-              onChange={(e) => setNextAlt(e.target.value)}
-              placeholder="Describe the image for accessibility"
-            />
-          </label>
-          <label className="studio-field">
-            <span>Caption (optional)</span>
-            <input
-              type="text"
-              value={nextCaption}
-              onChange={(e) => setNextCaption(e.target.value)}
-              placeholder="Shown beneath the image"
-            />
-          </label>
-        </div>
-        <div className="studio-modal-footer">
+    <StudioDialog
+      title="Edit image"
+      compact
+      onClose={onClose}
+      footer={
+        <>
           <button
             type="button"
             className="studio-secondary-btn"
@@ -673,8 +611,29 @@ export function ImageEditModal({
           >
             Save
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="studio-modal-fields">
+        <label className="studio-field">
+          <span>Alt text</span>
+          <input
+            type="text"
+            value={nextAlt}
+            onChange={(e) => setNextAlt(e.target.value)}
+            placeholder="Describe the image for accessibility"
+          />
+        </label>
+        <label className="studio-field">
+          <span>Caption (optional)</span>
+          <input
+            type="text"
+            value={nextCaption}
+            onChange={(e) => setNextCaption(e.target.value)}
+            placeholder="Shown beneath the image"
+          />
+        </label>
       </div>
-    </div>
+    </StudioDialog>
   );
 }

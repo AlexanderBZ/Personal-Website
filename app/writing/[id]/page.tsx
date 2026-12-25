@@ -24,6 +24,7 @@ import {
   countTiptapWords,
   extractTiptapHeadings,
   getPostTiptapDoc,
+  getReadingMinutesFromWordCount,
 } from "@/lib/tiptap-doc";
 
 export async function generateStaticParams() {
@@ -101,7 +102,7 @@ export default async function WritingPostPage({
   const doc = getPostTiptapDoc(post);
   const { sections } = extractTiptapHeadings(doc);
   const wordCount = post.wordCount ?? countTiptapWords(doc);
-  const readingMinutes = Math.max(1, Math.round(wordCount / 220));
+  const readingMinutes = getReadingMinutesFromWordCount(wordCount);
   const postUrl = getPostUrl(post.id);
   const ogImageUrl = `${postUrl}/opengraph-image`;
   const postImages = post.coverImage?.url

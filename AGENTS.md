@@ -29,16 +29,16 @@ Read the skill for your task before starting UI work:
 
 ## Where things live
 
-- `app/`: routes, Better Auth (`app/api/auth/[...all]/route.ts`), studio API (`app/api/studio/posts/route.ts`), subscribe API (`app/api/subscribe/route.ts`), PostHog proxy (`app/ingest/[...path]/route.ts`), `app/llms.txt/route.ts`.
-- `components/`: public DS (`PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostToc`, `LocalTime`), studio (`StudioAdmin` + `studio/`), `NavigationTracker`.
-- `lib/`: `posts.ts`, `auth.ts` / `auth-client.ts`, `resend.ts`, `format.ts`, `site.ts`, `portfolio.ts`, `navigation.ts`, `posthog-*.ts`.
+- `app/`: routes, Better Auth (`app/api/auth/[...all]/route.ts`), studio API (`app/api/studio/posts/route.ts`, `app/api/studio/media/route.ts`), media serving (`app/api/media/[...path]/route.ts`), subscribe API (`app/api/subscribe/route.ts`, `app/api/subscribe/confirm/route.ts`), PostHog proxy (`app/ingest/[...path]/route.ts`), `app/feed.xml/route.ts`, `app/llms.txt/route.ts`, `app/studio/studio.css`.
+- `components/`: public DS (`PageLayout`, `SiteHeader`, `SectionList`, `SiteFooter`, `EmailPrompt`, `SubscribeForm`, `PostActions`, `PostAside`, `PostBackLink`, `PostBody`, `PostToc`, `LocalTime`), `NavigationTracker`, and `studio/` (`StudioAdmin` + editor/modals/hooks).
+- `lib/`: `posts.ts`, `tiptap-doc.ts`, `inline-format.ts`, `media.ts`, `auth.ts` / `auth-client.ts`, `resend.ts`, `rate-limit.ts`, `format.ts`, `site.ts`, `portfolio.ts`, `navigation.ts`, `posthog-*.ts`.
 - `design-system/` + `scripts/ds/`: DS single source of truth, generated docs (`design-system/docs/llms.txt`), and CLI/checker.
 - `__tests__/`, `e2e/`, `next.config.js` (static CSP), `proxy.ts` (nonce CSP for `/studio`), `instrumentation-client.ts` (BotID + PostHog), `assets/fonts/` (TTF for `next/og`).
 
 ## Rules & boundaries
 
 - New public pages: use `PageLayout` + `createPageMetadata()` from `lib/site.ts`.
-- Post mutations: revalidate `POSTS_CACHE_TAG`, `/`, `/writing`, `/writing/<id>` (and old ids on rename/delete), `/sitemap.xml`, `/llms.txt`.
+- Post mutations: revalidate `POSTS_CACHE_TAG`, `/`, `/writing`, `/writing/<id>` (+ `/opengraph-image`, and old ids on rename/delete), `/feed.xml`, `/sitemap.xml`, `/llms.txt`.
 - Mutating `/api/studio/*` routes keep `verifySameOrigin()` + `isAdminAuthenticated()` before parsing; `POST /api/subscribe` keeps `verifySameOrigin()` + `checkBotId()`.
 - PostHog stays off on localhost unless `NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL=true`. New env vars go in `.env.example`.
 - ✅ **Always**: run lint + tests + `ds check`; add tests for auth/API changes. ⚠️ **Ask first**: new dependencies, auth/session changes, `next.config.js` headers. 🚫 **Never**: commit secrets/`.env.local` or weaken CSRF/session/BotID/allowlist checks.

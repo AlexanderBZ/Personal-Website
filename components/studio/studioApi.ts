@@ -1,33 +1,32 @@
 "use client";
 
-import type { CoverImage, PostBlock, PostStatus, WritingPost } from "@/lib/format";
+import type { CoverImage, PostStatus, WritingPost } from "@/lib/format";
 import { getPostHogCorrelationHeaders as getPostHogHeaders } from "@/lib/posthog-client";
 import type { TiptapDoc } from "@/lib/tiptap-doc";
 
-export interface SavePostPayload {
+interface SavePostPayload {
   originalId?: string;
   id: string;
   title: string;
   date: string;
   summary: string;
-  contentDoc?: TiptapDoc;
-  blocks?: PostBlock[];
+  contentDoc: TiptapDoc;
   coverImage?: CoverImage | null;
   status: PostStatus;
   sendEmail?: boolean;
 }
 
-export type SaveRequestResult =
+type SaveRequestResult =
   | { kind: "ok"; post: WritingPost; posts: WritingPost[] }
   | { kind: "unauthorized" }
   | { kind: "error"; message: string };
 
-export type DeleteRequestResult =
+type DeleteRequestResult =
   | { kind: "ok"; posts: WritingPost[] }
   | { kind: "unauthorized" }
   | { kind: "error" };
 
-export type UploadMediaResult =
+type UploadMediaResult =
   | { kind: "ok"; url: string; path: string }
   | { kind: "unauthorized" }
   | { kind: "error"; message: string };

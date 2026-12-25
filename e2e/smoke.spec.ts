@@ -19,7 +19,7 @@ for (const route of ROUTES) {
       }
     });
 
-    const response = await page.goto(route.path, { waitUntil: "networkidle" });
+    const response = await page.goto(route.path);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       route.heading,
@@ -31,7 +31,7 @@ for (const route of ROUTES) {
 test("/studio shows GitHub sign-in gate when unauthenticated", async ({
   page,
 }) => {
-  await page.goto("/studio", { waitUntil: "networkidle" });
+  await page.goto("/studio");
   await expect(
     page.getByRole("button", { name: "Continue with GitHub" }),
   ).toBeVisible();

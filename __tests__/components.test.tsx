@@ -17,7 +17,7 @@ import PortfolioPage, {
 import { metadata as studioLayoutMetadata } from "@/app/studio/layout";
 import { metadata as studioMetadata } from "@/app/studio/page";
 import EmailPrompt from "@/components/EmailPrompt";
-import StudioAdmin from "@/components/StudioAdmin";
+import StudioAdmin from "@/components/studio/StudioAdmin";
 import { PreviewOverlay } from "@/components/studio/StudioModals";
 import NavigationTracker from "@/components/NavigationTracker";
 import PageLayout from "@/components/PageLayout";
@@ -31,6 +31,7 @@ import {
   recordNavigation,
   resetNavigation,
 } from "@/lib/navigation";
+import { blocksToTiptapDoc } from "@/lib/tiptap-doc";
 
 describe("SubscribeForm", () => {
   it("renders the end-of-post block with a labelled email field", () => {
@@ -65,6 +66,10 @@ describe("SubscribeForm", () => {
 });
 
 describe("Navigation history tracking", () => {
+  afterEach(() => {
+    resetNavigation();
+  });
+
   it("tracks the previous in-app pathname without affecting SSR", () => {
     resetNavigation();
 
@@ -82,8 +87,6 @@ describe("Navigation history tracking", () => {
     expect(getPreviousPath("/writing/sample")).toBe("/writing");
     recordNavigation("/writing/sample");
     expect(getPreviousPath("/writing/sample")).toBe("/writing");
-
-    resetNavigation();
   });
 });
 
@@ -169,7 +172,10 @@ describe("UI Components", () => {
           date="2026-11-11"
           summary="Short summary"
           status="draft"
-          blocks={[{ heading: "Intro" }, "First paragraph body."]}
+          contentDoc={blocksToTiptapDoc([
+            { heading: "Intro" },
+            "First paragraph body.",
+          ])}
           coverImage={null}
           onClose={() => {}}
         />,
