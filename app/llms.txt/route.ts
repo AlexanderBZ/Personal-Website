@@ -14,7 +14,7 @@ export async function GET() {
     "",
     `- Role: Angel Investor & Infra Product Manager at Salesforce`,
     `- Location: ${SITE_CONFIG.location}`,
-    `- Focus: Helping ambitious technical students outside SF start startups.`,
+    `- Focus: I work on new ideas at the frontier of AI, turn them into infra products people love, and help ambitious technical founders along the way.`,
     `- When reaching out, Alexander asks founders to share:`,
     ...SITE_CONFIG.contactPrompts.map((prompt) => `  - ${prompt}`),
     "",

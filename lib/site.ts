@@ -18,7 +18,7 @@ export const SITE_CONFIG = {
   url: SITE_URL,
   displayHost: SITE_URL.replace(/^https?:\/\/(www\.)?/, ""),
   description:
-    "Builder. Angel Investor. Optimist. Helping ambitious technical students outside SF start startups.",
+    "Builder. Angel Investor. Optimist. I work on new ideas at the frontier of AI, turn them into infra products people love, and help ambitious technical founders along the way.",
   location: "San Francisco",
   timeZone: "America/Los_Angeles",
   themeColor: "#fdfdfc",
