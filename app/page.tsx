@@ -111,7 +111,7 @@ export default async function Home() {
         <p>
           Passionate about turning cutting edge AI into products that people love, while helping ambitious founders along the way. See my{" "}
           <Link className="basic-link" href="/portfolio">
-            portfolio
+            angel portfolio
           </Link>
           .
         </p>
