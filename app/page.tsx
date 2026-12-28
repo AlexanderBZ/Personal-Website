@@ -109,9 +109,9 @@ export default async function Home() {
         </header>
         <p>Builder. Angel Investor. Optimist.</p>
         <p>
-          Passionate about turning cutting edge AI into products that people love, while helping ambitious founders along the way. See my{" "}
+          Passionate about turning cutting edge AI into products that people love, while helping ambitious founders along the way. See who I&apos;ve{" "}
           <Link className="basic-link" href="/portfolio">
-            angel portfolio
+            backed
           </Link>
           .
         </p>
