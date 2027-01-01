@@ -1,13 +1,13 @@
 # PostAside
 
-> Fixed left-hand aside containing `PostBackLink` and an optional sticky `PostToc`.
+> Fixed left-margin aside rendering the sticky `PostToc` on long-form writing pages.
 
 - **Import**: `import PostAside from "@/components/PostAside";`
 - **Source**: `components/PostAside.tsx`
 
 ## Usage
 
-Automatically rendered by `PageLayout`. Only use directly if building a custom layout outside `PageLayout`.
+Automatically rendered by `PageLayout` when `tocItems` is non-empty (returns `null` when empty). Only use directly if building a custom layout outside `PageLayout`.
 
 ## Props
 
@@ -17,7 +17,7 @@ Automatically rendered by `PageLayout`. Only use directly if building a custom l
 
 ## Do
 
-- Prefer passing `backHref`, `backLabel`, `tocTitle`, and `tocItems` to `PageLayout` instead of rendering `PostAside` directly.
+- Prefer passing `tocItems` to `PageLayout` instead of rendering `PostAside` directly.
 
 ## Don't
 
@@ -29,6 +29,6 @@ Automatically rendered by `PageLayout`. Only use directly if building a custom l
 import PostAside from "@/components/PostAside";
 
 export function CustomAside() {
-  return <PostAside backHref="/writing" backLabel="Writing" />;
+  return <PostAside items={[{ id: "intro", label: "Introduction" }]} />;
 }
 ```

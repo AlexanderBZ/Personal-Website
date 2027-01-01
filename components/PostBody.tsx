@@ -9,7 +9,9 @@ import {
 } from "@/lib/tiptap-doc";
 
 interface PostBodyProps {
+  /** Canonical TipTap JSON document to render. */
   doc: TiptapDoc;
+  /** Optional cover image displayed above the article body. */
   coverImage?: CoverImage | null;
   /** Suppress heading `id` attributes and anchor links (e.g., hidden print views). */
   omitHeadingIds?: boolean;

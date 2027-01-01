@@ -15,7 +15,7 @@ interface PageLayoutProps {
   backHref?: string;
   /** Custom back link label (defaults to `"Index"`). */
   backLabel?: string;
-  /** Enables blog-post typography, reading progress bar, and header title reveal. */
+  /** Enables blog-post typography and the `Esc` back shortcut in `SiteHeader`. */
   isPost?: boolean;
   /** Article body content rendered inside `<article>`. */
   children?: ReactNode;
@@ -25,7 +25,7 @@ interface PageLayoutProps {
 
 /**
  * Shared layout shell for subpages (`/writing`, `/portfolio`, `/writing/[id]`, 404).
- * Renders the sticky `<SiteHeader />`, optional left-margin `<PostAside />` TOC,
+ * Renders `<SiteHeader />`, optional left-margin `<PostAside />` TOC,
  * the `<article>` header/body, and trailing sections.
  */
 export default function PageLayout({

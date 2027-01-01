@@ -7,7 +7,7 @@
 
 ## Usage
 
-Render `SiteFooter` at the bottom of index/directory pages (`/` and `/writing`, or new directory pages) inside `PageLayout`'s `after` prop.
+Render `SiteFooter` at the bottom of `/` or top-level directory pages (inside `PageLayout`'s `after` prop on subpages).
 
 ## Props
 

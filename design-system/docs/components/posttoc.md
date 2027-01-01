@@ -21,7 +21,7 @@ Rendered automatically by `PostAside` / `PageLayout` when `tocItems` is non-empt
 
 ## Don't
 
-- Do not render `PostToc` directly on pages using `PageLayout` — pass `tocTitle` and `tocItems` to `PageLayout`.
+- Do not render `PostToc` directly on pages using `PageLayout` — pass `tocItems` to `PageLayout`.
 
 ## Example
 
@@ -29,11 +29,6 @@ Rendered automatically by `PostAside` / `PageLayout` when `tocItems` is non-empt
 import PostToc from "@/components/PostToc";
 
 export function TocExample() {
-  return (
-    <PostToc
-      title="Essay Title"
-      items={[{ id: "intro", label: "Introduction" }]}
-    />
-  );
+  return <PostToc items={[{ id: "intro", label: "Introduction" }]} />;
 }
 ```

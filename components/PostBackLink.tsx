@@ -27,9 +27,9 @@ const backArrowIcon = (
 );
 
 /**
- * Renders the left-aside back link. On SSR and direct visits it uses `href`/`label`
- * (e.g. `← Writing`). When the reader navigated here client-side from `/`, it
- * points back to `/` (`← Index`) instead.
+ * Renders the subpage top-bar back link inside `SiteHeader`. On SSR and direct
+ * visits it uses `href`/`label` (e.g. `← Writing`). When the reader navigated
+ * here client-side from `/`, it points back to `/` (`← Index`) instead.
  */
 export default function PostBackLink({ href, label }: PostBackLinkProps) {
   const pathname = usePathname();
