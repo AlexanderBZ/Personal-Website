@@ -23,10 +23,17 @@ import {
 
 const mockVerifySameOrigin = vi.fn();
 const mockIsAdminAuthenticated = vi.fn();
+const mockBlobPut = vi.fn();
+const mockBlobGet = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   verifySameOrigin: () => mockVerifySameOrigin(),
   isAdminAuthenticated: () => mockIsAdminAuthenticated(),
+}));
+
+vi.mock("@vercel/blob", () => ({
+  put: (...args: unknown[]) => mockBlobPut(...args),
+  get: (...args: unknown[]) => mockBlobGet(...args),
 }));
 
 import { GET as getMedia } from "@/app/api/media/[...path]/route";
@@ -39,8 +46,9 @@ describe("Studio blocks, modals, and media API", () => {
     vi.clearAllMocks();
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "studio-media-test-"));
     vi.stubEnv("LOCAL_MEDIA_DIR", tempDir);
-    vi.stubEnv("SUPABASE_URL", "");
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("BLOB_STORE_ID", "");
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+    vi.stubEnv("USE_LOCAL_BLOB", "");
     mockVerifySameOrigin.mockResolvedValue(true);
     mockIsAdminAuthenticated.mockResolvedValue(true);
   });
@@ -481,6 +489,72 @@ describe("Studio blocks, modals, and media API", () => {
       }),
     );
     expect(spoofedRes.status).toBe(400);
+  });
+
+  it("stores and serves studio media via private Vercel Blob when configured", async () => {
+    vi.stubEnv("BLOB_STORE_ID", "store_test");
+    const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2]);
+    const stored = new Map<string, Uint8Array>();
+
+    mockBlobPut.mockImplementation(
+      async (pathname: string, body: Buffer | Uint8Array) => {
+        stored.set(pathname, new Uint8Array(body));
+        return { url: `https://blob.vercel-storage.com/${pathname}`, pathname };
+      },
+    );
+    mockBlobGet.mockImplementation(async (pathname: string) => {
+      const bytes = stored.get(pathname);
+      if (!bytes) return null;
+      return {
+        statusCode: 200,
+        stream: new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes);
+            controller.close();
+          },
+        }),
+      };
+    });
+
+    const form = new FormData();
+    form.append("file", new File([pngBytes], "cover.png", { type: "image/png" }));
+
+    const uploadRes = await uploadMedia(
+      new Request("http://localhost:3000/api/studio/media", {
+        method: "POST",
+        body: form,
+      }),
+    );
+    expect(uploadRes.status).toBe(201);
+    const body = (await uploadRes.json()) as { url: string; path: string };
+    expect(mockBlobPut).toHaveBeenCalledWith(
+      body.path,
+      expect.any(Buffer),
+      expect.objectContaining({
+        access: "private",
+        contentType: "image/png",
+        addRandomSuffix: false,
+      }),
+    );
+
+    const mediaRes = await getMedia(
+      new Request(`http://localhost:3000${body.url}`),
+      { params: Promise.resolve({ path: body.path.split("/") }) },
+    );
+    expect(mediaRes.status).toBe(200);
+    expect(mediaRes.headers.get("content-type")).toBe("image/png");
+    expect(mockBlobGet).toHaveBeenCalledWith(body.path, { access: "private" });
+    expect(new Uint8Array(await mediaRes.arrayBuffer())).toEqual(pngBytes);
+
+    const missingRes = await getMedia(
+      new Request("http://localhost:3000/api/media/uploads/2026/12/missing.png"),
+      {
+        params: Promise.resolve({
+          path: ["uploads", "2026", "12", "missing.png"],
+        }),
+      },
+    );
+    expect(missingRes.status).toBe(404);
   });
 
   it("rejects unsafe image URLs and surfaces publish errors inside PublishModal", () => {
