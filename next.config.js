@@ -28,10 +28,15 @@ const adminNoCacheHeaders = [
     key: "Cache-Control",
     value: "no-store, max-age=0",
   },
+  {
+    key: "Cross-Origin-Resource-Policy",
+    value: "same-origin",
+  },
 ];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   outputFileTracingRoot: __dirname,
   // Required to support PostHog trailing slash API requests (handled by app/ingest/[...path]/route.ts)
   skipTrailingSlashRedirect: true,

@@ -143,7 +143,9 @@ describe("Security headers & CSP", () => {
       return nextConfig.headers!();
     }
 
-    it("sets global security headers on all routes", async () => {
+    it("sets global security headers on all routes and disables X-Powered-By", async () => {
+      expect(nextConfig.poweredByHeader).toBe(false);
+
       const headerRules = await getHeaderRules();
       const globalRule = headerRules.find((r) => r.source === "/(.*)");
       expect(globalRule).toBeDefined();
@@ -185,7 +187,7 @@ describe("Security headers & CSP", () => {
       expect(csp).toContain("form-action 'self'");
     });
 
-    it("sets noindex and no-store cache headers on /studio and auth/studio API routes", async () => {
+    it("sets noindex, no-store, and same-origin CORP headers on /studio and auth/studio API routes", async () => {
       const headerRules = await getHeaderRules();
       const protectedSources = [
         "/studio",
@@ -200,6 +202,7 @@ describe("Security headers & CSP", () => {
         const map = new Map(rule!.headers.map((h) => [h.key, h.value]));
         expect(map.get("X-Robots-Tag")).toBe("noindex, nofollow, noarchive");
         expect(map.get("Cache-Control")).toBe("no-store, max-age=0");
+        expect(map.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
       }
     });
   });
