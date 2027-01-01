@@ -41,7 +41,14 @@ function wrapWithMark(
     case "strike":
       return <s key={key}>{content}</s>;
     case "code":
-      return <code key={key}>{content}</code>;
+      return (
+        <code
+          key={key}
+          className="rounded bg-hover px-1.5 py-0.5 text-ds-sm shadow-hairline"
+        >
+          {content}
+        </code>
+      );
     case "link": {
       const href =
         typeof mark.attrs?.href === "string" ? mark.attrs.href.trim() : "";
