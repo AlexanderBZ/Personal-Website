@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Agent notes for `alexanderzwerner.com`: Next.js 16 App Router, React 19, TypeScript, Vercel Blob posts, Resend email, PostHog, Vercel BotID. Human docs: [README.md](README.md).
+Agent notes for `alexanderzwerner.com`: Next.js 16 App Router, React 19, TypeScript, Vercel Blob posts & media, Resend email, PostHog, Vercel BotID. Human docs: [README.md](README.md).
 
 ## Commands (npm, Node 22+)
 
@@ -33,15 +33,15 @@ Read the skill for your task before starting UI work:
 - `components/`: public DS (`PageLayout`, `SiteHeader`, `SectionList`, `SiteFooter`, `EmailPrompt`, `SubscribeForm`, `PostActions`, `PostAside`, `PostBackLink`, `PostBody`, `PostToc`, `LocalTime`), `NavigationTracker`, and `studio/` (`StudioAdmin` + editor/modals/hooks).
 - `lib/`: `posts.ts`, `tiptap-doc.ts`, `inline-format.ts`, `media.ts`, `auth.ts` / `auth-client.ts`, `resend.ts`, `rate-limit.ts`, `format.ts`, `site.ts`, `portfolio.ts`, `navigation.ts`, `posthog-*.ts`.
 - `design-system/` + `scripts/ds/`: DS single source of truth, generated docs (`design-system/docs/llms.txt`), and CLI/checker.
-- `__tests__/`, `e2e/`, `next.config.js` (static CSP), `proxy.ts` (nonce CSP for `/studio`), `instrumentation-client.ts` (BotID + PostHog), `assets/fonts/` (TTF for `next/og`).
+- `__tests__/`, `e2e/`, `next.config.js` (static CSP & security headers), `proxy.ts` (trailing-slash redirects + nonce CSP for `/studio`), `instrumentation-client.ts` (BotID + PostHog), `assets/fonts/` (TTF for `next/og`).
 
 ## Rules & boundaries
 
 - New public pages: use `PageLayout` + `createPageMetadata()` from `lib/site.ts`.
 - Post mutations: revalidate `POSTS_CACHE_TAG`, `/`, `/writing`, `/writing/<id>` (+ `/opengraph-image`, and old ids on rename/delete), `/feed.xml`, `/sitemap.xml`, `/llms.txt`.
-- Mutating `/api/studio/*` routes keep `verifySameOrigin()` + `isAdminAuthenticated()` before parsing; `POST /api/subscribe` keeps `verifySameOrigin()` + `checkBotId()`.
+- Mutating `/api/studio/*` routes keep `verifySameOrigin()` + `isAdminAuthenticated()` before parsing; `/api/subscribe` (+ `POST /confirm`) keeps `verifySameOrigin()`, `checkBotId()`, and rate limits; `/ingest` keeps origin/path allowlists + rate limits.
 - PostHog stays off on localhost unless `NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL=true`. New env vars go in `.env.example`.
-- ✅ **Always**: run lint + tests + `ds check`; add tests for auth/API changes. ⚠️ **Ask first**: new dependencies, auth/session changes, `next.config.js` headers. 🚫 **Never**: commit secrets/`.env.local` or weaken CSRF/session/BotID/allowlist checks.
+- ✅ **Always**: run lint + tests + `ds check`; add tests for auth/API changes. ⚠️ **Ask first**: new dependencies, auth/session changes, `next.config.js` headers. 🚫 **Never**: commit secrets/`.env.local` or weaken CSRF/session/BotID/allowlist/rate-limit checks.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

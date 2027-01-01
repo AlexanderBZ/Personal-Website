@@ -24,7 +24,7 @@ Static checks catch raw colors, arbitrary pixel classes, bad imports, and missin
 2. **Right component for the job**:
    - Lists of items/links use `SectionList` (not custom card grids or manual `<ul>` flex rows).
    - Newsletter signup uses `SubscribeForm` (`variant="block"` at the end of essays/newsletter pages; `variant="inline"` in compact footers).
-   - Directory/index pages end with `SiteFooter`; essay pages end with `<SubscribeForm variant="block" />` (not both).
+   - Homepage/directory pages can end with `SiteFooter`; essay pages end with `<PostActions />` + `<SubscribeForm variant="block" />` (not `SiteFooter`).
    - Inline links inside `.article` paragraphs use `className="basic-link"`.
 3. **External links**: Every off-site `<a target="_blank">` includes `rel="noopener noreferrer"`, and `SectionListItem` external links set `external: true`.
 4. **Dates & time**: Use `<time dateTime={iso}>` (or `SectionListItem.dateTime`) for dates; never call `new Date()` in SSR or initial client render.

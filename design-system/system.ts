@@ -123,11 +123,11 @@ export const TOKEN_METADATA: Record<string, Omit<TokenMeta, "name">> = {
   },
   "--hairline": {
     category: "color",
-    usage: "1px horizontal dividers between list rows, borders, and sticky header.",
+    usage: "1px horizontal dividers between list rows and subtle hairline borders/shadows.",
   },
   "--divider-color": {
     category: "color",
-    usage: "Short 50px editorial divider rule above the home page footer.",
+    usage: "Short 50px editorial divider rule above `SiteFooter` and horizontal rules/code blocks in `PostBody`.",
   },
   "--underline": {
     category: "color",
@@ -211,17 +211,17 @@ export const COMPONENTS: ComponentSpec[] = [
     summary:
       "Shared layout shell for all public subpages (/writing, /writing/[id], /portfolio, 404, error).",
     usage:
-      "Wrap every public subpage (everything except `/` and `/studio`) in `PageLayout`. It renders the left-hand `PostAside` back navigation and optional sticky TOC, the `<article className=\"article\">` header (`<h1>` + optional `meta`) and body (`children`), and trailing sections (`after`).",
+      "Wrap every public subpage (everything except `/` and `/studio`) in `PageLayout`. It renders the top `SiteHeader` back navigation, the optional left-margin `PostAside` sticky TOC, the `<article className=\"article\">` header (`<h1>` + optional `preTitle`/`meta`) and body (`children`), and trailing sections (`after`).",
     dos: [
       "Use `PageLayout` as the top-level wrapper for every new public subpage.",
       "Pair every public page with `createPageMetadata()` from `@/lib/site`.",
       "Place trailing `<SectionList />`, `<SubscribeForm variant=\"block\" />`, or `<SiteFooter />` in the `after` prop.",
-      "Pass `tocTitle` and `tocItems` on long-form essay pages so readers get the sticky left TOC.",
+      "Pass `tocItems` on long-form essay pages so readers get the sticky left TOC.",
     ],
     donts: [
       "Do not render a second `<h1>` inside `children` — `PageLayout` renders `<h1>{title}</h1>`.",
       "Do not wrap `PageLayout` in `.site-container` — `app/layout.tsx` already provides it.",
-      "Do not render `<PostAside />` manually when using `PageLayout`.",
+      "Do not render `<SiteHeader />` or `<PostAside />` manually when using `PageLayout`.",
     ],
     example: `import PageLayout from "@/components/PageLayout";
 import SectionList from "@/components/SectionList";
@@ -231,7 +231,7 @@ export default function ExamplePage() {
   return (
     <PageLayout
       title="Reading List"
-      meta={<span className="article-meta">Updated 2026</span>}
+      meta={<p className="text-ds-base text-muted">Updated 2026</p>}
       after={
         <>
           <SectionList title="Books" items={items} />
@@ -285,7 +285,7 @@ export function ReadingSection() {
     summary:
       "Minimal site footer with San Francisco local time (`LocalTime`) and an expanding inline subscribe link.",
     usage:
-      "Render `SiteFooter` at the bottom of index/directory pages (`/` and `/writing`, or new directory pages) inside `PageLayout`'s `after` prop.",
+      "Render `SiteFooter` at the bottom of `/` or top-level directory pages (inside `PageLayout`'s `after` prop on subpages).",
     dos: [
       "Use `SiteFooter` on top-level index or directory pages.",
       "Place `SiteFooter` inside `PageLayout`'s `after` slot on subpages.",
@@ -327,11 +327,11 @@ export function PostSubscribe() {
     sourcePath: "components/PostAside.tsx",
     importPath: "@/components/PostAside",
     summary:
-      "Fixed left-hand aside containing `PostBackLink` and an optional sticky `PostToc`.",
+      "Fixed left-margin aside rendering the sticky `PostToc` on long-form writing pages.",
     usage:
-      "Automatically rendered by `PageLayout`. Only use directly if building a custom layout outside `PageLayout`.",
+      "Automatically rendered by `PageLayout` when `tocItems` is non-empty (returns `null` when empty). Only use directly if building a custom layout outside `PageLayout`.",
     dos: [
-      "Prefer passing `backHref`, `backLabel`, `tocTitle`, and `tocItems` to `PageLayout` instead of rendering `PostAside` directly.",
+      "Prefer passing `tocItems` to `PageLayout` instead of rendering `PostAside` directly.",
     ],
     donts: [
       "Do not render `PostAside` inside a page that already uses `PageLayout`.",
@@ -339,7 +339,7 @@ export function PostSubscribe() {
     example: `import PostAside from "@/components/PostAside";
 
 export function CustomAside() {
-  return <PostAside backHref="/writing" backLabel="Writing" />;
+  return <PostAside items={[{ id: "intro", label: "Introduction" }]} />;
 }`,
   },
   {
@@ -349,7 +349,7 @@ export function CustomAside() {
     summary:
       "Context-aware back link that adapts to `← Index` when the visitor navigated client-side from `/`.",
     usage:
-      "Rendered inside `PostAside` (and therefore `PageLayout`). Preserves SSR defaults for crawlers and direct visits.",
+      "Rendered inside `SiteHeader` (and therefore `PageLayout`). Preserves SSR defaults for crawlers and direct visits.",
     dos: [
       "Provide a sensible SSR fallback `href` and `label` (e.g. `href=\"/writing\" label=\"Writing\"`).",
     ],
@@ -360,6 +360,27 @@ export function CustomAside() {
 
 export function BackExample() {
   return <PostBackLink href="/writing" label="Writing" />;
+}`,
+  },
+  {
+    name: "PostBody",
+    sourcePath: "components/PostBody.tsx",
+    importPath: "@/components/PostBody",
+    summary:
+      "Canonical TipTap JSON article renderer for `/writing/[id]` and studio previews.",
+    usage:
+      "Render inside `PageLayout` `children` on `/writing/[id]` (and inside studio preview modals) to display cover images, headings with anchor links, prose, inline code, quotes, lists, images, code blocks, and dividers.",
+    dos: [
+      "Pass the canonical `TiptapDoc` from `getPostTiptapDoc(post)` and optional `coverImage`.",
+      "Set `omitHeadingIds` when rendering a duplicate/hidden print copy so heading IDs stay unique on the page.",
+    ],
+    donts: [
+      "Do not render raw HTML with `dangerouslySetInnerHTML` for post bodies — always use `PostBody` so URLs and marks stay sanitized.",
+    ],
+    example: `import PostBody from "@/components/PostBody";
+
+export function ArticleContent({ doc, coverImage }) {
+  return <PostBody doc={doc} coverImage={coverImage} />;
 }`,
   },
   {
@@ -374,17 +395,12 @@ export function BackExample() {
       "Ensure every `PostSection` `id` matches a rendered `<h2 id={...}>` in the article body.",
     ],
     donts: [
-      "Do not render `PostToc` directly on pages using `PageLayout` — pass `tocTitle` and `tocItems` to `PageLayout`.",
+      "Do not render `PostToc` directly on pages using `PageLayout` — pass `tocItems` to `PageLayout`.",
     ],
     example: `import PostToc from "@/components/PostToc";
 
 export function TocExample() {
-  return (
-    <PostToc
-      title="Essay Title"
-      items={[{ id: "intro", label: "Introduction" }]}
-    />
-  );
+  return <PostToc items={[{ id: "intro", label: "Introduction" }]} />;
 }`,
   },
   {
@@ -414,12 +430,12 @@ export function TimeBadge() {
     summary:
       "Top bar for subpages with `PostBackLink` and `Esc` back shortcut on post pages.",
     usage:
-      "Rendered automatically by `PageLayout`. On post pages (`isPost`), adds a 2px reading progress bar, scroll-revealed post title, copy-link button, and `Esc` back shortcut.",
+      "Rendered automatically by `PageLayout`. Renders `PostBackLink`, and on post pages (`isPost`), enables the `Esc` keyboard shortcut back to the parent index.",
     dos: [
-      "Use `PageLayout` props (`backHref`, `backLabel`, `isPost`, `title`) instead of rendering `SiteHeader` manually.",
+      "Use `PageLayout` props (`backHref`, `backLabel`, `isPost`) instead of rendering `SiteHeader` manually.",
     ],
     donts: [
-      "Do not render `SiteHeader` on the homepage (`/`), which uses `.top-row`.",
+      "Do not render `SiteHeader` on the homepage (`/`), which uses its own top mark row.",
     ],
     example: `import SiteHeader from "@/components/SiteHeader";
 
@@ -432,7 +448,7 @@ export function SubpageHeader() {
     sourcePath: "components/EmailPrompt.tsx",
     importPath: "@/components/EmailPrompt",
     summary:
-      "Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with a direct `mailto:` link.",
+      "Homepage contact line (`email`, `LinkedIn`, `GitHub`, and `X`) with a direct `mailto:` link.",
     usage:
       "Rendered inside the homepage intro article (`app/page.tsx`).",
     dos: [
@@ -482,32 +498,29 @@ export const CSS_PRIMITIVES: CssPrimitiveSpec[] = [
   },
   {
     className: "section-heading",
-    summary: "Full-width hairline rule with a muted section label sitting over it.",
+    summary: "Marker class on essay `<h2>` section headings linked to `PostToc` anchors.",
     usage:
-      "Use inside `<article className=\"article\">` to divide long-form sections (matching `PostToc` anchors).",
-    example: `<div className="section-heading">
-  <hr />
-  <h2 id="notes">
-    <span>Notes</span>
-  </h2>
-</div>`,
+      "Applied by `PostBody` to `<h2 id=\"...\" className=\"section-heading ...\">` inside `<article className=\"article article-post\">` so headings pair cleanly with `PostToc` anchors.",
+    example: `<h2 id="notes" className="section-heading text-ds-h2 font-medium text-ink scroll-mt-[5.5rem]">
+  Notes
+</h2>`,
   },
   {
     className: "article",
-    summary: "Editorial prose container styled for `header`, `h1`, `time`, `.article-meta`, and `p`.",
+    summary: "Editorial prose container styling direct-child `<p>` spacing and typography (plus `.article-post` on essay pages).",
     usage:
       "Rendered automatically by `PageLayout`. Only used directly on the homepage (`app/page.tsx`).",
     example: `<article className="article">
   <header>
     <h1>Title</h1>
-    <span className="article-meta">Subtitle</span>
+    <p className="text-ds-base text-muted">Subtitle</p>
   </header>
   <p>Body paragraph.</p>
 </article>`,
   },
   {
     className: "site-container",
-    summary: "Centered 36.375rem reading column with a fixed soft top fade.",
+    summary: "Centered 600px (`--w`) reading column wrapper.",
     usage:
       "Rendered once in `app/layout.tsx`. Never add a second `.site-container` in pages or components.",
     example: `// Provided automatically by app/layout.tsx`,
@@ -552,8 +565,8 @@ export const NOT_EXPORTED: NotExportedEntry[] = [
   },
   {
     name: "Navbar",
-    replacement: "PostAside",
-    reason: "No top navbar exists; navigation uses `PostAside` / `PostBackLink` via `PageLayout`.",
+    replacement: "SiteHeader",
+    reason: "No global site navbar exists; subpages use `SiteHeader` (with `PostBackLink`) via `PageLayout`.",
   },
   {
     name: "Footer",

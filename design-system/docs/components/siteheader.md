@@ -7,7 +7,7 @@
 
 ## Usage
 
-Rendered automatically by `PageLayout`. On post pages (`isPost`), adds a 2px reading progress bar, scroll-revealed post title, copy-link button, and `Esc` back shortcut.
+Rendered automatically by `PageLayout`. Renders `PostBackLink`, and on post pages (`isPost`), enables the `Esc` keyboard shortcut back to the parent index.
 
 ## Props
 
@@ -19,11 +19,11 @@ Rendered automatically by `PageLayout`. On post pages (`isPost`), adds a 2px rea
 
 ## Do
 
-- Use `PageLayout` props (`backHref`, `backLabel`, `isPost`, `title`) instead of rendering `SiteHeader` manually.
+- Use `PageLayout` props (`backHref`, `backLabel`, `isPost`) instead of rendering `SiteHeader` manually.
 
 ## Don't
 
-- Do not render `SiteHeader` on the homepage (`/`), which uses `.top-row`.
+- Do not render `SiteHeader` on the homepage (`/`), which uses its own top mark row.
 
 ## Example
 

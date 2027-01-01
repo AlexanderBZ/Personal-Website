@@ -17,8 +17,9 @@ Match your task to the right command first so you load only the docs you need:
 | Listing links, essays, books, or investments | `npm run ds -- docs get SectionList` |
 | Adding an email newsletter signup | `npm run ds -- docs get SubscribeForm` |
 | Adding the site footer (time + inline subscribe) | `npm run ds -- docs get SiteFooter` |
+| Rendering TipTap post content & cover image | `npm run ds -- docs get PostBody` |
 | Adding inline underlined links or inline action buttons | `npm run ds -- docs get basic-link` |
-| Adding long-form section dividers + TOC anchors | `npm run ds -- docs get section-heading` |
+| Adding long-form section headings + TOC anchors | `npm run ds -- docs get section-heading` |
 | Choosing colors or typography tokens | `npm run ds -- tokens list` |
 | Checking what exists (and what does not) | `npm run ds -- exports` |
 | Searching by concept (e.g. `footer`, `hairline`, `time`) | `npm run ds -- docs search <query>` |

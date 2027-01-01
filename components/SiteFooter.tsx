@@ -3,7 +3,7 @@ import SubscribeForm from "@/components/SubscribeForm";
 
 /**
  * Shared minimal site footer with live local time and expanding
- * "Subscribe by Email" prompt. Used on index pages (`/` and `/writing`).
+ * "Subscribe by Email" prompt. Used on `/` and top-level directory pages.
  */
 export default function SiteFooter() {
   return (

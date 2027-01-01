@@ -1,6 +1,6 @@
 # EmailPrompt
 
-> Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with a direct `mailto:` link.
+> Homepage contact line (`email`, `LinkedIn`, `GitHub`, and `X`) with a direct `mailto:` link.
 
 - **Import**: `import EmailPrompt from "@/components/EmailPrompt";`
 - **Source**: `components/EmailPrompt.tsx`

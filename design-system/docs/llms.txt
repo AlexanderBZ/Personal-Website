@@ -13,19 +13,20 @@
 - [SectionList](components/sectionlist.md): Hairline-headed vertical list with left-aligned titles and right-aligned muted metadata or dates.
 - [SiteFooter](components/sitefooter.md): Minimal site footer with San Francisco local time (`LocalTime`) and an expanding inline subscribe link.
 - [SubscribeForm](components/subscribeform.md): Newsletter signup UI backed by `POST /api/subscribe` (Resend + BotID) in `block` or `inline` variants.
-- [PostAside](components/postaside.md): Fixed left-hand aside containing `PostBackLink` and an optional sticky `PostToc`.
+- [PostAside](components/postaside.md): Fixed left-margin aside rendering the sticky `PostToc` on long-form writing pages.
 - [PostBackLink](components/postbacklink.md): Context-aware back link that adapts to `← Index` when the visitor navigated client-side from `/`.
+- [PostBody](components/postbody.md): Canonical TipTap JSON article renderer for `/writing/[id]` and studio previews.
 - [PostToc](components/posttoc.md): Scroll-tracking sticky table of contents for long-form writing pages.
 - [LocalTime](components/localtime.md): Client-rendered San Francisco local time with the Golden Gate Bridge SVG mark.
 - [SiteHeader](components/siteheader.md): Top bar for subpages with `PostBackLink` and `Esc` back shortcut on post pages.
-- [EmailPrompt](components/emailprompt.md): Homepage contact line (`LinkedIn`, `GitHub`, `X`, or `email`) with a direct `mailto:` link.
+- [EmailPrompt](components/emailprompt.md): Homepage contact line (`email`, `LinkedIn`, `GitHub`, and `X`) with a direct `mailto:` link.
 - [PostActions](components/postactions.md): End-of-post `Share on X` and `Copy link` pill buttons with toast confirmation.
 
 ## Exports
 
 This is the complete list of public UI components and primitives in this design system.
 
-- Components: `PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostToc`, `LocalTime`, `SiteHeader`, `EmailPrompt`, `PostActions`
+- Components: `PageLayout`, `SectionList`, `SiteFooter`, `SubscribeForm`, `PostAside`, `PostBackLink`, `PostBody`, `PostToc`, `LocalTime`, `SiteHeader`, `EmailPrompt`, `PostActions`
 - Types: `SectionListItem`
 - CSS primitives: `.basic-link`, `.section-heading`, `.article`, `.site-container`
 
@@ -38,7 +39,7 @@ This is the complete list of public UI components and primitives in this design 
 - `Grid` does not exist. Use `SectionList`. Single-column editorial layout; use `SectionList` for collections.
 - `Card` does not exist. Use `SectionList`. No boxed cards in this design system; use hairlines and `SectionList`.
 - `Header` does not exist. Use `PageLayout`. Page headers (`<header><h1>...</h1></header>`) are rendered by `PageLayout`.
-- `Navbar` does not exist. Use `PostAside`. No top navbar exists; navigation uses `PostAside` / `PostBackLink` via `PageLayout`.
+- `Navbar` does not exist. Use `SiteHeader`. No global site navbar exists; subpages use `SiteHeader` (with `PostBackLink`) via `PageLayout`.
 - `Footer` does not exist. Use `SiteFooter`. Use `SiteFooter`.
 - `Button` does not exist. Use `basic-link`. No generic button component on public pages; use `<button className="basic-link">` for inline actions or `SubscribeForm` for newsletter signup.
 - `TextField` does not exist. Use `SubscribeForm`. No generic form kit on public pages; use `SubscribeForm` for email capture.

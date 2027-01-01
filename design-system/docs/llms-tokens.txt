@@ -14,8 +14,8 @@
 | `--body-color-hover` | color | `rgba(22, 21, 20, 0.85)` | Hover ink color for subtle navigation controls (back link, interactive labels). |
 | `--muted` | color | `#6b6865` | Secondary metadata, timestamps, subtle labels, and inactive links. |
 | `--muted-subtle` | color | `#9e9a95` | Tertiary/quiet ink color for placeholders, anchor hashes, and subtle hints. |
-| `--hairline` | color | `rgba(22, 21, 20, 0.09)` | 1px horizontal dividers between list rows, borders, and sticky header. |
-| `--divider-color` | color | `rgba(22, 21, 20, 0.09)` | Short 50px editorial divider rule above the home page footer. |
+| `--hairline` | color | `rgba(22, 21, 20, 0.09)` | 1px horizontal dividers between list rows and subtle hairline borders/shadows. |
+| `--divider-color` | color | `rgba(22, 21, 20, 0.09)` | Short 50px editorial divider rule above `SiteFooter` and horizontal rules/code blocks in `PostBody`. |
 | `--underline` | color | `rgba(22, 21, 20, 0.22)` | Default hairline underline for `.basic-link` and inline triggers. |
 | `--underline-hover` | color | `rgba(22, 21, 20, 0.85)` | Darkened underline color on hover or expanded trigger state. |
 | `--hover` | color | `rgba(22, 21, 20, 0.04)` | Subtle surface tint on button/icon hover states. |
@@ -51,22 +51,19 @@ Apply `className="basic-link"` to inline `<Link>`, `<a>`, or inline `<button typ
 
 ### `.section-heading`
 
-Full-width hairline rule with a muted section label sitting over it.
+Marker class on essay `<h2>` section headings linked to `PostToc` anchors.
 
-Use inside `<article className="article">` to divide long-form sections (matching `PostToc` anchors).
+Applied by `PostBody` to `<h2 id="..." className="section-heading ...">` inside `<article className="article article-post">` so headings pair cleanly with `PostToc` anchors.
 
 ```tsx
-<div className="section-heading">
-  <hr />
-  <h2 id="notes">
-    <span>Notes</span>
-  </h2>
-</div>
+<h2 id="notes" className="section-heading text-ds-h2 font-medium text-ink scroll-mt-[5.5rem]">
+  Notes
+</h2>
 ```
 
 ### `.article`
 
-Editorial prose container styled for `header`, `h1`, `time`, `.article-meta`, and `p`.
+Editorial prose container styling direct-child `<p>` spacing and typography (plus `.article-post` on essay pages).
 
 Rendered automatically by `PageLayout`. Only used directly on the homepage (`app/page.tsx`).
 
@@ -74,7 +71,7 @@ Rendered automatically by `PageLayout`. Only used directly on the homepage (`app
 <article className="article">
   <header>
     <h1>Title</h1>
-    <span className="article-meta">Subtitle</span>
+    <p className="text-ds-base text-muted">Subtitle</p>
   </header>
   <p>Body paragraph.</p>
 </article>
@@ -82,7 +79,7 @@ Rendered automatically by `PageLayout`. Only used directly on the homepage (`app
 
 ### `.site-container`
 
-Centered 36.375rem reading column with a fixed soft top fade.
+Centered 600px (`--w`) reading column wrapper.
 
 Rendered once in `app/layout.tsx`. Never add a second `.site-container` in pages or components.
 

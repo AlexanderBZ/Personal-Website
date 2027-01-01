@@ -7,7 +7,7 @@
 
 ## Usage
 
-Rendered inside `PostAside` (and therefore `PageLayout`). Preserves SSR defaults for crawlers and direct visits.
+Rendered inside `SiteHeader` (and therefore `PageLayout`). Preserves SSR defaults for crawlers and direct visits.
 
 ## Props
 
