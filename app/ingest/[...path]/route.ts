@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 
 const ALLOWED_POSTHOG_HOSTS = new Set(["us.i.posthog.com", "eu.i.posthog.com"]);
 const ALLOWED_API_PATHS = new Set([
@@ -14,6 +15,11 @@ const ALLOWED_API_PATHS = new Set([
 ]);
 const MAX_PROXY_BODY_BYTES = 1024 * 1024; // 1 MB
 const UPSTREAM_TIMEOUT_MS = 5_000;
+
+const ingestRateLimiter = createRateLimiter({
+  maxRequests: 120,
+  windowMs: 60 * 1000, // 1 minute
+});
 
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
@@ -227,6 +233,17 @@ function buildProxyResponse(
 async function proxyToPostHog(request: Request): Promise<Response> {
   if (!isAllowedProxyOrigin(request)) {
     return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
+  const rateLimit = ingestRateLimiter.check(getClientIp(request));
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      },
+    );
   }
 
   const upstream = buildUpstreamUrl(request);

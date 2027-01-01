@@ -1,4 +1,5 @@
 import { verifySameOrigin } from "@/lib/auth";
+import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 import {
   SubscribeConfigError,
   subscribeEmail,
@@ -7,6 +8,11 @@ import {
 import { SITE_CONFIG } from "@/lib/site";
 
 const MAX_CONFIRM_BODY_BYTES = 4096;
+
+const confirmRateLimiter = createRateLimiter({
+  maxRequests: 10,
+  windowMs: 10 * 60 * 1000, // 10 minutes
+});
 
 function escapeHtml(value: string): string {
   return value
@@ -22,6 +28,7 @@ function htmlResponse(
   title: string,
   message: string,
   actionHtml: string,
+  extraHeaders?: Record<string, string>,
 ): Response {
   const safeTitle = escapeHtml(title);
   const safeSiteName = escapeHtml(SITE_CONFIG.name);
@@ -52,12 +59,23 @@ function htmlResponse(
       "Referrer-Policy": "no-referrer",
       "Content-Security-Policy":
         "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      ...extraHeaders,
     },
   });
 }
 
 function linkAction(href: string, label: string): string {
   return `<a href="${escapeHtml(href)}" style="color:#161514;text-decoration:underline;text-underline-offset:3px;">${escapeHtml(label)}</a>`;
+}
+
+function rateLimitExceededResponse(retryAfterSeconds: number): Response {
+  return htmlResponse(
+    429,
+    "Too many requests",
+    "You’ve made too many confirmation attempts. Please wait a few minutes and try again.",
+    linkAction("/", "Return to site"),
+    { "Retry-After": String(retryAfterSeconds) },
+  );
 }
 
 async function readBoundedFormText(
@@ -105,6 +123,11 @@ async function readBoundedFormText(
  * and prefetchers cannot auto-confirm a subscription via GET.
  */
 export async function GET(request: Request) {
+  const rateLimit = confirmRateLimiter.check(getClientIp(request));
+  if (!rateLimit.allowed) {
+    return rateLimitExceededResponse(rateLimit.retryAfterSeconds);
+  }
+
   const url = new URL(request.url);
   const token = url.searchParams.get("token");
   const email = verifySubscribeToken(token);
@@ -139,6 +162,11 @@ export async function POST(request: Request) {
       "This confirmation request could not be verified. Please open the link from your email again.",
       linkAction("/", "Return to site"),
     );
+  }
+
+  const rateLimit = confirmRateLimiter.check(getClientIp(request));
+  if (!rateLimit.allowed) {
+    return rateLimitExceededResponse(rateLimit.retryAfterSeconds);
   }
 
   const bodyResult = await readBoundedFormText(request);

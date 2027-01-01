@@ -274,4 +274,33 @@ describe("/ingest/[...path] PostHog proxy", () => {
     );
     expect(errorRes.status).toBe(502);
   });
+
+  it("enforces per-IP rate limiting with 429 and Retry-After", async () => {
+    fetchMock.mockImplementation(
+      async () =>
+        new Response("ok", {
+          status: 200,
+          headers: { "content-type": "application/javascript" },
+        }),
+    );
+
+    const ip = "203.0.113.42";
+    for (let i = 0; i < 120; i += 1) {
+      const res = await GET(
+        new Request("https://www.alexanderzwerner.com/ingest/static/array.js", {
+          headers: { "x-real-ip": ip },
+        }),
+      );
+      expect(res.status).toBe(200);
+    }
+
+    const blocked = await GET(
+      new Request("https://www.alexanderzwerner.com/ingest/static/array.js", {
+        headers: { "x-real-ip": ip },
+      }),
+    );
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(fetchMock).toHaveBeenCalledTimes(120);
+  });
 });

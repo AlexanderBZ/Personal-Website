@@ -391,6 +391,26 @@ describe("GET/POST /api/subscribe/confirm (double opt-in verification)", () => {
     expect(invalidPostRes.status).toBe(400);
     expect(mockCreateContact).not.toHaveBeenCalled();
   });
+
+  it("enforces per-IP rate limiting on /api/subscribe/confirm with 429 and Retry-After", async () => {
+    const sharedIp = nextTestIp();
+    for (let i = 0; i < 10; i += 1) {
+      const res = await confirmGet(
+        new Request("http://localhost:3000/api/subscribe/confirm?token=invalid.sig", {
+          headers: { "x-real-ip": sharedIp },
+        }),
+      );
+      expect(res.status).toBe(400);
+    }
+
+    const blocked = await confirmGet(
+      new Request("http://localhost:3000/api/subscribe/confirm?token=invalid.sig", {
+        headers: { "x-real-ip": sharedIp },
+      }),
+    );
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
 });
 
 describe("broadcastNewPost", () => {

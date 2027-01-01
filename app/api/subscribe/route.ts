@@ -1,7 +1,7 @@
 import { checkBotId } from "botid/server";
 import { NextResponse } from "next/server";
 import { verifySameOrigin } from "@/lib/auth";
-import { createRateLimiter } from "@/lib/rate-limit";
+import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 import {
   normalizeEmail,
   requestSubscriptionConfirmation,
@@ -19,29 +19,6 @@ const subscribeEmailRateLimiter = createRateLimiter({
   maxRequests: 2,
   windowMs: 10 * 60 * 1000, // 10 minutes
 });
-
-function getClientIp(request: Request): string {
-  const trustProxyHeaders =
-    Boolean(process.env.VERCEL) || process.env.NODE_ENV !== "production";
-  if (!trustProxyHeaders) {
-    return "unknown";
-  }
-
-  const vercelForwarded = request.headers
-    .get("x-vercel-forwarded-for")
-    ?.split(",")[0]
-    ?.trim();
-  if (vercelForwarded) return vercelForwarded;
-
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const firstForwarded = forwardedFor?.split(",")[0]?.trim();
-  if (firstForwarded) return firstForwarded;
-
-  return "unknown";
-}
 
 async function readBoundedText(
   request: Request,
