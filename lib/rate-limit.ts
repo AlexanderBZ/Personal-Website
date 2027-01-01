@@ -66,3 +66,31 @@ export function createRateLimiter(options: RateLimitOptions) {
     },
   };
 }
+
+/**
+ * Extracts the client IP from trusted proxy headers on Vercel (or in local
+ * dev/test). Falls back to `"unknown"` in non-Vercel production environments
+ * where forwarded headers may be spoofable.
+ */
+export function getClientIp(request: Request): string {
+  const trustProxyHeaders =
+    Boolean(process.env.VERCEL) || process.env.NODE_ENV !== "production";
+  if (!trustProxyHeaders) {
+    return "unknown";
+  }
+
+  const vercelForwarded = request.headers
+    .get("x-vercel-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
+  if (vercelForwarded) return vercelForwarded;
+
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  const firstForwarded = forwardedFor?.split(",")[0]?.trim();
+  if (firstForwarded) return firstForwarded;
+
+  return "unknown";
+}

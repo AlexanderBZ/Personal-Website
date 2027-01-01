@@ -2,16 +2,22 @@ import { NextResponse } from "next/server";
 import { readStudioMedia } from "@/lib/media";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ path: string[] }> },
 ) {
+  const incomingUrl = new URL(request.url);
+  if (incomingUrl.search) {
+    incomingUrl.search = "";
+    return NextResponse.redirect(incomingUrl, 308);
+  }
+
   const { path: segments } = await context.params;
   const media = await readStudioMedia(segments);
   if (!media) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  return new NextResponse(Buffer.from(media.bytes), {
+  return new NextResponse(media.stream, {
     status: 200,
     headers: {
       "Content-Type": media.contentType,

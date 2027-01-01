@@ -436,8 +436,7 @@ export function normalizeEmail(raw: unknown): string | null {
 function getSubscribeSigningKey(): Buffer {
   const rawSecret =
     process.env.SUBSCRIBE_TOKEN_SECRET?.trim() ||
-    process.env.BETTER_AUTH_SECRET?.trim() ||
-    process.env.RESEND_API_KEY?.trim();
+    process.env.BETTER_AUTH_SECRET?.trim();
   if (!rawSecret) {
     throw new SubscribeConfigError();
   }

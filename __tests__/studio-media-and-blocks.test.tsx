@@ -557,6 +557,80 @@ describe("Studio blocks, modals, and media API", () => {
       },
     );
     expect(missingRes.status).toBe(404);
+
+    const queryRedirectRes = await getMedia(
+      new Request(`http://localhost:3000${body.url}?cb=123`),
+      { params: Promise.resolve({ path: body.path.split("/") }) },
+    );
+    expect(queryRedirectRes.status).toBe(308);
+    expect(queryRedirectRes.headers.get("location")).toBe(
+      `http://localhost:3000${body.url}`,
+    );
+  });
+
+  it("strips EXIF/COM metadata from JPEG uploads and eXIf/tEXt chunks from PNG uploads", async () => {
+    // JPEG: SOI + APP1 (EXIF "GPS") + COM ("note") + SOS + scan data + EOI
+    const jpegWithExif = new Uint8Array([
+      0xff, 0xd8, // SOI
+      0xff, 0xe1, 0x00, 0x05, 0x47, 0x50, 0x53, // APP1 (len 5: 2 len + "GPS")
+      0xff, 0xfe, 0x00, 0x04, 0x68, 0x69, // COM (len 4: 2 len + "hi")
+      0xff, 0xda, 0x00, 0x02, 0xaa, 0xbb, 0xff, 0xd9, // SOS + data + EOI
+    ]);
+    const jpegForm = new FormData();
+    jpegForm.append(
+      "file",
+      new File([jpegWithExif], "photo.jpg", { type: "image/jpeg" }),
+    );
+
+    const jpegRes = await uploadMedia(
+      new Request("http://localhost:3000/api/studio/media", {
+        method: "POST",
+        body: jpegForm,
+      }),
+    );
+    expect(jpegRes.status).toBe(201);
+    const jpegBody = (await jpegRes.json()) as { url: string; path: string };
+    const servedJpeg = await getMedia(
+      new Request(`http://localhost:3000${jpegBody.url}`),
+      { params: Promise.resolve({ path: jpegBody.path.split("/") }) },
+    );
+    const servedJpegBytes = new Uint8Array(await servedJpeg.arrayBuffer());
+    expect(servedJpegBytes).toEqual(
+      new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xaa, 0xbb, 0xff, 0xd9]),
+    );
+
+    // PNG: sig + IHDR (0 bytes) + tEXt ("GPS") + IEND (0 bytes)
+    const pngWithText = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x00, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x00, // IHDR
+      0x00, 0x00, 0x00, 0x03, 0x74, 0x45, 0x58, 0x74, 0x47, 0x50, 0x53, 0x00, 0x00, 0x00, 0x00, // tEXt "GPS"
+      0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0x00, 0x00, 0x00, 0x00, // IEND
+    ]);
+    const pngForm = new FormData();
+    pngForm.append(
+      "file",
+      new File([pngWithText], "shot.png", { type: "image/png" }),
+    );
+    const pngRes = await uploadMedia(
+      new Request("http://localhost:3000/api/studio/media", {
+        method: "POST",
+        body: pngForm,
+      }),
+    );
+    expect(pngRes.status).toBe(201);
+    const pngBody = (await pngRes.json()) as { url: string; path: string };
+    const servedPng = await getMedia(
+      new Request(`http://localhost:3000${pngBody.url}`),
+      { params: Promise.resolve({ path: pngBody.path.split("/") }) },
+    );
+    const servedPngBytes = new Uint8Array(await servedPng.arrayBuffer());
+    expect(servedPngBytes).toEqual(
+      new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+        0x00, 0x00, 0x00, 0x00, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0x00, 0x00, 0x00, 0x00,
+      ]),
+    );
   });
 
   it("rejects unsafe image URLs and surfaces publish errors inside PublishModal", () => {
