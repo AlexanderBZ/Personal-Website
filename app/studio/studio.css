@@ -47,3 +47,7 @@
 .studio-prosemirror pre {
   @apply my-5 py-3.5 px-4 rounded-lg bg-hover border border-divider text-ds-sm leading-[1.55] overflow-x-auto;
 }
+
+.studio-prosemirror :not(pre) > code {
+  @apply rounded bg-hover px-1.5 py-0.5 text-ds-sm shadow-hairline;
+}

@@ -38,14 +38,68 @@ export const LOCAL_DEV_SAMPLE_POST: WritingPost = {
   title: "Notes on going from -1 to 0 (Local Sample)",
   date: "2026-12-05",
   summary:
-    "A local-only sample essay for previewing the writing layout and subscribe UX on localhost.",
+    "A local-only sample essay for previewing long-form typography, TOC navigation, block elements, and subscribe UX on localhost.",
   status: "published",
   content: [
-    "This is a sample post shown only in local development when no published posts exist. It never appears in production builds.",
+    "This is an extended sample post shown only in local development when no published posts exist. It never appears in production builds, and it is intentionally long so you can test typography, paragraph wrapping, reading progress, sticky header transitions, and table-of-contents highlighting on both desktop and mobile.",
+    "Most writing about building companies starts at zero: you already have a crisp thesis, a willing first customer, and a rough architecture in mind. In reality, the hardest stretch happens **before zero**—when the problem is still half-formed, every conversation contradicts the last one, and the smartest people you know politely tell you it probably won't work.",
     { heading: "Why early conviction matters" },
-    "At the earliest stage, there is rarely enough data to prove an idea right. Progress comes from talking to users, shipping small prototypes quickly, and noticing what pulls people back without being asked.",
+    "At the earliest stage, there is rarely enough data to prove an idea right. Dashboards are empty, cohorts are tiny, and statistical significance is a mirage. Progress comes from talking to users in their actual environment, shipping small prototypes quickly, and noticing what pulls people back without being asked.",
+    "Conviction is often confused with stubbornness, but the two feel completely different in practice. Stubbornness protects a *solution* from contact with reality; conviction protects a *question* long enough to discover a real answer. When you hold the problem tightly and the implementation loosely, contradictory feedback becomes fuel instead of a threat.",
+    {
+      type: "quote",
+      text: "The earliest signal is almost never polite enthusiasm—it is someone asking whether they can use the broken prototype again tomorrow.",
+    },
+    "Notice how rarely people volunteer to rearrange their workflow for something merely interesting. When a user hacks around your missing features, pastes data out of a spreadsheet to make your tool work, or follows up unprompted to ask when a bug will be fixed, you are finally standing near real demand.",
     { heading: "Keeping the loop tight" },
-    "The fastest way to learn is to shorten the distance between a question and a real test. Write down what you believe, put something concrete in front of someone who cares, and update based on what actually happens.",
+    "The fastest way to learn is to shorten the distance between a question and a real test. Write down what you believe, put something concrete in front of someone who cares, and update based on what actually happens. Every extra week spent polishing an untested assumption compounds the cost of being wrong.",
+    { heading: "What a good weekly loop looks like", level: 3 },
+    "When a small team is operating well at the -1 to 0 stage, the cadence tends to be surprisingly plain and repeatable:",
+    {
+      type: "list",
+      style: "ordered",
+      items: [
+        "Pick one falsifiable hypothesis about user behavior or technical feasibility—never five at once.",
+        "Build the smallest artifact that lets someone experience the core interaction end to end, even if the internals are duct-taped together.",
+        "Watch three to five real users try it without narrating or rescuing them when they hesitate.",
+        "Write a short plain-text debrief the same evening while the exact words and friction points are still fresh.",
+      ],
+    },
+    "Writing the debrief matters more than people expect. Memory smooths out confusion and turns awkward pauses into *they basically got it*. Putting the raw observations in a shared note keeps the team honest and gives you a trail you can re-read a month later when deciding what to cut.",
+    { heading: "Designing for speed without creating sludge" },
+    "Moving fast does not mean ignoring craft. It means being selective about *where* craft pays off immediately and where simplicity beats abstraction. A clean data model and a legible interface make every subsequent iteration faster; a premature plugin architecture or over-engineered design system slows everything down before you even know what you are building.",
+    "In code, I usually reach for boring primitives—plain functions, explicit types, and a single source of truth for state—until a pattern has repeated at least three times. You can test the shape of a loop with something as simple as a small instrumentation helper:",
+    {
+      type: "code",
+      language: "ts",
+      code: `type Experiment = {
+  hypothesis: string;
+  shippedAt: string;
+  signal: "pull" | "indifferent" | "confused";
+};
+
+export function summarizeWeek(runs: Experiment[]): string {
+  const pulls = runs.filter((run) => run.signal === "pull").length;
+  return \`\${pulls}/\${runs.length} experiments showed organic pull\`;
+}`,
+    },
+    "Keeping instrumentation lightweight—just a few structured fields like `hypothesis` and `signal`—means you actually record the outcome instead of abandoning the tracker after week two.",
+    { heading: "Signals worth paying attention to" },
+    "Not all feedback carries the same weight. Over time, a few consistent patterns separate real pull from background noise:",
+    {
+      type: "list",
+      style: "bullet",
+      items: [
+        "**Unprompted referrals:** a user forwards a link to a teammate without being asked or incentivized.",
+        "**Specific complaints:** people only complain about edge cases and latency in tools they actually rely on.",
+        "**Workarounds:** users inventing messy ways to do something your product doesn't yet support is a direct roadmap.",
+        "**Speed of adoption:** the time from first seeing the product to using it on real work shrinks without hand-holding.",
+      ],
+    },
+    { type: "divider" },
+    { heading: "Knowing when you have crossed zero" },
+    "You rarely notice the exact day you cross from -1 to 0. It shows up retroactively: instead of spending your energy convincing people to try the product, you start spending your energy keeping up with what they are already trying to do with it. The questions shift from *does anyone care?* to *how do we make this reliable, fast, and obvious for the next hundred people?*",
+    "If you want to compare this layout against the rest of the site, you can jump back to the [writing index](/writing) or read more on the [homepage](/). Every paragraph here uses standard wrapping so you can evaluate line length, measure, and rhythm across both desktop and narrow mobile viewports.",
   ],
 };
 

@@ -214,7 +214,9 @@ describe("Studio blocks, modals, and media API", () => {
     expect(html).toContain("<em>italic</em>");
     expect(html).toContain("<u>underline</u>");
     expect(html).toContain("<s>strike</s>");
-    expect(html).toContain("<code>code</code>");
+    expect(html).toContain(
+      '<code class="rounded bg-hover px-1.5 py-0.5 text-ds-sm shadow-hairline">code</code>',
+    );
     expect(html).toContain(
       '<a href="https://example.com" class="basic-link" target="_blank" rel="noopener noreferrer">link</a>',
     );
