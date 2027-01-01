@@ -28,7 +28,10 @@ vi.mock("resend", () => ({
   },
 }));
 
-import { GET as confirmGet } from "@/app/api/subscribe/confirm/route";
+import {
+  GET as confirmGet,
+  POST as confirmPost,
+} from "@/app/api/subscribe/confirm/route";
 import { POST } from "@/app/api/subscribe/route";
 import {
   broadcastNewPost,
@@ -72,7 +75,7 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
       "Alexander Zwerner <alexander@writing.alexanderzwerner.com>",
     );
     vi.stubEnv("RESEND_SEGMENT_ID", "");
-    vi.stubEnv("SUBSCRIBE_TOKEN_SECRET", "");
+    vi.stubEnv("SUBSCRIBE_TOKEN_SECRET", "test-subscribe-secret-32-chars-min");
   });
 
   afterEach(() => {
@@ -109,22 +112,37 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
 
     for (let i = 0; i < 5; i += 1) {
       const res = await POST(
-        makeRequest({ email: `reader${i}@example.com` }, sharedIp),
+        makeRequest({ email: `ip-reader${i}@example.com` }, sharedIp),
       );
       expect(res.status).toBe(200);
     }
 
     const blocked = await POST(
-      makeRequest({ email: "reader5@example.com" }, sharedIp),
+      makeRequest({ email: "ip-reader5@example.com" }, sharedIp),
     );
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
     expect(mockSendEmail).toHaveBeenCalledTimes(5);
   });
 
+  it("enforces per-email rate limiting across distinct IPs with 429", async () => {
+    mockSendEmail.mockResolvedValue({ data: { id: "email_1" }, error: null });
+    const targetEmail = "repeated-target@example.com";
+
+    const first = await POST(makeRequest({ email: targetEmail }));
+    const second = await POST(makeRequest({ email: targetEmail }));
+    const third = await POST(makeRequest({ email: targetEmail }));
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(third.status).toBe(429);
+    expect(Number(third.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(mockSendEmail).toHaveBeenCalledTimes(2);
+  });
+
   it("rejects oversized JSON payloads with 413 before parsing", async () => {
     const oversized = JSON.stringify({
-      email: "reader@example.com",
+      email: "oversized@example.com",
       padding: "x".repeat(5000),
     });
     const res = await POST(makeRequest(oversized));
@@ -152,15 +170,24 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
     expect(mockCreateContact).not.toHaveBeenCalled();
   });
 
-  it("returns 503 when RESEND_API_KEY or RESEND_FROM_EMAIL is not configured", async () => {
+  it("returns 503 when RESEND_API_KEY, RESEND_FROM_EMAIL, or signing secret is not configured", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
-    const res1 = await POST(makeRequest({ email: "reader@example.com" }));
+    const res1 = await POST(makeRequest({ email: "unconfigured1@example.com" }));
     expect(res1.status).toBe(503);
 
     vi.stubEnv("RESEND_API_KEY", "re_test_key");
     vi.stubEnv("RESEND_FROM_EMAIL", "");
-    const res2 = await POST(makeRequest({ email: "reader@example.com" }));
+    const res2 = await POST(makeRequest({ email: "unconfigured2@example.com" }));
     expect(res2.status).toBe(503);
+
+    vi.stubEnv(
+      "RESEND_FROM_EMAIL",
+      "Alexander Zwerner <alexander@writing.alexanderzwerner.com>",
+    );
+    vi.stubEnv("SUBSCRIBE_TOKEN_SECRET", "");
+    vi.stubEnv("BETTER_AUTH_SECRET", "");
+    const res3 = await POST(makeRequest({ email: "unconfigured3@example.com" }));
+    expect(res3.status).toBe(503);
     expect(mockCreateContact).not.toHaveBeenCalled();
   });
 
@@ -170,7 +197,7 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
       error: null,
     });
 
-    const res = await POST(makeRequest({ email: "  Reader@Example.com " }));
+    const res = await POST(makeRequest({ email: "  FreshReader@Example.com " }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, pendingConfirmation: true });
 
@@ -178,7 +205,7 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
     expect(mockSendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         from: "Alexander Zwerner <alexander@writing.alexanderzwerner.com>",
-        to: "reader@example.com",
+        to: "freshreader@example.com",
         replyTo: "alexander@alexanderzwerner.com",
         subject: "Confirm your subscription to Alexander Zwerner",
       }),
@@ -197,13 +224,13 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
     mockGetContact.mockResolvedValue({
       data: {
         id: "contact_existing",
-        email: "reader@example.com",
+        email: "existing-reader@example.com",
         unsubscribed: true,
       },
       error: null,
     });
 
-    const res = await POST(makeRequest({ email: "reader@example.com" }));
+    const res = await POST(makeRequest({ email: "existing-reader@example.com" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, pendingConfirmation: true });
     expect(mockCreateContact).not.toHaveBeenCalled();
@@ -218,7 +245,7 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
 
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const sendFailRes = await POST(
-      makeRequest({ email: "reader@example.com" }),
+      makeRequest({ email: "send-fail@example.com" }),
     );
     expect(sendFailRes.status).toBe(502);
 
@@ -226,7 +253,7 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
       data: null,
       error: { message: "Rate limit exceeded", name: "rate_limit_exceeded" },
     });
-    const getFailRes = await POST(makeRequest({ email: "reader@example.com" }));
+    const getFailRes = await POST(makeRequest({ email: "get-fail@example.com" }));
     errSpy.mockRestore();
 
     expect(getFailRes.status).toBe(502);
@@ -234,9 +261,10 @@ describe("POST /api/subscribe (double opt-in + rate limit)", () => {
   });
 });
 
-describe("GET /api/subscribe/confirm (double opt-in verification)", () => {
+describe("GET/POST /api/subscribe/confirm (double opt-in verification)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mockVerifySameOrigin.mockResolvedValue(true);
     mockGetContact.mockResolvedValue({
       data: null,
       error: { name: "not_found", message: "Contact not found" },
@@ -247,7 +275,7 @@ describe("GET /api/subscribe/confirm (double opt-in verification)", () => {
       "Alexander Zwerner <alexander@writing.alexanderzwerner.com>",
     );
     vi.stubEnv("RESEND_SEGMENT_ID", "");
-    vi.stubEnv("SUBSCRIBE_TOKEN_SECRET", "");
+    vi.stubEnv("SUBSCRIBE_TOKEN_SECRET", "test-subscribe-secret-32-chars-min");
   });
 
   afterEach(() => {
@@ -272,7 +300,7 @@ describe("GET /api/subscribe/confirm (double opt-in verification)", () => {
     expect(verifySubscribeToken("no-dot")).toBeNull();
   });
 
-  it("confirms a valid token, creates the Resend contact, and sends the welcome email", async () => {
+  it("renders a confirmation form on GET without mutating state, then confirms on POST", async () => {
     vi.stubEnv("RESEND_SEGMENT_ID", "seg_123");
     mockCreateContact.mockResolvedValue({
       data: { id: "contact_1", object: "contact" },
@@ -284,16 +312,37 @@ describe("GET /api/subscribe/confirm (double opt-in verification)", () => {
     });
 
     const token = createSubscribeToken("reader@example.com");
-    const res = await confirmGet(
+    const getRes = await confirmGet(
       new Request(
         `http://localhost:3000/api/subscribe/confirm?token=${encodeURIComponent(token)}`,
       ),
     );
 
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store, max-age=0");
-    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
-    expect(await res.text()).toContain("Subscription confirmed");
+    expect(getRes.status).toBe(200);
+    expect(getRes.headers.get("cache-control")).toBe("no-store, max-age=0");
+    expect(getRes.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(getRes.headers.get("content-security-policy")).toContain(
+      "default-src 'none'",
+    );
+    const getHtml = await getRes.text();
+    expect(getHtml).toContain('<form method="POST" action="/api/subscribe/confirm"');
+    expect(getHtml).toContain("Confirm subscription");
+    // Email scanners hitting GET must not create a contact or send welcome email
+    expect(mockCreateContact).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
+
+    const postRes = await confirmPost(
+      new Request("http://localhost:3000/api/subscribe/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ token }).toString(),
+      }),
+    );
+
+    expect(postRes.status).toBe(200);
+    expect(postRes.headers.get("cache-control")).toBe("no-store, max-age=0");
+    expect(postRes.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(await postRes.text()).toContain("Subscription confirmed");
 
     expect(mockCreateContact).toHaveBeenCalledWith({
       email: "reader@example.com",
@@ -316,11 +365,30 @@ describe("GET /api/subscribe/confirm (double opt-in verification)", () => {
     expect(welcomePayload.text).toContain("Thanks for subscribing");
   });
 
-  it("rejects missing or invalid tokens with 400 and creates no contact", async () => {
-    const res = await confirmGet(
+  it("rejects cross-origin POST and missing or invalid tokens without creating a contact", async () => {
+    mockVerifySameOrigin.mockResolvedValueOnce(false);
+    const crossOriginRes = await confirmPost(
+      new Request("http://localhost:3000/api/subscribe/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "token=anything",
+      }),
+    );
+    expect(crossOriginRes.status).toBe(403);
+
+    const invalidGetRes = await confirmGet(
       new Request("http://localhost:3000/api/subscribe/confirm?token=invalid.sig"),
     );
-    expect(res.status).toBe(400);
+    expect(invalidGetRes.status).toBe(400);
+
+    const invalidPostRes = await confirmPost(
+      new Request("http://localhost:3000/api/subscribe/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "token=invalid.sig",
+      }),
+    );
+    expect(invalidPostRes.status).toBe(400);
     expect(mockCreateContact).not.toHaveBeenCalled();
   });
 });

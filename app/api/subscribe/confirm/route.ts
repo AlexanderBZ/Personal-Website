@@ -1,3 +1,4 @@
+import { verifySameOrigin } from "@/lib/auth";
 import {
   SubscribeConfigError,
   subscribeEmail,
@@ -5,25 +6,39 @@ import {
 } from "@/lib/resend";
 import { SITE_CONFIG } from "@/lib/site";
 
+const MAX_CONFIRM_BODY_BYTES = 4096;
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function htmlResponse(
   status: number,
   title: string,
   message: string,
-  linkHref: string,
-  linkLabel: string,
+  actionHtml: string,
 ): Response {
+  const safeTitle = escapeHtml(title);
+  const safeSiteName = escapeHtml(SITE_CONFIG.name);
+  const safeMessage = escapeHtml(message);
+
   const html = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>${title} — ${SITE_CONFIG.name}</title>
+    <title>${safeTitle} — ${safeSiteName}</title>
   </head>
   <body style="margin:0;padding:48px 20px;background:#fdfdfc;color:#161514;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.6;">
     <main style="max-width:520px;margin:0 auto;">
-      <h1 style="font-size:20px;font-weight:500;margin:0 0 12px;">${title}</h1>
-      <p style="margin:0 0 24px;color:#55524d;">${message}</p>
-      <a href="${linkHref}" style="color:#161514;text-decoration:underline;text-underline-offset:3px;">${linkLabel}</a>
+      <h1 style="font-size:20px;font-weight:500;margin:0 0 12px;">${safeTitle}</h1>
+      <p style="margin:0 0 24px;color:#55524d;">${safeMessage}</p>
+      ${actionHtml}
     </main>
   </body>
 </html>`;
@@ -35,13 +50,109 @@ function htmlResponse(
       "Cache-Control": "no-store, max-age=0",
       "X-Robots-Tag": "noindex, nofollow, noarchive",
       "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     },
   });
 }
 
+function linkAction(href: string, label: string): string {
+  return `<a href="${escapeHtml(href)}" style="color:#161514;text-decoration:underline;text-underline-offset:3px;">${escapeHtml(label)}</a>`;
+}
+
+async function readBoundedFormText(
+  request: Request,
+): Promise<{ ok: true; text: string } | { ok: false }> {
+  const contentLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > MAX_CONFIRM_BODY_BYTES) {
+    return { ok: false };
+  }
+  if (!request.body) {
+    return { ok: true, text: "" };
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_CONFIRM_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return { ok: false };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, text: new TextDecoder().decode(merged) };
+}
+
+/**
+ * Renders a confirmation prompt without mutating state so email link scanners
+ * and prefetchers cannot auto-confirm a subscription via GET.
+ */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const token = url.searchParams.get("token");
+  const email = verifySubscribeToken(token);
+
+  if (!email || !token) {
+    return htmlResponse(
+      400,
+      "Invalid or expired link",
+      "This confirmation link is invalid or has expired. Please enter your email again on the site to receive a fresh link.",
+      linkAction("/", "Return to site"),
+    );
+  }
+
+  const formHtml = `<form method="POST" action="/api/subscribe/confirm" style="margin:0;">
+        <input type="hidden" name="token" value="${escapeHtml(token)}" />
+        <button type="submit" style="padding:10px 18px;background:#161514;color:#fdfdfc;border:0;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;">Confirm subscription</button>
+      </form>`;
+
+  return htmlResponse(
+    200,
+    "Confirm your subscription",
+    `Click below to confirm subscribing ${email} to new posts from ${SITE_CONFIG.name}.`,
+    formHtml,
+  );
+}
+
+export async function POST(request: Request) {
+  if (!(await verifySameOrigin())) {
+    return htmlResponse(
+      403,
+      "Forbidden request",
+      "This confirmation request could not be verified. Please open the link from your email again.",
+      linkAction("/", "Return to site"),
+    );
+  }
+
+  const bodyResult = await readBoundedFormText(request);
+  if (!bodyResult.ok) {
+    return htmlResponse(
+      413,
+      "Invalid request",
+      "The confirmation request was too large. Please open the link from your email again.",
+      linkAction("/", "Return to site"),
+    );
+  }
+
+  const params = new URLSearchParams(bodyResult.text);
+  const token = params.get("token");
   const email = verifySubscribeToken(token);
 
   if (!email) {
@@ -49,8 +160,7 @@ export async function GET(request: Request) {
       400,
       "Invalid or expired link",
       "This confirmation link is invalid or has expired. Please enter your email again on the site to receive a fresh link.",
-      "/",
-      "Return to site",
+      linkAction("/", "Return to site"),
     );
   }
 
@@ -60,8 +170,7 @@ export async function GET(request: Request) {
       200,
       "Subscription confirmed",
       "You’re subscribed. I’ll email you when I publish something new.",
-      "/writing",
-      "Read past posts",
+      linkAction("/writing", "Read past posts"),
     );
   } catch (error) {
     if (error instanceof SubscribeConfigError) {
@@ -69,8 +178,7 @@ export async function GET(request: Request) {
         503,
         "Temporarily unavailable",
         "Subscriptions are temporarily unavailable. Please try again later.",
-        "/",
-        "Return to site",
+        linkAction("/", "Return to site"),
       );
     }
 
@@ -78,8 +186,7 @@ export async function GET(request: Request) {
       502,
       "Something went wrong",
       "We couldn’t finish confirming your subscription right now. Please try clicking the link again shortly.",
-      "/",
-      "Return to site",
+      linkAction("/", "Return to site"),
     );
   }
 }

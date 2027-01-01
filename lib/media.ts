@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { get, put } from "@vercel/blob";
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -23,6 +24,8 @@ const EXT_TO_MIME: Record<string, string> = {
 };
 
 const SAFE_SEGMENT_REGEX = /^[a-zA-Z0-9._-]+$/;
+const STRIPPED_PNG_CHUNKS = new Set(["eXIf", "tEXt", "zTXt", "iTXt", "tIME"]);
+const STRIPPED_JPEG_MARKERS = new Set([0xe1, 0xed, 0xfe]); // APP1 (EXIF/XMP), APP13 (IPTC), COM
 
 function hasBytesAt(
   bytes: Uint8Array,
@@ -75,6 +78,124 @@ function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
     default:
       return false;
   }
+}
+
+function concatUint8Arrays(parts: Uint8Array[]): Uint8Array {
+  let total = 0;
+  for (const part of parts) total += part.byteLength;
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.byteLength;
+  }
+  return out;
+}
+
+function skipJpegFillBytes(bytes: Uint8Array, offset: number): number {
+  let pos = offset;
+  while (pos < bytes.length && bytes[pos] === 0xff) {
+    pos += 1;
+  }
+  return pos;
+}
+
+function isStandaloneJpegMarker(marker: number): boolean {
+  return (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01;
+}
+
+function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    return bytes;
+  }
+
+  const parts: Uint8Array[] = [bytes.subarray(0, 2)];
+  let offset = 2;
+  let stripped = false;
+
+  while (offset + 1 < bytes.length) {
+    if (bytes[offset] !== 0xff) return bytes;
+    offset = skipJpegFillBytes(bytes, offset);
+    if (offset >= bytes.length) break;
+
+    const marker = bytes[offset];
+    offset += 1;
+
+    // SOS (0xDA) starts entropy-coded scan data; EOI (0xD9) ends the image.
+    if (marker === 0xda || marker === 0xd9) {
+      parts.push(bytes.subarray(offset - 2));
+      return stripped ? concatUint8Arrays(parts) : bytes;
+    }
+
+    if (isStandaloneJpegMarker(marker)) {
+      parts.push(bytes.subarray(offset - 2, offset));
+      continue;
+    }
+
+    if (offset + 2 > bytes.length) return bytes;
+    const segLen = (bytes[offset] << 8) | bytes[offset + 1];
+    if (segLen < 2 || offset + segLen > bytes.length) return bytes;
+
+    if (STRIPPED_JPEG_MARKERS.has(marker)) {
+      stripped = true;
+    } else {
+      parts.push(bytes.subarray(offset - 2, offset + segLen));
+    }
+    offset += segLen;
+  }
+
+  return stripped ? concatUint8Arrays(parts) : bytes;
+}
+
+function stripPngMetadata(bytes: Uint8Array): Uint8Array {
+  if (bytes.length <= 8 || !hasBytesAt(bytes, PNG_SIG)) {
+    return bytes;
+  }
+
+  const parts: Uint8Array[] = [bytes.subarray(0, 8)];
+  let offset = 8;
+  let stripped = false;
+
+  while (offset + 12 <= bytes.length) {
+    const dataLen =
+      ((bytes[offset] << 24) |
+        (bytes[offset + 1] << 16) |
+        (bytes[offset + 2] << 8) |
+        bytes[offset + 3]) >>>
+      0;
+    const chunkEnd = offset + 12 + dataLen;
+    if (chunkEnd > bytes.length) {
+      return bytes;
+    }
+
+    const chunkType = String.fromCharCode(
+      bytes[offset + 4],
+      bytes[offset + 5],
+      bytes[offset + 6],
+      bytes[offset + 7],
+    );
+
+    if (STRIPPED_PNG_CHUNKS.has(chunkType)) {
+      stripped = true;
+    } else {
+      parts.push(bytes.subarray(offset, chunkEnd));
+    }
+
+    offset = chunkEnd;
+    if (chunkType === "IEND") break;
+  }
+
+  return stripped ? concatUint8Arrays(parts) : bytes;
+}
+
+/**
+ * Losslessly strips EXIF/XMP/IPTC/comment metadata chunks from JPEG and PNG
+ * uploads so location and camera metadata are not published publicly.
+ */
+function stripImageMetadata(bytes: Uint8Array, mime: string): Uint8Array {
+  if (mime === "image/jpeg") return stripJpegMetadata(bytes);
+  if (mime === "image/png") return stripPngMetadata(bytes);
+  return bytes;
 }
 
 function shouldUseVercelBlob(): boolean {
@@ -132,14 +253,16 @@ export async function uploadStudioMedia(file: File): Promise<
     };
   }
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!matchesImageSignature(bytes, file.type)) {
+  const rawBytes = new Uint8Array(await file.arrayBuffer());
+  if (!matchesImageSignature(rawBytes, file.type)) {
     return {
       ok: false,
       error: "File contents do not match the declared image format.",
       status: 400,
     };
   }
+
+  const bytes = stripImageMetadata(rawBytes, file.type);
 
   const now = new Date();
   const year = String(now.getUTCFullYear());
@@ -178,7 +301,7 @@ export async function uploadStudioMedia(file: File): Promise<
 
 export async function readStudioMedia(
   segments: string[],
-): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+): Promise<{ stream: ReadableStream<Uint8Array>; contentType: string } | null> {
   if (!isValidMediaSegments(segments)) return null;
   const storagePath = segments.join("/");
   const contentType = getMimeFromPath(storagePath);
@@ -192,8 +315,7 @@ export async function readStudioMedia(
       if (!result || result.statusCode !== 200 || !result.stream) {
         return null;
       }
-      const buffer = await new Response(result.stream).arrayBuffer();
-      return { bytes: new Uint8Array(buffer), contentType };
+      return { stream: result.stream, contentType };
     } catch (error) {
       console.error("Vercel Blob media read failed:", error);
       return null;
@@ -208,6 +330,8 @@ export async function readStudioMedia(
   if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
     return null;
   }
-  const bytes = fs.readFileSync(targetPath);
-  return { bytes: new Uint8Array(bytes), contentType };
+  const stream = Readable.toWeb(
+    fs.createReadStream(targetPath),
+  ) as ReadableStream<Uint8Array>;
+  return { stream, contentType };
 }

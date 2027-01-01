@@ -15,7 +15,24 @@ const subscribeRateLimiter = createRateLimiter({
   windowMs: 10 * 60 * 1000, // 10 minutes
 });
 
+const subscribeEmailRateLimiter = createRateLimiter({
+  maxRequests: 2,
+  windowMs: 10 * 60 * 1000, // 10 minutes
+});
+
 function getClientIp(request: Request): string {
+  const trustProxyHeaders =
+    Boolean(process.env.VERCEL) || process.env.NODE_ENV !== "production";
+  if (!trustProxyHeaders) {
+    return "unknown";
+  }
+
+  const vercelForwarded = request.headers
+    .get("x-vercel-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
+  if (vercelForwarded) return vercelForwarded;
+
   const realIp = request.headers.get("x-real-ip")?.trim();
   if (realIp) return realIp;
 
@@ -119,6 +136,17 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Please enter a valid email." },
       { status: 400 },
+    );
+  }
+
+  const emailLimit = subscribeEmailRateLimiter.check(email);
+  if (!emailLimit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(emailLimit.retryAfterSeconds) },
+      },
     );
   }
 

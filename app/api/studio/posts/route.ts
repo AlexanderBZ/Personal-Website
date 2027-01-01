@@ -35,10 +35,12 @@ import {
 } from "@/lib/tiptap-doc";
 
 const MAX_BODY_CHARS = 100_000;
+const MAX_POST_REQUEST_BYTES = 512 * 1024; // 512 KB
 const MAX_TITLE_CHARS = 200;
 const MAX_SUMMARY_CHARS = 500;
 const MAX_SLUG_CHARS = 100;
 const VALID_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const broadcastingPostIds = new Set<string>();
 
 type ParsedPostInput =
   | {
@@ -255,24 +257,34 @@ async function maybeBroadcastPost(
   posts: WritingPost[];
   broadcast?: PostBroadcastResult;
 }> {
-  if (!isPostPublished(saved) || wasPublished || saved.broadcastId) {
+  if (
+    !isPostPublished(saved) ||
+    wasPublished ||
+    saved.broadcastId ||
+    broadcastingPostIds.has(saved.id)
+  ) {
     return { post: saved, posts };
   }
 
-  const broadcast = await broadcastNewPost(saved);
-  if (broadcast.status !== "sent") {
-    return { post: saved, posts, broadcast };
-  }
-
+  broadcastingPostIds.add(saved.id);
   try {
-    const updated = await savePostAndList({
-      originalId: saved.id,
-      post: { ...saved, broadcastId: broadcast.id },
-    });
-    return { post: updated.post, posts: updated.posts, broadcast };
-  } catch (persistError) {
-    console.error("Failed to persist broadcastId on post:", persistError);
-    return { post: saved, posts, broadcast };
+    const broadcast = await broadcastNewPost(saved);
+    if (broadcast.status !== "sent") {
+      return { post: saved, posts, broadcast };
+    }
+
+    try {
+      const updated = await savePostAndList({
+        originalId: saved.id,
+        post: { ...saved, broadcastId: broadcast.id },
+      });
+      return { post: updated.post, posts: updated.posts, broadcast };
+    } catch (persistError) {
+      console.error("Failed to persist broadcastId on post:", persistError);
+      return { post: saved, posts, broadcast };
+    }
+  } finally {
+    broadcastingPostIds.delete(saved.id);
   }
 }
 
@@ -333,6 +345,47 @@ export async function GET() {
   return NextResponse.json({ posts });
 }
 
+async function readBoundedJsonText(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; text: string } | { ok: false }> {
+  const contentLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return { ok: false };
+  }
+  if (!request.body) {
+    return { ok: true, text: "" };
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, text: new TextDecoder().decode(merged) };
+}
+
 export async function POST(request: Request) {
   if (!(await verifySameOrigin())) {
     return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
@@ -343,9 +396,17 @@ export async function POST(request: Request) {
   }
 
   try {
+    const bodyResult = await readBoundedJsonText(request, MAX_POST_REQUEST_BYTES);
+    if (!bodyResult.ok) {
+      return NextResponse.json(
+        { error: "Post body exceeds maximum size limit" },
+        { status: 413 },
+      );
+    }
+
     let rawPayload: unknown;
     try {
-      rawPayload = await request.json();
+      rawPayload = JSON.parse(bodyResult.text);
     } catch {
       return NextResponse.json(
         { error: "Invalid request payload" },

@@ -8,6 +8,7 @@ describe("/ingest/[...path] PostHog proxy", () => {
     vi.clearAllMocks();
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", "https://us.i.posthog.com");
+    vi.stubEnv("BETTER_AUTH_URL", "");
   });
 
   afterEach(() => {
@@ -29,6 +30,7 @@ describe("/ingest/[...path] PostHog proxy", () => {
     const request = new Request("https://www.alexanderzwerner.com/ingest/e/?v=2", {
       method: "POST",
       headers: {
+        origin: "https://www.alexanderzwerner.com",
         "content-type": "application/json",
         cookie: "__Secure-better-auth.session_token=secret-jwe-token",
         authorization: "Bearer secret-token",
@@ -50,6 +52,38 @@ describe("/ingest/[...path] PostHog proxy", () => {
     expect(forwardedHeaders.get("authorization")).toBeNull();
     expect(forwardedHeaders.get("x-vercel-oidc-token")).toBeNull();
     expect(forwardedHeaders.get("content-type")).toBe("application/json");
+  });
+
+  it("rejects cross-origin requests, missing-origin POSTs, and disallowed PostHog paths", async () => {
+    const crossOriginPost = await POST(
+      new Request("https://www.alexanderzwerner.com/ingest/e/", {
+        method: "POST",
+        headers: { origin: "https://evil.example.com" },
+        body: "{}",
+      }),
+    );
+    expect(crossOriginPost.status).toBe(403);
+
+    const missingOriginPost = await POST(
+      new Request("https://www.alexanderzwerner.com/ingest/e/", {
+        method: "POST",
+        body: "{}",
+      }),
+    );
+    expect(missingOriginPost.status).toBe(403);
+
+    const crossSiteGet = await GET(
+      new Request("https://www.alexanderzwerner.com/ingest/static/array.js", {
+        headers: { "sec-fetch-site": "cross-site" },
+      }),
+    );
+    expect(crossSiteGet.status).toBe(403);
+
+    const disallowedPath = await GET(
+      new Request("https://www.alexanderzwerner.com/ingest/api/projects/"),
+    );
+    expect(disallowedPath.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("routes /ingest/static/* to the PostHog assets host", async () => {
@@ -106,6 +140,7 @@ describe("/ingest/[...path] PostHog proxy", () => {
     const euApiRes = await POST(
       new Request("https://www.alexanderzwerner.com/ingest/e/", {
         method: "POST",
+        headers: { origin: "https://www.alexanderzwerner.com" },
         body: "{}",
       }),
     );
@@ -169,7 +204,10 @@ describe("/ingest/[...path] PostHog proxy", () => {
     const hugeHeaderRes = await POST(
       new Request("https://www.alexanderzwerner.com/ingest/e/", {
         method: "POST",
-        headers: { "content-length": String(2 * 1024 * 1024) },
+        headers: {
+          origin: "https://www.alexanderzwerner.com",
+          "content-length": String(2 * 1024 * 1024),
+        },
         body: "small",
       }),
     );
@@ -181,7 +219,10 @@ describe("/ingest/[...path] PostHog proxy", () => {
     const oversizedBody = "a".repeat(1024 * 1024 + 1);
     const request = new Request("https://www.alexanderzwerner.com/ingest/e/", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        origin: "https://www.alexanderzwerner.com",
+        "content-type": "application/json",
+      },
       body: oversizedBody,
     });
 
@@ -204,7 +245,10 @@ describe("/ingest/[...path] PostHog proxy", () => {
 
     const chunkedReq = new Request("https://www.alexanderzwerner.com/ingest/e/", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        origin: "https://www.alexanderzwerner.com",
+        "content-type": "application/json",
+      },
       body: stream,
       duplex: "half",
     } as RequestInit);
