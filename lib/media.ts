@@ -1,9 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { get, put } from "@vercel/blob";
 
-const DEFAULT_BUCKET = "studio-media";
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const MIME_TO_EXT: Record<string, string> = {
@@ -78,18 +77,14 @@ function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
   }
 }
 
-function getSupabaseMediaClient(): {
-  client: SupabaseClient;
-  bucket: string;
-} | null {
-  const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !key) return null;
-  const bucket = process.env.SUPABASE_MEDIA_BUCKET?.trim() || DEFAULT_BUCKET;
-  return {
-    client: createClient(url, key, { auth: { persistSession: false } }),
-    bucket,
-  };
+function shouldUseVercelBlob(): boolean {
+  if (process.env.USE_LOCAL_BLOB === "true") {
+    return false;
+  }
+  return Boolean(
+    process.env.BLOB_READ_WRITE_TOKEN?.trim() ||
+      process.env.BLOB_STORE_ID?.trim(),
+  );
 }
 
 function getLocalMediaDir(): string {
@@ -152,17 +147,16 @@ export async function uploadStudioMedia(file: File): Promise<
   const filename = `${crypto.randomUUID()}.${ext}`;
   const storagePath = `uploads/${year}/${month}/${filename}`;
 
-  const supabase = getSupabaseMediaClient();
-  if (supabase) {
-    const { error } = await supabase.client.storage
-      .from(supabase.bucket)
-      .upload(storagePath, bytes, {
+  if (shouldUseVercelBlob()) {
+    try {
+      await put(storagePath, Buffer.from(bytes), {
+        access: "private",
         contentType: file.type,
-        cacheControl: "31536000",
-        upsert: false,
+        addRandomSuffix: false,
+        cacheControlMaxAge: 31536000,
       });
-    if (error) {
-      console.error("Supabase media upload failed:", error);
+    } catch (error) {
+      console.error("Vercel Blob media upload failed:", error);
       return { ok: false, error: "Failed to upload image", status: 500 };
     }
   } else {
@@ -190,14 +184,20 @@ export async function readStudioMedia(
   const contentType = getMimeFromPath(storagePath);
   if (!contentType) return null;
 
-  const supabase = getSupabaseMediaClient();
-  if (supabase) {
-    const { data, error } = await supabase.client.storage
-      .from(supabase.bucket)
-      .download(storagePath);
-    if (error || !data) return null;
-    const buffer = await data.arrayBuffer();
-    return { bytes: new Uint8Array(buffer), contentType };
+  if (shouldUseVercelBlob()) {
+    try {
+      const result = await get(storagePath, {
+        access: "private",
+      });
+      if (!result || result.statusCode !== 200 || !result.stream) {
+        return null;
+      }
+      const buffer = await new Response(result.stream).arrayBuffer();
+      return { bytes: new Uint8Array(buffer), contentType };
+    } catch (error) {
+      console.error("Vercel Blob media read failed:", error);
+      return null;
+    }
   }
 
   const baseDir = getLocalMediaDir();

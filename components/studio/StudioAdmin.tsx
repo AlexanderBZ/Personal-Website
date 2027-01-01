@@ -86,7 +86,18 @@ function StudioCoverSection({
           disabled={isUploading}
         >
           <CoverImageIcon size={15} />
-          <span>{isUploading ? "Uploading…" : "Add a cover"}</span>
+          <span>
+            {isUploading ? (
+              "Uploading…"
+            ) : (
+              <>
+                Add a cover{" "}
+                <span className="text-muted-subtle font-normal">
+                  • 1200 × 630 recommended
+                </span>
+              </>
+            )}
+          </span>
         </button>
       </div>
     );
